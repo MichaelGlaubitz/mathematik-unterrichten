@@ -1,0 +1,133 @@
+---
+/**
+ * Einwilligung für Google Analytics.
+ *
+ * Analytics lädt erst, wenn jemand ausdrücklich zustimmt; vorher geht keine
+ * Anfrage an Google. Die Entscheidung liegt nur im Browser (localStorage,
+ * Schlüssel „mu-einwilligung“: „ja“ oder „nein“). Ablehnen ist so leicht wie
+ * Zustimmen, und auf der Datenschutzseite lässt sich die Wahl jederzeit
+ * ändern (window.muEinwilligung.zeigen()).
+ *
+ * Kopf-Teil: <Einwilligung teil="kopf" /> im <head>, damit eine schon
+ * erteilte Zustimmung ohne Verzögerung wirkt. Band: <Einwilligung /> am Ende
+ * von <body>. Ohne PUBLIC_GA_ID gibt es weder Skript noch Band.
+ */
+interface Props {
+  teil?: 'kopf' | 'band';
+}
+const { teil = 'band' } = Astro.props;
+const gaId = import.meta.env.PUBLIC_GA_ID;
+---
+
+{gaId && teil === 'kopf' && (
+  <script is:inline define:vars={{ gaId }}>
+    (function () {
+      var SCHLUESSEL = 'mu-einwilligung';
+      function lies() {
+        try { return localStorage.getItem(SCHLUESSEL); } catch (e) { return null; }
+      }
+      function schreib(wert) {
+        try {
+          if (wert === null) localStorage.removeItem(SCHLUESSEL);
+          else localStorage.setItem(SCHLUESSEL, wert);
+        } catch (e) {}
+      }
+      // Alte Schalter weiter beachten: ?no-track=1 heißt ablehnen, ?no-track=0
+      // setzt die Entscheidung zurück; ein früheres „mu-no-track“ zählt als nein.
+      try {
+        var q = window.location.search;
+        if (q.indexOf('no-track=1') !== -1) schreib('nein');
+        if (q.indexOf('no-track=0') !== -1) schreib(null);
+        if (localStorage.getItem('mu-no-track') === 'true') { schreib('nein'); localStorage.removeItem('mu-no-track'); }
+      } catch (e) {}
+
+      var geladen = false;
+      function lade() {
+        if (geladen) return;
+        geladen = true;
+        window['ga-disable-' + gaId] = false;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', gaId);
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+        document.head.appendChild(s);
+      }
+      function raeumeAuf() {
+        window['ga-disable-' + gaId] = true;
+        // Analytics-Cookies dieser Seite löschen, für Host und Hauptdomain.
+        var host = window.location.hostname;
+        var domains = ['', host, '.' + host.replace(/^www\./, '')];
+        document.cookie.split(';').forEach(function (c) {
+          var name = c.split('=')[0].trim();
+          if (name.indexOf('_ga') !== 0) return;
+          domains.forEach(function (d) {
+            document.cookie = name + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : '');
+          });
+        });
+      }
+
+      window.muEinwilligung = {
+        stand: lies,
+        setze: function (wert) {
+          schreib(wert);
+          if (wert === 'ja') lade();
+          else raeumeAuf();
+          document.dispatchEvent(new CustomEvent('mu-einwilligung', { detail: wert }));
+        },
+        zeigen: function () {
+          document.dispatchEvent(new CustomEvent('mu-einwilligung-zeigen'));
+        },
+      };
+
+      if (lies() === 'ja') lade();
+    })();
+  </script>
+)}
+
+{gaId && teil === 'band' && (
+  <>
+    <div
+      id="mu-einwilligung"
+      class="mu-nicht-drucken fixed inset-x-0 bottom-0 z-50 border-t border-white/10 bg-nacht text-[#f6f2e8] shadow-[0_-20px_40px_-20px_rgba(0,0,0,0.5)]"
+      role="region"
+      aria-label="Einwilligung zur Webanalyse"
+      hidden
+    >
+      <div class="container-wide flex flex-col gap-4 py-5 md:flex-row md:items-center md:justify-between md:gap-10">
+        <p class="max-w-2xl font-serif text-[0.97rem] leading-relaxed text-ink-200">
+          <b class="font-display font-bold text-white">Dürfen wir zählen, was gelesen wird?</b>
+          Mit Ihrer Zustimmung misst Google Analytics, welche Seiten aufgerufen werden. Dabei gehen Daten an
+          Google, auch in die USA. Ohne Zustimmung lädt nichts davon.
+          <a class="underline decoration-white/40 underline-offset-2 hover:decoration-white" href="/datenschutz#webanalyse">Mehr dazu</a>
+        </p>
+        <div class="flex flex-none gap-3">
+          <button type="button" data-wahl="nein" class="min-w-[8.5rem] border border-white/40 px-4 py-2.5 font-display font-semibold text-white transition hover:border-white hover:bg-white/10">
+            Ablehnen
+          </button>
+          <button type="button" data-wahl="ja" class="min-w-[8.5rem] border border-white/40 px-4 py-2.5 font-display font-semibold text-white transition hover:border-white hover:bg-white/10">
+            Zustimmen
+          </button>
+        </div>
+      </div>
+    </div>
+    <script is:inline>
+      (function () {
+        var band = document.getElementById('mu-einwilligung');
+        var e = window.muEinwilligung;
+        if (!band || !e) return;
+        function zeige() { band.hidden = false; }
+        if (e.stand() !== 'ja' && e.stand() !== 'nein') zeige();
+        band.addEventListener('click', function (ev) {
+          var knopf = ev.target.closest('[data-wahl]');
+          if (!knopf) return;
+          e.setze(knopf.getAttribute('data-wahl'));
+          band.hidden = true;
+        });
+        document.addEventListener('mu-einwilligung-zeigen', zeige);
+      })();
+    </script>
+  </>
+)}
