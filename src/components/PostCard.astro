@@ -14,27 +14,31 @@ export interface Props {
    * direkt auf die h1, muss 2 gesetzt werden, sonst entsteht ein Sprung.
    */
   stufe?: 2 | 3 | 4;
+  /** Optional: Thema der Karte – zeigt das Themen-Signet. */
+  thema?: string;
 }
-const { href, titel, teaser, meta, badges = [], datum, kategorie, stufe = 3 } = Astro.props;
+import Signet from './Signet.astro';
+const { href, titel, teaser, meta, badges = [], datum, kategorie, stufe = 3, thema } = Astro.props;
 const Titel = `h${stufe}` as 'h2' | 'h3' | 'h4';
 const datumString = datum
   ? new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }).format(datum)
   : '';
 ---
 
-<a href={href} class="card flex flex-col gap-3 group" data-kategorie={kategorie}>
+<a href={href} class="card mu-signet-wippen flex flex-col gap-3 group" data-kategorie={kategorie}>
   <div class="flex flex-wrap items-center gap-2 text-xs">
+    {thema && <Signet thema={thema} groesse={2.6} class="mr-1" />}
     {badges.map((b) => (
       <span class="badge-accent">{b}</span>
     ))}
     {datum && <time class="text-ink-500 dark:text-ink-400" datetime={datum.toISOString()}>{datumString}</time>}
   </div>
 
-  <Titel class="font-serif text-xl font-semibold text-ink-900 group-hover:text-accent-700 transition-colors dark:text-ink-50 dark:group-hover:text-accent-100">
+  <Titel class="font-display text-xl font-semibold text-ink-900 group-hover:text-accent-700 transition-colors dark:text-ink-50 dark:group-hover:text-accent-100">
     {titel}
   </Titel>
 
-  <p class="text-ink-700 leading-relaxed text-[0.95rem] dark:text-ink-300">{teaser}</p>
+  <p class="line-clamp-4 text-ink-700 leading-relaxed text-[0.95rem] dark:text-ink-300" title={teaser}>{teaser}</p>
 
   {meta && <p class="text-xs text-ink-500 mt-auto dark:text-ink-400">{meta}</p>}
 </a>
