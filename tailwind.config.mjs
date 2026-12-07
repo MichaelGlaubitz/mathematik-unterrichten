@@ -1,4 +1,17 @@
 /** @type {import('tailwindcss').Config} */
+const TERRAKOTTA = {
+  50: '#fbf3ee', 100: '#f5e1d4', 200: '#ebc0a6', 300: '#de9a74', 400: '#cf7647',
+  500: '#c05a2c', 600: '#a54a22', 700: '#873c1d', 800: '#6c321c', 900: '#582a19', 950: '#2e150c',
+};
+const GRAPHIT = {
+  50: '#f1f0ec', 100: '#e2e0d9', 200: '#c8c5bb', 300: '#a6a296', 400: '#847f72',
+  500: '#5f5b51', 600: '#4a463e', 700: '#38352f', 800: '#282622', 900: '#1a1917', 950: '#111010',
+};
+const TINTE = {
+  50: '#f6f2e8', 100: '#ebe5d6', 200: '#dcd5c5', 300: '#bfb39c', 400: '#a08f72',
+  500: '#857355', 600: '#6c5c43', 700: '#564938', 800: '#3f352a', 900: '#2a241d', 950: '#17130f',
+};
+
 export default {
   darkMode: 'class',
   content: ['./src/**/*.{astro,html,js,jsx,md,mdx,ts,tsx,vue}'],
@@ -6,11 +19,12 @@ export default {
     extend: {
       colors: {
         // Hellmodus: erhöhte Flächen (Karten, Header) — cremiges „Papier“, kein reines Weiß
-        surface: '#faf8f2',
+        surface: '#fbf8f1',
         // Warmes, akademisches Farbschema
         ink: {
-          50: '#f3efe6',
-          100: '#e9e3d5',
+          // 50 = Seitengrund „Creme“ (wie in der Magazin-Reportage)
+          50: '#f6f2e8',
+          100: '#ebe5d6',
           200: '#dcd5c5',
           300: '#bfb39c',
           400: '#a08f72',
@@ -20,20 +34,34 @@ export default {
           800: '#3f352a',
           900: '#2a241d',
         },
-        // Primärakzent (Blau) – vollständigere Skala für Verläufe & Flächen
+        // Einzige Akzentfarbe: Terrakotta – sparsam (Links, Anfangsbuchstaben, Kennzahlen)
         accent: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#fbf3ee',
+          100: '#f5e1d4',
+          200: '#ebc0a6',
+          300: '#de9a74',
+          400: '#cf7647',
+          500: '#c05a2c',
+          600: '#a54a22',
+          700: '#873c1d',
+          800: '#6c321c',
+          900: '#582a19',
         },
+        // Nacht: Grund der Bildstrecken
+        nacht: '#0b0b0c',
         // Zusätzliche Lebendigkeit (sparsam einsetzen: Akzente, Verläufe)
+        // ── Magazin-Palette: Fremdfarben umgelenkt ─────────────────────────────
+        // Ältere Seiten nutzen noch Tailwinds rose/emerald/teal/violet … Statt
+        // hunderte Klassen umzuschreiben, zeigen diese Namen hier auf die drei
+        // Hausfarben. Neue Klassen bitte gleich mit accent / graphit / ink schreiben.
+        //   rose, red, pink, fuchsia        → Terrakotta (falsch, Warnung)
+        //   emerald, green, teal, lime,
+        //   cyan, sky                       → Graphit, das Grau der Schiefertafel (richtig)
+        //   violet, purple, indigo          → warmes Grau (ink)
+        graphit: GRAPHIT,
+        rose: TERRAKOTTA, red: TERRAKOTTA, pink: TERRAKOTTA, fuchsia: TERRAKOTTA,
+        emerald: GRAPHIT, green: GRAPHIT, teal: GRAPHIT, lime: GRAPHIT, cyan: GRAPHIT, sky: GRAPHIT,
+        violet: TINTE, purple: TINTE, indigo: TINTE,
         coral: {
           50: '#fff7ed',
           100: '#ffedd5',
@@ -43,31 +71,12 @@ export default {
           500: '#f97316',
           600: '#ea580c',
         },
-        teal: {
-          50: '#f0fdfa',
-          100: '#ccfbf1',
-          200: '#99f6e4',
-          300: '#5eead4',
-          400: '#2dd4bf',
-          500: '#14b8a6',
-          600: '#0d9488',
-          700: '#0f766e',
-          800: '#115e59',
-          900: '#134e4a',
-        },
-        violet: {
-          50: '#f5f3ff',
-          100: '#ede9fe',
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-        },
       },
       fontFamily: {
-        serif: ['"Source Serif 4"', '"Source Serif Pro"', 'Georgia', 'serif'],
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        // Große Gedanken serifenlos, Lesetext in Baskerville (siehe Skill magazin-reportage)
+        display: ['"Inter Tight"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        sans: ['"Inter Tight"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        serif: ['"Libre Baskerville"', 'Baskerville', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       typography: ({ theme }) => ({

@@ -1,0 +1,52 @@
+---
+/**
+ * Bildband: randabfallendes Foto auf Nacht, Text im dunklen Teil.
+ * Nach der Regel der Magazin-Reportage: kein Bild ohne Legende, die etwas
+ * erklärt – fetter Einstieg, dann das, was man dem Bild nicht ansieht.
+ * Ohne Bild bleibt der Band einfach Nacht.
+ */
+import { bilder, type BildSchluessel } from '../lib/bilder';
+
+interface Props {
+  bild?: BildSchluessel;
+  /** Auf welcher Seite der Text steht; das Bild bleibt auf der anderen hell. */
+  seite?: 'links' | 'rechts';
+  class?: string;
+  /** Höhe des Bands, z. B. "min-h-[78vh]". */
+  hoehe?: string;
+  /** Bild beim Laden vorziehen (nur für den Aufmacher). */
+  aufmacher?: boolean;
+}
+
+const { bild, seite = 'links', class: extra = '', hoehe = 'min-h-[70vh]', aufmacher = false } = Astro.props;
+const b = bild ? bilder[bild] : undefined;
+---
+
+<section class={`mu-bildband ${seite === 'rechts' ? 'mu-bildband--rechts' : ''} ${hoehe} ${extra}`}>
+  {b && (
+    <img
+      class="mu-bildband-foto"
+      src={b.src}
+      srcset={b.srcset}
+      sizes="100vw"
+      alt={b.alt}
+      width={b.breite}
+      height={b.hoehe}
+      style={b.ausschnitt ? `object-position:${b.ausschnitt}` : undefined}
+      loading={aufmacher ? 'eager' : 'lazy'}
+      fetchpriority={aufmacher ? 'high' : 'auto'}
+      decoding="async"
+    />
+  )}
+  <div class={`container-wide relative flex ${hoehe} flex-col justify-end py-14 md:py-20`}>
+    <div class={`max-w-2xl ${seite === 'rechts' ? 'ml-auto text-left' : ''}`}>
+      <slot />
+    </div>
+    {b && (
+      <p class={`mu-legende mt-10 ${seite === 'rechts' ? '' : 'md:ml-auto md:text-right'}`}>
+        <b>{b.legendeEinstieg}</b> {b.legende}
+        <span class="mu-quelle">{b.quelle}</span>
+      </p>
+    )}
+  </div>
+</section>

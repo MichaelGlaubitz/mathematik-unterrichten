@@ -1,0 +1,156 @@
+---
+/**
+ * „Fehler des Tages“: eine diagnostische Einstiegsfrage aus den
+ * Stundenverläufen, jeden Tag eine andere. Man tippt eine Antwort an und
+ * erfährt, was jemand denkt, der sie wählt – die Seite fragt, bevor sie
+ * erklärt. Welche Fragen schon gelöst sind, merkt sich nur der Browser.
+ */
+import { getCollection } from 'astro:content';
+import Signet from './Signet.astro';
+import { mitBruechen } from '../lib/formel';
+
+const stunden = (await getCollection('stunden', ({ data }) => !data.entwurf)).sort((a, b) =>
+  a.slug.localeCompare(b.slug),
+);
+
+/** Feste, aber gemischte Reihenfolge: Die richtige Antwort steht nicht immer oben. */
+function mische<T>(liste: T[], saat: number): T[] {
+  const a = [...liste];
+  let x = saat * 9301 + 49297;
+  for (let i = a.length - 1; i > 0; i--) {
+    x = (x * 9301 + 49297) % 233280;
+    const j = Math.floor((x / 233280) * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const fragen = stunden.map((s, i) => ({
+  slug: s.slug,
+  titel: s.data.titel,
+  thema: s.data.thema,
+  klasse: s.data.klassenstufe.join('/'),
+  frage: s.data.einstiegsfrage.frage,
+  antworten: mische(s.data.einstiegsfrage.antworten, i + 7),
+}));
+const buchstaben = ['A', 'B', 'C', 'D', 'E'];
+---
+
+<section class="mu-fdt relative" data-anzahl={fragen.length} aria-labelledby="fdt-titel">
+  <div class="border-t-4 border-accent-500 bg-surface p-6 shadow-[0_30px_60px_-35px_rgba(42,36,29,0.45)] sm:p-8 dark:bg-[#1a191b]">
+    <div class="flex items-center justify-between gap-3">
+      <p id="fdt-titel" class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent-600 dark:text-accent-300">
+        <span class="relative flex h-2.5 w-2.5" aria-hidden="true">
+          <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent-400 opacity-60 motion-reduce:hidden"></span>
+          <span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent-500"></span>
+        </span>
+        Fehler des Tages
+      </p>
+      <p class="mu-fdt-stand hidden text-xs text-ink-500 dark:text-ink-400" aria-live="polite"></p>
+    </div>
+
+    {fragen.map((f, i) => (
+      <div class="mu-fdt-frage mt-4" data-i={i} hidden={i !== 0}>
+        <div class="flex items-start gap-4">
+          <Signet thema={f.thema} groesse={3.25} />
+          <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">{f.thema} · Klasse {f.klasse}</p>
+            <h3 class="mt-1 font-display text-2xl font-extrabold leading-snug text-ink-900 sm:text-[1.7rem] dark:text-ink-50" set:html={mitBruechen(f.frage)} />
+          </div>
+        </div>
+        <p class="mt-3 text-sm text-ink-600 dark:text-ink-400">Was antwortet Ihre Klasse? Tippen Sie eine Antwort an.</p>
+        <ul class="mt-3 space-y-2">
+          {f.antworten.map((a, j) => (
+            <li>
+              <button type="button" class="mu-fdt-antwort group flex w-full items-center gap-3 rounded-sm border border-ink-200 bg-ink-50/60 px-3 py-3 text-left text-[0.95rem] leading-snug text-ink-800 transition hover:-translate-y-px hover:border-ink-400 hover:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:text-ink-100 dark:hover:border-white/30 dark:hover:bg-white/[0.06]" data-korrekt={a.korrekt ? 'ja' : 'nein'} aria-expanded="false">
+                <span class="mu-fdt-buchstabe grid h-8 w-8 flex-none place-items-center rounded-sm bg-ink-100 font-display text-sm font-bold text-ink-700 transition dark:bg-white/10 dark:text-ink-200">{buchstaben[j]}</span>
+                <span class="min-w-0 flex-1" set:html={mitBruechen(a.text)} />
+                <span class="mu-fdt-urteil hidden text-xs font-bold uppercase tracking-wide"></span>
+              </button>
+              <p class="mu-fdt-deutung mt-1 border-l-2 px-4 py-2.5 font-serif text-[0.93rem] leading-relaxed" hidden set:html={mitBruechen(a.deutung)} />
+            </li>
+          ))}
+        </ul>
+        <div class="mu-fdt-fuss mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink-200/80 pt-4 text-sm dark:border-white/10" hidden>
+          <a class="link-arrow" href={`/stunden/${f.slug}`}>Die ganze Stunde dazu </a>
+          <button type="button" class="mu-fdt-weiter inline-flex items-center gap-1.5 bg-ink-900 px-4 py-2 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-100 dark:text-ink-900 dark:hover:bg-white">
+            Nächster Fehler <span aria-hidden="true">↻</span>
+          </button>
+        </div>
+      </div>
+    ))}
+
+    <div class="mt-4 hidden h-1 overflow-hidden bg-ink-100 dark:bg-white/10" aria-hidden="true">
+      <div class="mu-fdt-balken h-full w-0 rounded-full bg-accent-500 transition-[width] duration-700"></div>
+    </div>
+  </div>
+</section>
+
+<script is:inline>
+  (function () {
+    var wurzel = document.querySelector('.mu-fdt');
+    if (!wurzel) return;
+    var fragen = wurzel.querySelectorAll('.mu-fdt-frage');
+    var n = fragen.length;
+    var SPEICHER = 'mu-fehler-des-tages';
+    var gelöst = [];
+    try { gelöst = JSON.parse(localStorage.getItem(SPEICHER) || '[]'); } catch (e) {}
+
+    // Jeden Tag eine andere Frage – für alle Besucher dieselbe.
+    var tag = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+    var aktuell = tag % n;
+
+    var stand = wurzel.querySelector('.mu-fdt-stand');
+    var balken = wurzel.querySelector('.mu-fdt-balken');
+    function zeigeStand() {
+      if (!gelöst.length) return;
+      stand.textContent = gelöst.length + ' von ' + n + ' Fehlern kennen Sie schon';
+      stand.classList.remove('hidden');
+      balken.parentElement.classList.remove('hidden');
+      balken.style.width = Math.round((100 * gelöst.length) / n) + '%';
+    }
+
+    function zeige(i) {
+      fragen.forEach(function (f) { f.hidden = Number(f.dataset.i) !== i; });
+      aktuell = i;
+    }
+
+    function merke(i) {
+      if (gelöst.indexOf(i) === -1) {
+        gelöst.push(i);
+        try { localStorage.setItem(SPEICHER, JSON.stringify(gelöst)); } catch (e) {}
+      }
+      zeigeStand();
+    }
+
+    wurzel.addEventListener('click', function (ev) {
+      var knopf = ev.target.closest('.mu-fdt-antwort');
+      if (knopf) {
+        var frage = knopf.closest('.mu-fdt-frage');
+        var richtig = knopf.dataset.korrekt === 'ja';
+        var deutung = knopf.parentElement.querySelector('.mu-fdt-deutung');
+        var urteil = knopf.querySelector('.mu-fdt-urteil');
+        knopf.classList.add(richtig ? 'ist-richtig' : 'ist-falsch');
+        urteil.textContent = richtig ? 'richtig' : 'typischer Fehler';
+        urteil.classList.remove('hidden');
+        deutung.hidden = false;
+        deutung.classList.add(richtig ? 'ist-richtig' : 'ist-falsch');
+        knopf.setAttribute('aria-expanded', 'true');
+        frage.querySelector('.mu-fdt-fuss').hidden = false;
+        frage.classList.add('ist-beantwortet');
+        merke(Number(frage.dataset.i));
+        return;
+      }
+      if (ev.target.closest('.mu-fdt-weiter')) {
+        // Erst die noch unbekannten Fehler, dann wieder von vorn.
+        for (var k = 1; k <= n; k++) {
+          var kandidat = (aktuell + k) % n;
+          if (gelöst.indexOf(kandidat) === -1 || gelöst.length >= n) { zeige(kandidat); return; }
+        }
+      }
+    });
+
+    zeige(aktuell);
+    zeigeStand();
+  })();
+</script>
