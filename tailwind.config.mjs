@@ -59,6 +59,7 @@ export default {
         //   cyan, sky                       → Graphit, das Grau der Schiefertafel (richtig)
         //   violet, purple, indigo          → warmes Grau (ink)
         graphit: GRAPHIT,
+        tinte: TINTE,
         rose: TERRAKOTTA, red: TERRAKOTTA, pink: TERRAKOTTA, fuchsia: TERRAKOTTA,
         emerald: GRAPHIT, green: GRAPHIT, teal: GRAPHIT, lime: GRAPHIT, cyan: GRAPHIT, sky: GRAPHIT,
         violet: TINTE, purple: TINTE, indigo: TINTE,

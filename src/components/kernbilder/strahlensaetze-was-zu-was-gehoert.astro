@@ -1,0 +1,104 @@
+---
+/**
+ * Kernbild der Stunde „Strahlensätze: Was gehört zu was?“.
+ * Die Figur der Einstiegsfrage, gedreht: Der Scheitel Z liegt rechts oben,
+ * beide Strahlen laufen nach links unten. ZA = 3, ZA' = 12, ZB = 4,
+ * ZB' = 4 · 4 = 16 (Faktor 12 : 3 = 4), eine Längeneinheit = 24 Einheiten.
+ * Weil A' und B' mit demselben Faktor 4 aus A und B entstehen, ist
+ * A'B' exakt parallel zu AB.
+ * Farbregel der Stunde: Alles auf dem ersten Strahl ist terrakotta,
+ * alles auf dem zweiten grau; die Maßlinien beginnen beide am Scheitel.
+ */
+const k = 24;
+type P = [number, number];
+const grad = (w: number) => (w * Math.PI) / 180;
+const Z: P = [444, 96];
+const d1: P = [Math.cos(grad(135)), Math.sin(grad(135))]; // erster Strahl (A, A')
+const d2: P = [Math.cos(grad(172)), Math.sin(grad(172))]; // zweiter Strahl (B, B')
+const auf = (d: P, l: number): P => [Z[0] + l * d[0], Z[1] + l * d[1]];
+const A = auf(d1, 3 * k);
+const A2 = auf(d1, 12 * k);
+const B = auf(d2, 4 * k);
+const B2 = auf(d2, 16 * k);
+const S1 = auf(d1, 12 * k + 34); // Strahl läuft über A' hinaus
+const S2 = auf(d2, 16 * k + 34);
+
+const plus = (p: P, q: P, f = 1): P => [p[0] + f * q[0], p[1] + f * q[1]];
+const einheit = (p: P, q: P): P => {
+  const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+};
+const r1 = (v: number) => v.toFixed(1);
+
+// Außenseiten der Strahlen (vom Winkelfeld weg)
+const n1: P = [d1[1], -d1[0]]; // rechts unterhalb des ersten Strahls
+const n2: P = [-d2[1], d2[0]]; // oberhalb des zweiten Strahls
+
+// Maßlinien: kurz (Abstand 22) und lang (Abstand 60), jeweils ab Z
+const mass = (n: P, d: P, laenge: number, abstand: number, t: string) => {
+  const p = plus(Z, n, abstand);
+  const q = plus(auf(d, laenge), n, abstand);
+  const m: P = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  const w = 13 * t.length;
+  const off = 7 + Math.abs(n[0]) * (w / 2) + Math.abs(n[1]) * 9;
+  return { p, q, n, t, x: m[0] + n[0] * off, y: m[1] + n[1] * off + 8 };
+};
+const massRot = [mass(n1, d1, 3 * k, 22, '3'), mass(n1, d1, 12 * k, 60, '12')];
+const massGrau = [mass(n2, d2, 4 * k, 22, '4'), mass(n2, d2, 16 * k, 60, '16')];
+
+// Hilfslinien vom Punkt nach außen bis kurz hinter die Maßlinie
+const hilfe = [
+  [Z, n1, 66], [A, n1, 28], [A2, n1, 66],
+  [Z, n2, 66], [B, n2, 28], [B2, n2, 66],
+].map(([p, n, l]) => ({ p: plus(p as P, n as P, 6), q: plus(p as P, n as P, l as number) }));
+
+// Punktnamen außen am Strahl, jeweils hinter der Hilfslinie (von Z weg)
+const name = (p: P, d: P, n: P, t: string) => {
+  const w = t.length > 1 ? 26 : 16;
+  const q = plus(plus(p, d, 8 + w / 2), n, t.length > 1 ? 27 : 20);
+  return { t, x: q[0], y: q[1] + 8 };
+};
+const namen = [
+  name(A, d1, n1, 'A'),
+  name(A2, d1, n1, 'A′'),
+  name(B, d2, n2, 'B'),
+  name(B2, d2, n2, 'B′'),
+];
+const zName = einheit([0, 0], [-(d1[0] + d2[0]), -(d1[1] + d2[1])]);
+---
+
+<svg class="mu-kernbild-svg" viewBox="0 0 500 440" role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Strahlensatzfigur mit eingefärbten Strahlen</title>
+  <desc id="kb-text">Eine gedrehte Strahlensatzfigur: Der Scheitel Z liegt rechts oben, zwei Strahlen laufen nach links unten. Auf dem ersten Strahl liegen A und A′, er ist terrakotta gefärbt, mit den Maßen ZA = 3 und ZA′ = 12. Auf dem zweiten, grauen Strahl liegen B und B′ mit ZB = 4 und ZB′ = 16. Die Strecken AB und A′B′ sind parallel. Alle vier Maßlinien beginnen am Scheitel Z. Darunter steht die Farbregel ZA : ZA′ = ZB : ZB′, mit Zahlen 3 : 12 = 4 : 16.</desc>
+
+  <!-- Strahlen: über A' und B' hinaus dünn, bis dahin in der Farbe des Strahls -->
+  <line class="kb-duenn" x1={r1(A2[0])} y1={r1(A2[1])} x2={r1(S1[0])} y2={r1(S1[1])} />
+  <line class="kb-duenn" x1={r1(B2[0])} y1={r1(B2[1])} x2={r1(S2[0])} y2={r1(S2[1])} />
+  <line class="kb-linie-grau" x1={Z[0]} y1={Z[1]} x2={r1(B2[0])} y2={r1(B2[1])} />
+  <line class="kb-linie-rot" x1={Z[0]} y1={Z[1]} x2={r1(A2[0])} y2={r1(A2[1])} />
+
+  <!-- Parallelen -->
+  <line class="kb-linie" x1={r1(A[0])} y1={r1(A[1])} x2={r1(B[0])} y2={r1(B[1])} />
+  <line class="kb-linie" x1={r1(A2[0])} y1={r1(A2[1])} x2={r1(B2[0])} y2={r1(B2[1])} />
+
+  <!-- Maßlinien ab dem Scheitel -->
+  {hilfe.map(({ p, q }) => <line class="kb-duenn" x1={r1(p[0])} y1={r1(p[1])} x2={r1(q[0])} y2={r1(q[1])} />)}
+  {[...massRot, ...massGrau].map(({ p, q }) => <line class="kb-duenn" x1={r1(p[0])} y1={r1(p[1])} x2={r1(q[0])} y2={r1(q[1])} />)}
+  {massRot.map(({ x, y, t }) => <text class="kb-text kb-gerade kb-text-rot" x={r1(x)} y={r1(y)}>{t}</text>)}
+  {massGrau.map(({ x, y, t }) => <text class="kb-text kb-gerade" x={r1(x)} y={r1(y)}>{t}</text>)}
+
+  <!-- Punkte und Namen -->
+  {[A, A2].map((p) => <circle class="kb-punkt-rot" cx={r1(p[0])} cy={r1(p[1])} r="4.5" />)}
+  {[Z, B, B2].map((p) => <circle class="kb-punkt" cx={r1(p[0])} cy={r1(p[1])} r="4.5" />)}
+  {namen.map(({ t, x, y }) => <text class="kb-text" x={r1(x)} y={r1(y)}>{t}</text>)}
+  <text class="kb-text" x={r1(Z[0] + 22 * zName[0])} y={r1(Z[1] + 22 * zName[1] + 8)}>Z</text>
+
+  <!-- Farbregel -->
+  <text class="kb-text" x="250" y="388"><tspan class="kb-text-rot">ZA : ZA′</tspan> = ZB : ZB′</text>
+  <text class="kb-text kb-gerade" x="250" y="424"><tspan class="kb-text-rot">3 : 12</tspan> = 4 : 16</text>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Rot zu Rot wie Grau zu Grau</b> (im Heft: blau). Zusammen gehören die Strecken auf demselben Strahl, beide vom Scheitel Z aus gemessen –
+  gleich, wie die Figur im Blatt liegt. Aus 3 wird 12, also Faktor&nbsp;4: aus 4 wird 16, nicht 13.
+  <span class="mu-quelle">Maßstäblich: ZA = 3, ZB = 4, ZA′ = 12, ZB′ = 16 aus der Einstiegsfrage.</span>
+</figcaption>

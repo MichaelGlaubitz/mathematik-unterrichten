@@ -5,7 +5,8 @@ import { abstimmungsLink } from '../../lib/abstimmung';
 import MaterialHinweis from '../../components/MaterialHinweis.astro';
 import { themaSlug } from '../../lib/material';
 import Signet from '../../components/Signet.astro';
-import { mitBruechen } from '../../lib/formel';
+import Kernbild from '../../components/Kernbild.astro';
+import { mitFormelsatz } from '../../lib/formel';
 
 export async function getStaticPaths() {
   const stunden = await getCollection('stunden', ({ data }) => !data.entwurf);
@@ -24,38 +25,50 @@ const abstimmung = abstimmungsLink(d.titel, [
   { frage: d.einstiegsfrage.frage, optionen: d.einstiegsfrage.antworten },
 ]);
 
-// Die vier KLAR-Schritte tragen die Farben der Konzeptseite.
+// Hat die Stunde ein Kernbild, steht es im Kopf; sonst das Themen-Signet.
+const kernbilder = import.meta.glob('../../components/kernbilder/*.astro');
+const hatKernbild = `../../components/kernbilder/${stunde.slug}.astro` in kernbilder;
+
 const schrittName: Record<string, string> = {
   K: 'Klären',
   L: 'Lösen lassen',
   A: 'Abgleichen',
   R: 'Rückkoppeln',
 };
-const schrittFarbe: Record<string, string> = {
-  K: 'bg-amber-100/70 text-amber-800 ring-amber-200/70 dark:bg-amber-400/10 dark:text-amber-300 dark:ring-amber-400/25',
-  L: 'bg-accent-100/70 text-accent-800 ring-accent-200/70 dark:bg-sky-400/10 dark:text-sky-300 dark:ring-sky-400/25',
-  A: 'bg-teal-100/70 text-teal-800 ring-teal-200/70 dark:bg-teal-400/10 dark:text-teal-300 dark:ring-teal-400/30',
-  R: 'bg-violet-100/70 text-violet-800 ring-violet-200/70 dark:bg-fuchsia-400/10 dark:text-fuchsia-300 dark:ring-fuchsia-400/25',
+// Die vier KLAR-Schritte in den Hausfarben: Nacht, Terrakotta, Graphit, Tinte.
+const schrittHell: Record<string, string> = {
+  K: 'bg-ink-800 text-white dark:bg-ink-100 dark:text-ink-900',
+  L: 'bg-accent-600 text-white',
+  A: 'bg-graphit-500 text-white dark:bg-graphit-400 dark:text-ink-900',
+  R: 'bg-tinte-500 text-white dark:bg-tinte-400 dark:text-ink-900',
+};
+/** Auf dem Nacht-Kopf: dieselben Schritte, aufgehellt. */
+const schrittNacht: Record<string, string> = {
+  K: 'bg-[#e9e3d5]',
+  L: 'bg-accent-500',
+  A: 'bg-graphit-400',
+  R: 'bg-tinte-400',
 };
 
 /** "0:00" ab Stundenbeginn – so lässt sich der Plan neben die Uhr legen. */
 const zeit = (minute: number) => `${Math.floor(minute / 60)}:${String(minute % 60).padStart(2, '0')}`;
 
 const gesamt = d.phasen.reduce((summe, p) => summe + p.dauer, 0);
-
-/** Volle Farbe je Schritt – für die Zeitleiste und die Punkte im Verlauf. */
-const schrittVoll: Record<string, string> = {
-  K: 'bg-amber-400 text-amber-950 dark:bg-amber-400/85',
-  L: 'bg-accent-500 text-white dark:bg-sky-500/90',
-  A: 'bg-teal-500 text-white dark:bg-teal-400/85 dark:text-teal-950',
-  R: 'bg-violet-500 text-white dark:bg-fuchsia-400/85 dark:text-fuchsia-950',
-};
-const schrittRand: Record<string, string> = {
-  K: 'border-l-amber-400', L: 'border-l-accent-500', A: 'border-l-teal-500', R: 'border-l-violet-500',
-};
 /** Striche unter der Zeitleiste: alle 15 Minuten. */
 const marken = Array.from({ length: Math.floor(gesamt / 15) + 1 }, (_, i) => i * 15);
 const buchstaben = ['A', 'B', 'C', 'D', 'E'];
+
+const fakten = [
+  `${d.dauer} Minuten`,
+  `Klasse ${d.klassenstufe.join('/')}`,
+  `${d.phasen.length} Phasen`,
+  d.weichen.length ? `${d.weichen.length} Weichen` : null,
+].filter(Boolean);
+
+/** Gemeinsame Klassen: Abschnittstitel und Zwischenzeilen. */
+const h2 = 'font-display text-3xl font-extrabold tracking-tight text-ink-900 md:text-[2.1rem] dark:text-ink-50';
+const vorspann = 'mt-3 max-w-2xl font-serif text-[1.02rem] italic leading-relaxed text-ink-600 dark:text-ink-400';
+const fliesstext = 'font-serif text-[1.02rem] leading-[1.75] text-ink-800 dark:text-ink-200';
 ---
 
 <BaseLayout
@@ -68,123 +81,118 @@ const buchstaben = ['A', 'B', 'C', 'D', 'E'];
   aktualisiert={d.aktualisiert}
   schlagwoerter={d.tags}
 >
-  <article class="container-prose py-12">
-    <!-- Kopf -->
-    <header class="mb-8">
-      <div class="flex items-start justify-between gap-6">
+  <!-- Kopf auf Nacht: Titel, Vorspann, Kernbild, Zeitleiste -->
+  <header class="mu-stundenkopf">
+    <div class="container-wide pb-10 pt-14 md:pt-20">
+      <div class={`grid items-center gap-12 ${hatKernbild ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
         <div class="min-w-0">
-          <p class="mb-2 text-sm font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">
-            Stundenverlauf · <a class="hover:underline" href={`/themen#thema-${themaSlug(d.thema)}`}>{d.thema}</a> · Klasse {d.klassenstufe.join('/')}
+          <p class="mu-dachzeile !text-accent-300">
+            Stundenverlauf · <a class="hover:underline" href={`/themen#thema-${themaSlug(d.thema)}`}>{d.thema}</a>
           </p>
-          <h1 class="mb-3 font-display text-3xl font-semibold leading-tight text-ink-900 md:text-[2.6rem] dark:text-ink-50" set:html={mitBruechen(d.titel)} />
+          <h1 class="mt-4 font-display text-4xl font-extrabold leading-[1.02] tracking-tight md:text-[3.4rem]" set:html={mitFormelsatz(d.titel)} />
+          <p class="mt-6 max-w-xl font-serif text-lg leading-relaxed text-ink-200" set:html={mitFormelsatz(d.kurz)} />
+          <p class="mt-6 flex flex-wrap gap-x-3 gap-y-1 font-display text-sm font-semibold uppercase tracking-[0.12em] text-ink-400">
+            {fakten.map((f, i) => <span>{i > 0 && <span class="mr-3 text-accent-400" aria-hidden="true">·</span>}{f}</span>)}
+          </p>
         </div>
-        <Signet thema={d.thema} groesse={5.5} class="hidden rotate-3 sm:inline-grid" />
+        {hatKernbild
+          ? <div class="mx-auto w-full max-w-md lg:max-w-none"><Kernbild slug={stunde.slug} /></div>
+          : <Signet thema={d.thema} groesse={9} class="hidden rotate-3 lg:inline-grid" />}
       </div>
 
-      <dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div class="rounded-xl border border-ink-200/80 bg-surface/90 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-          <dt class="text-[0.7rem] font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Dauer</dt>
-          <dd class="font-display text-xl font-semibold text-ink-900 dark:text-ink-50">{d.dauer} min</dd>
-        </div>
-        <div class="rounded-xl border border-ink-200/80 bg-surface/90 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-          <dt class="text-[0.7rem] font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Klasse</dt>
-          <dd class="font-display text-xl font-semibold text-ink-900 dark:text-ink-50">{d.klassenstufe.join('/')}</dd>
-        </div>
-        <div class="rounded-xl border border-ink-200/80 bg-surface/90 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-          <dt class="text-[0.7rem] font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Phasen</dt>
-          <dd class="font-display text-xl font-semibold text-ink-900 dark:text-ink-50">{d.phasen.length}</dd>
-        </div>
-        <div class="rounded-xl border border-ink-200/80 bg-surface/90 px-3 py-2.5 dark:border-white/10 dark:bg-white/[0.04]">
-          <dt class="text-[0.7rem] font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">Weichen</dt>
-          <dd class="font-display text-xl font-semibold text-ink-900 dark:text-ink-50">{d.weichen.length}</dd>
-        </div>
-      </dl>
-
-      <aside class="mt-5 rounded-xl border border-accent-200/70 bg-accent-50/60 p-4 dark:border-sky-400/20 dark:bg-sky-400/[0.07]">
-        <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">🎯 Am Ende der Stunde können die Lernenden …</p>
-        <p class="leading-relaxed text-ink-800 dark:text-ink-100">{d.stundenziel}</p>
-      </aside>
-
       <!-- Zeitleiste: der Minutenplan als Bild -->
-      <nav class="mt-6" aria-label="Zeitleiste der Stunde">
-        <div class="flex h-12 overflow-hidden rounded-xl shadow-sm ring-1 ring-black/5 dark:ring-white/10">
+      <nav class="mt-14" aria-label="Zeitleiste der Stunde">
+        <div class="flex gap-[3px]">
           {d.phasen.map((p, i) => (
             <a
               href={`#phase-${i + 1}`}
-              class={`group relative flex min-w-0 items-center gap-1.5 border-r border-white/70 px-2 text-xs font-semibold transition last:border-r-0 hover:brightness-110 dark:border-black/30 ${schrittVoll[p.schritt]}`}
+              class="group min-w-0 text-[#f6f2e8]"
               style={`flex: ${p.dauer} 1 0`}
               title={`${zeit(p.minute)}–${zeit(p.minute + p.dauer)} · ${p.titel}`}
             >
-              <span class="font-display text-sm font-bold">{p.schritt}</span>
-              <span class="truncate opacity-90">{p.titel}</span>
+              <span class="block truncate pb-2 pr-2 text-xs leading-tight">
+                <span class="font-display font-bold">{p.schritt}</span>
+                <span class="ml-1 hidden text-ink-300 transition group-hover:text-white sm:inline">{p.titel}</span>
+              </span>
+              <span class={`block h-1.5 transition group-hover:h-2.5 ${schrittNacht[p.schritt]}`}></span>
             </a>
           ))}
         </div>
-        <div class="relative mt-1 h-5 font-mono text-[0.68rem] tabular-nums text-ink-500 dark:text-ink-400" aria-hidden="true">
+        <div class="relative mt-2 h-4 font-mono text-[0.68rem] tabular-nums text-ink-400" aria-hidden="true">
           {marken.map((m) => (
             <span class="absolute -translate-x-1/2 first:translate-x-0 last:-translate-x-full" style={`left:${(100 * m) / gesamt}%`}>{m}′</span>
           ))}
         </div>
-        <p class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-600 dark:text-ink-400">
+        <p class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-400">
           {Object.entries(schrittName).map(([k, name]) => (
-            <span class="inline-flex items-center gap-1.5"><span class={`inline-block h-2.5 w-2.5 rounded-full ${schrittVoll[k]}`}></span>{k} = {name}</span>
+            <span class="inline-flex items-center gap-2"><span class={`inline-block h-1.5 w-4 ${schrittNacht[k]}`}></span>{k} = {name}</span>
           ))}
         </p>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <MaterialHinweis slug={themaSlug(d.thema)} />
+  <article class="container-prose py-14">
+    <!-- Stundenziel -->
+    <section class="mu-auftauchen border-l-4 border-accent-500 pl-6">
+      <p class="mu-dachzeile">Am Ende der Stunde</p>
+      <p class="mt-3 font-serif text-2xl leading-snug text-ink-900 md:text-[1.7rem] dark:text-ink-50" set:html={mitFormelsatz(d.stundenziel)} />
+    </section>
 
     <!-- Vorbereitung -->
-    <section class="mb-10 grid gap-5 sm:grid-cols-2">
-      <div class="rounded-xl border border-ink-200/90 bg-surface p-5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <h2 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Das braucht die Klasse schon</h2>
-        <ul class="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          {d.voraussetzungen.map((v) => <li class="flex gap-2"><span aria-hidden="true" class="text-accent-600 dark:text-sky-300">·</span><span>{v}</span></li>)}
+    <section class="mt-14 grid gap-10 sm:grid-cols-2">
+      <div class="border-t-2 border-ink-900 pt-4 dark:border-ink-100">
+        <h2 class="mu-dachzeile !text-ink-600 dark:!text-ink-300">Das braucht die Klasse schon</h2>
+        <ul class={`mt-3 space-y-1.5 ${fliesstext}`}>
+          {d.voraussetzungen.map((v) => <li set:html={mitFormelsatz(v)} />)}
         </ul>
       </div>
-      <div class="rounded-xl border border-ink-200/90 bg-surface p-5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <h2 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Material</h2>
-        <ul class="mt-3 space-y-1.5 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          {d.material.map((m) => <li class="flex gap-2"><span aria-hidden="true" class="text-accent-600 dark:text-sky-300">·</span><span>{m}</span></li>)}
+      <div class="border-t-2 border-ink-900 pt-4 dark:border-ink-100">
+        <h2 class="mu-dachzeile !text-ink-600 dark:!text-ink-300">Material</h2>
+        <ul class={`mt-3 space-y-1.5 ${fliesstext}`}>
+          {d.material.map((m) => <li>{m}</li>)}
         </ul>
       </div>
     </section>
 
+    <div class="mt-10">
+      <MaterialHinweis slug={themaSlug(d.thema)} />
+    </div>
+
     <!-- Einstiegsfrage -->
-    <section class="mb-10">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Die Frage zu Stundenbeginn</h2>
-      <p class="mt-2 text-sm text-ink-600 dark:text-ink-400">
+    <section class="mt-14">
+      <h2 class={h2}>Die Frage zu Stundenbeginn</h2>
+      <p class={vorspann}>
         Alle antworten gleichzeitig. Nicht die richtige Lösung ist der Ertrag, sondern die Verteilung.
       </p>
-      <div class="mu-raten mt-4 rounded-2xl border border-ink-200/90 bg-surface p-5 shadow-sm sm:p-6 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <p class="font-display text-2xl font-semibold leading-snug text-ink-900 dark:text-ink-50" set:html={mitBruechen(d.einstiegsfrage.frage)} />
+      <div class="mu-raten mt-6 border-t-4 border-accent-500 bg-surface p-6 shadow-[0_30px_60px_-35px_rgba(42,36,29,0.45)] sm:p-8 dark:bg-[#1a191b]">
+        <p class="font-display text-3xl font-extrabold leading-snug text-ink-900 dark:text-ink-50" set:html={mitFormelsatz(d.einstiegsfrage.frage)} />
         <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
           <p class="text-sm text-ink-600 dark:text-ink-400">Erst selbst überlegen: Wer wählt welche Antwort – und warum? Dann aufklappen.</p>
-          <button type="button" class="mu-raten-alle mu-nicht-drucken rounded-md px-2 py-1 text-xs font-semibold text-accent-700 hover:bg-accent-50 dark:text-sky-300 dark:hover:bg-white/5">Alle aufdecken</button>
+          <button type="button" class="mu-raten-alle mu-nicht-drucken px-2 py-1 text-xs font-semibold uppercase tracking-wide text-accent-700 hover:bg-accent-50 dark:text-accent-300 dark:hover:bg-white/5">Alle aufdecken</button>
         </div>
-        <ul class="mt-4 space-y-2.5">
+        <ul class="mt-4 space-y-2">
           {d.einstiegsfrage.antworten.map((a, j) => (
             <li>
-              <details class="mu-antwort group rounded-xl border border-ink-200/80 bg-white/60 transition open:shadow-sm dark:border-white/10 dark:bg-white/[0.03]" data-korrekt={a.korrekt ? 'ja' : 'nein'}>
-                <summary class="flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-accent-50/50 dark:hover:bg-white/[0.04] [&::-webkit-details-marker]:hidden">
-                  <span class="mu-antwort-buchstabe grid h-8 w-8 flex-none place-items-center rounded-lg bg-ink-100 font-display text-sm font-bold text-ink-700 dark:bg-white/10 dark:text-ink-200">{buchstaben[j]}</span>
-                  <span class="min-w-0 flex-1 font-semibold text-ink-900 dark:text-ink-50" set:html={mitBruechen(a.text)} />
+              <details class="mu-antwort group rounded-sm border border-ink-200 bg-ink-50/60 transition dark:border-white/10 dark:bg-white/[0.03]" data-korrekt={a.korrekt ? 'ja' : 'nein'}>
+                <summary class="flex cursor-pointer list-none items-center gap-3 px-3 py-3 hover:bg-white dark:hover:bg-white/[0.05] [&::-webkit-details-marker]:hidden">
+                  <span class="mu-antwort-buchstabe grid h-8 w-8 flex-none place-items-center rounded-sm bg-ink-100 font-display text-sm font-bold text-ink-700 dark:bg-white/10 dark:text-ink-200">{buchstaben[j]}</span>
+                  <span class="min-w-0 flex-1 text-[1.02rem] font-semibold text-ink-900 dark:text-ink-50" set:html={mitFormelsatz(a.text)} />
                   <span class="text-ink-400 transition group-open:rotate-180" aria-hidden="true">▾</span>
                 </summary>
-                <div class="px-3 pb-3 pl-14 text-sm leading-relaxed">
+                <div class="px-3 pb-4 pl-14">
                   {a.korrekt
-                    ? <p class="mb-1 text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">✓ richtig</p>
-                    : <p class="mb-1 text-xs font-bold uppercase tracking-wide text-rose-600 dark:text-rose-300">✗ typischer Fehler</p>}
-                  <p class="text-ink-700 dark:text-ink-300" set:html={mitBruechen(a.deutung)} />
+                    ? <p class="mb-1 text-xs font-bold uppercase tracking-wide text-graphit-600 dark:text-graphit-200">richtig</p>
+                    : <p class="mb-1 text-xs font-bold uppercase tracking-wide text-accent-700 dark:text-accent-300">typischer Fehler</p>}
+                  <p class={fliesstext} set:html={mitFormelsatz(a.deutung)} />
                 </div>
               </details>
             </li>
           ))}
         </ul>
-        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ink-200/80 pt-4 text-sm dark:border-white/10">
+        <div class="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ink-200/80 pt-5 text-sm dark:border-white/10">
           <a
-            class="inline-flex items-center gap-2 bg-ink-900 px-3 py-2 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-50 dark:text-ink-900 dark:hover:bg-accent-300"
+            class="inline-flex items-center gap-2 bg-ink-900 px-4 py-2 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-50 dark:text-ink-900 dark:hover:bg-accent-300"
             href={abstimmung}
           >
             Frage in der Abstimmung öffnen
@@ -202,37 +210,32 @@ const buchstaben = ['A', 'B', 'C', 'D', 'E'];
     </section>
 
     <!-- Verlauf -->
-    <section class="mb-10">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Verlauf</h2>
-      <p class="mt-2 text-sm text-ink-600 dark:text-ink-400">
+    <section class="mt-16">
+      <h2 class={h2}>Verlauf</h2>
+      <p class={vorspann}>
         {gesamt} Minuten in {d.phasen.length} Phasen, nach dem <a class="underline decoration-dotted underline-offset-2" href="/konzept">KLAR-Ablauf</a>.
         Die Zeiten sind Anhaltspunkte – die Weichen darunter sagen, wann man abweichen sollte.
       </p>
-      <ol class="relative mt-6 space-y-5 border-l-2 border-dashed border-ink-200 pl-6 sm:pl-8 dark:border-white/10">
+      <ol class="mt-8">
         {d.phasen.map((p, i) => (
-          <li id={`phase-${i + 1}`} class="mu-auftauchen relative scroll-mt-24">
-            <span class={`absolute -left-[2.35rem] top-4 grid h-9 w-9 place-items-center rounded-full font-display text-sm font-bold shadow ring-4 ring-ink-50 sm:-left-[2.85rem] dark:ring-[#1a191b] ${schrittVoll[p.schritt]}`}>
-              {p.schritt}
-            </span>
-            <div class={`rounded-2xl border border-l-4 border-ink-200/90 bg-surface p-5 shadow-sm dark:border-white/[0.08] dark:bg-white/[0.03] ${schrittRand[p.schritt]}`}>
-              <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <span class="rounded-md bg-ink-100 px-2 py-0.5 font-mono text-sm tabular-nums text-ink-700 dark:bg-white/10 dark:text-ink-200">
-                  {zeit(p.minute)}–{zeit(p.minute + p.dauer)}
-                </span>
-                <span class="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">
-                  {schrittName[p.schritt]} · {p.dauer} min
-                </span>
-              </div>
-              <h3 class="mt-2 font-display text-xl font-semibold text-ink-900 dark:text-ink-50" set:html={mitBruechen(p.titel)} />
-              <p class="mt-2 leading-relaxed text-ink-700 dark:text-ink-300" set:html={mitBruechen(p.ablauf)} />
-              <div class="mu-notiz mt-4 rounded-lg p-3 pl-10 text-sm leading-relaxed">
-                <span class="absolute left-3 top-2.5 text-base" aria-hidden="true">📌</span>
-                <span class="font-semibold">Lehrkraft:</span> <span set:html={mitBruechen(p.lehrkraft)} />
-              </div>
+          <li id={`phase-${i + 1}`} class="mu-auftauchen grid scroll-mt-24 gap-x-8 gap-y-3 border-t border-ink-300/70 py-8 sm:grid-cols-[7.5rem_minmax(0,1fr)] dark:border-white/10">
+            <div class="flex items-center gap-3 sm:block">
+              <p class="font-mono text-sm tabular-nums text-ink-600 dark:text-ink-300">{zeit(p.minute)}–{zeit(p.minute + p.dauer)}</p>
+              <p class="flex items-center gap-2 sm:mt-3">
+                <span class={`grid h-7 w-7 place-items-center font-display text-sm font-bold ${schrittHell[p.schritt]}`}>{p.schritt}</span>
+                <span class="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">{p.dauer} min</span>
+              </p>
+              <p class="hidden text-xs text-ink-500 sm:mt-1 sm:block dark:text-ink-400">{schrittName[p.schritt]}</p>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-display text-2xl font-bold tracking-tight text-ink-900 dark:text-ink-50" set:html={mitFormelsatz(p.titel)} />
+              <p class={`mt-3 ${fliesstext}`} set:html={mitFormelsatz(p.ablauf)} />
+              <aside class="mt-5 border-l-2 border-accent-500 pl-4">
+                <p class="mu-dachzeile">Lehrkraft</p>
+                <p class="mt-1 font-serif text-[0.97rem] italic leading-relaxed text-ink-700 dark:text-ink-300" set:html={mitFormelsatz(p.lehrkraft)} />
+              </aside>
               {p.werkzeug && (
-                <a class="mt-3 inline-flex items-center gap-2 rounded-lg border border-teal-200 bg-teal-50/70 px-3 py-1.5 text-sm font-medium text-teal-800 transition hover:bg-teal-100 dark:border-teal-400/30 dark:bg-teal-400/10 dark:text-teal-200" href={p.werkzeug.href}>
-                  <span aria-hidden="true">🧰</span> {p.werkzeug.text} <span aria-hidden="true">→</span>
-                </a>
+                <p class="mt-4 text-sm"><a class="link-arrow" href={p.werkzeug.href}>{p.werkzeug.text} </a></p>
               )}
             </div>
           </li>
@@ -242,22 +245,21 @@ const buchstaben = ['A', 'B', 'C', 'D', 'E'];
 
     <!-- Weichen -->
     {d.weichen.length > 0 && (
-      <section class="mb-10">
-        <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Weichen</h2>
-        <p class="mt-2 text-sm text-ink-600 dark:text-ink-400">
+      <section class="mt-14">
+        <h2 class={h2}>Weichen</h2>
+        <p class={vorspann}>
           Eine Diagnose, die den Plan nicht ändern darf, ist keine Diagnose. Diese Fälle sind vorgedacht.
         </p>
-        <dl class="mt-4 space-y-3">
+        <dl class="mt-8">
           {d.weichen.map((w) => (
-            <div class="mu-auftauchen grid overflow-hidden rounded-xl border border-ink-200/80 bg-surface shadow-sm sm:grid-cols-[minmax(0,2fr)_auto_minmax(0,3fr)] dark:border-white/10 dark:bg-white/[0.03]">
-              <dt class="bg-amber-50/80 p-4 text-sm leading-relaxed text-ink-900 dark:bg-amber-400/[0.07] dark:text-ink-50">
-                <span class="mb-1 block text-xs font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">Wenn …</span>
-                <span set:html={mitBruechen(w.wenn)} />
+            <div class="mu-auftauchen grid gap-x-8 gap-y-2 border-t border-ink-300/70 py-6 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] dark:border-white/10">
+              <dt>
+                <span class="mu-dachzeile !text-ink-500 dark:!text-ink-400">Wenn …</span>
+                <span class="mt-1 block font-display text-lg font-semibold leading-snug text-ink-900 dark:text-ink-50" set:html={mitFormelsatz(w.wenn)} />
               </dt>
-              <span class="hidden items-center bg-gradient-to-r from-amber-50/80 to-transparent px-1 text-2xl text-amber-500 sm:flex dark:from-amber-400/[0.07]" aria-hidden="true">➜</span>
-              <dd class="p-4 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-                <span class="mb-1 block text-xs font-bold uppercase tracking-wide text-teal-700 dark:text-teal-300">… dann</span>
-                <span set:html={mitBruechen(w.dann)} />
+              <dd>
+                <span class="mu-dachzeile">… dann</span>
+                <span class={`mt-1 block ${fliesstext}`} set:html={mitFormelsatz(w.dann)} />
               </dd>
             </div>
           ))}
@@ -266,54 +268,57 @@ const buchstaben = ['A', 'B', 'C', 'D', 'E'];
     )}
 
     <!-- Exit-Ticket und Differenzierung -->
-    <section class="mb-10 grid gap-5 lg:grid-cols-2">
-      <div class="rounded-xl border border-violet-200/80 bg-violet-50/40 p-5 dark:border-fuchsia-400/20 dark:bg-fuchsia-400/[0.06]">
-        <h2 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Exit-Ticket</h2>
-        <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-          {d.exitTicket.map((f) => <li>{f}</li>)}
+    <section class="mt-14 grid gap-12 lg:grid-cols-2">
+      <div class="border-t-2 border-ink-900 pt-5 dark:border-ink-100">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight text-ink-900 dark:text-ink-50">Exit-Ticket</h2>
+        <ol class="mt-4 space-y-4">
+          {d.exitTicket.map((f, i) => (
+            <li class="grid grid-cols-[2rem_minmax(0,1fr)] gap-2">
+              <span class="font-display text-2xl font-extrabold leading-none text-accent-500">{i + 1}</span>
+              <span class={fliesstext} set:html={mitFormelsatz(f)} />
+            </li>
+          ))}
         </ol>
-        <p class="mt-4 text-sm">
+        <p class="mt-5 text-sm">
           <a class="link-arrow" href="/werkzeuge/exit-ticket.html">Als Zettelbogen drucken </a>
         </p>
       </div>
-      <div class="rounded-xl border border-ink-200/90 bg-surface p-5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <h2 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Differenzierung</h2>
-        <p class="mt-3 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          <span class="font-semibold text-ink-900 dark:text-ink-100">Wer schneller fertig ist:</span> {d.differenzierung.schneller}
-        </p>
-        <p class="mt-3 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          <span class="font-semibold text-ink-900 dark:text-ink-100">Wer mehr Zeit braucht:</span> {d.differenzierung.langsamer}
-        </p>
+      <div class="border-t-2 border-ink-900 pt-5 dark:border-ink-100">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight text-ink-900 dark:text-ink-50">Differenzierung</h2>
+        <p class="mu-dachzeile mt-4 !text-ink-500 dark:!text-ink-400">Wer schneller fertig ist</p>
+        <p class={`mt-1 ${fliesstext}`} set:html={mitFormelsatz(d.differenzierung.schneller)} />
+        <p class="mu-dachzeile mt-5 !text-ink-500 dark:!text-ink-400">Wer mehr Zeit braucht</p>
+        <p class={`mt-1 ${fliesstext}`} set:html={mitFormelsatz(d.differenzierung.langsamer)} />
       </div>
     </section>
 
     <!-- Stolpersteine -->
     {d.stolpersteine.length > 0 && (
-      <section class="mb-10">
-        <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Stolpersteine</h2>
-        <div class="mt-4 space-y-3">
-          {d.stolpersteine.map((s) => (
-            <div class="mu-auftauchen flex gap-4 rounded-xl border border-rose-200/70 bg-rose-50/40 p-4 dark:border-rose-400/20 dark:bg-rose-400/[0.06]">
-              <span class="grid h-9 w-9 flex-none place-items-center rounded-full bg-rose-100 text-lg dark:bg-rose-400/15" aria-hidden="true">⚠️</span>
+      <section class="mt-16">
+        <h2 class={h2}>Stolpersteine</h2>
+        <ol class="mt-8">
+          {d.stolpersteine.map((s, i) => (
+            <li class="mu-auftauchen grid grid-cols-[3rem_minmax(0,1fr)] gap-4 border-t border-ink-300/70 py-6 dark:border-white/10">
+              <span class="font-display text-4xl font-extrabold leading-none text-accent-500">{i + 1}</span>
               <div>
-                <p class="text-sm font-semibold text-ink-900 dark:text-ink-50" set:html={mitBruechen(s.fehlvorstellung)} />
-                <p class="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-300" set:html={mitBruechen(s.reaktion)} />
+                <p class="font-display text-lg font-semibold leading-snug text-ink-900 dark:text-ink-50" set:html={mitFormelsatz(s.fehlvorstellung)} />
+                <p class={`mt-2 ${fliesstext}`} set:html={mitFormelsatz(s.reaktion)} />
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     )}
 
     {d.hausaufgabe && (
-      <section class="mb-10 rounded-xl border border-ink-200/90 bg-surface p-5 dark:border-white/[0.08] dark:bg-white/[0.03]">
-        <h2 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Hausaufgabe</h2>
-        <p class="mt-2 text-sm leading-relaxed text-ink-700 dark:text-ink-300">{d.hausaufgabe}</p>
+      <section class="mt-12 border-t-2 border-ink-900 pt-5 dark:border-ink-100">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight text-ink-900 dark:text-ink-50">Hausaufgabe</h2>
+        <p class={`mt-3 ${fliesstext}`} set:html={mitFormelsatz(d.hausaufgabe)} />
       </section>
     )}
 
     <!-- Freitext aus der Markdown-Datei -->
-    <div class="prose prose-ink prose-mathe max-w-none dark:prose-invert">
+    <div class="prose prose-ink prose-mathe mt-16 max-w-none border-t border-ink-300/70 pt-10 dark:prose-invert dark:border-white/10">
       <Content />
     </div>
   </article>

@@ -1,0 +1,61 @@
+---
+/**
+ * Kernbild der Stunde „Variablen: Wofür der Buchstabe steht“.
+ * Das Streichholzmuster der Stunde: 1, 2, 3, 4 Quadrate in einer Reihe,
+ * jedes Holz 40 Einheiten lang. Grau das eine Holz „ganz vorn“, weiß je
+ * Quadrat drei Hölzer – daher 3 · n + 1. Rechts die Rechnung zu jeder Figur,
+ * dann für 10 Quadrate und für n Quadrate. Farbe trägt nur die Stelle, an
+ * der die Anzahl steht: Dort, wo eben noch 1, 2, 3, 4, 10 stand, steht n.
+ */
+const s = 40; // Länge eines Streichholzes
+const luecke = 5; // Abstand an den Ecken, damit die Hölzer einzeln bleiben
+const X0 = 28;
+const abstand = 62;
+const oben = 28;
+const xTerm = 222;
+
+type Holz = { x1: number; y1: number; x2: number; y2: number; vorn: boolean };
+const figuren = [1, 2, 3, 4].map((n, i) => {
+  const y = oben + i * abstand;
+  const hoelzer: Holz[] = [
+    // ganz vorn: ein senkrechtes Holz
+    { x1: X0, y1: y + s - luecke, x2: X0, y2: y + luecke, vorn: true },
+  ];
+  for (let k = 0; k < n; k++) {
+    const xl = X0 + k * s;
+    const xr = xl + s;
+    hoelzer.push({ x1: xl + luecke, y1: y, x2: xr - luecke, y2: y, vorn: false });
+    hoelzer.push({ x1: xl + luecke, y1: y + s, x2: xr - luecke, y2: y + s, vorn: false });
+    hoelzer.push({ x1: xr, y1: y + s - luecke, x2: xr, y2: y + luecke, vorn: false });
+  }
+  return { n, hoelzer, yText: y + 28, anzahl: 3 * n + 1 };
+});
+const yZehn = oben + 4 * abstand + 28;
+const yN = yZehn + 52;
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 400 ${yN + 20}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Streichholzquadrate und der Term 3n + 1</title>
+  <desc id="kb-text">Vier Reihen aus Streichhölzern: ein, zwei, drei und vier aneinandergrenzende Quadrate. In jeder Reihe ist das erste senkrechte Holz grau, jedes Quadrat steuert drei weiße Hölzer bei: oben, unten und rechts. Daneben die Rechnungen 3 · 1 + 1 = 4, 3 · 2 + 1 = 7, 3 · 3 + 1 = 10 und 3 · 4 + 1 = 13, darunter für 10 Quadrate 3 · 10 + 1 = 31 und für n Quadrate 3 · n + 1. Hervorgehoben ist in jeder Zeile die Anzahl der Quadrate: Der Buchstabe n steht genau an der Stelle, an der vorher die Zahlen standen.</desc>
+
+  <!-- Streichholzfiguren -->
+  {figuren.map((f) => (
+    <g>
+      {f.hoelzer.map((h) => <line class={h.vorn ? 'kb-linie-grau' : 'kb-linie'} x1={h.x1} y1={h.y1} x2={h.x2} y2={h.y2} />)}
+    </g>
+  ))}
+
+  <!-- Rechnungen: die Anzahl steht immer an derselben Stelle -->
+  {figuren.map((f) => (
+    <text class="kb-text kb-links" x={xTerm} y={f.yText}>3 · <tspan class="kb-text-rot">{f.n}</tspan> + 1 = {f.anzahl}</text>
+  ))}
+  <text class="kb-schrift kb-links" x={X0} y={yZehn - 4}>10 Quadrate</text>
+  <text class="kb-text kb-links" x={xTerm} y={yZehn}>3 · <tspan class="kb-text-rot">10</tspan> + 1 = 31</text>
+  <text class="kb-schrift kb-links" x={X0} y={yN - 4}><tspan class="kb-text-rot">n</tspan> Quadrate</text>
+  <text class="kb-text kb-links" x={xTerm} y={yN}>3 · <tspan class="kb-text-rot">n</tspan> + 1</text>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>n ist eine Anzahl, kein Gegenstand.</b> Je Quadrat drei Hölzer, dazu das graue ganz vorn. Der Buchstabe
+  steht genau dort, wo eben noch 1, 2, 3, 4 oder 10 stand – eine Zahl, die man noch nicht festgelegt hat.
+  <span class="mu-quelle">Maßstäblich: alle Hölzer gleich lang; Anzahlen 4, 7, 10, 13 … 31 wie in der Tabelle der Stunde.</span>
+</figcaption>

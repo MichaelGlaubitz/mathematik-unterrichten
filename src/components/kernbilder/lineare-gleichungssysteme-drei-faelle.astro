@@ -1,0 +1,162 @@
+---
+/**
+ * Kernbild der Stunde „Gleichungssysteme: Wenn nichts oder alles herauskommt“.
+ * Die drei Systeme A, B, C der Erarbeitungsphase nebeneinander, jedes in
+ * einem eigenen Koordinatensystem mit gleichem Maßstab. Farbe trägt nur die
+ * Lösungsmenge: der Schnittpunkt in A, die ganze Gerade in C, in B nichts.
+ */
+type Gerade = { a: number; b: number; c: number; text: string }; // a·x + b·y = c
+const faelle: {
+  g: [Gerade, Gerade];
+  ergebnis: string;
+  bild: string;
+  menge: string;
+  fall: 'punkt' | 'leer' | 'gerade';
+  name: string;
+}[] = [
+  {
+    g: [
+      { a: 1, b: 1, c: 5, text: 'x + y = 5' },
+      { a: 1, b: -1, c: 1, text: 'x − y = 1' },
+    ],
+    ergebnis: 'x = 3,  y = 2',
+    bild: 'schneiden sich',
+    menge: 'genau eine Lösung',
+    fall: 'punkt',
+    name: 'A',
+  },
+  {
+    g: [
+      { a: 2, b: 1, c: 4, text: '2x + y = 4' },
+      { a: 2, b: 1, c: 7, text: '2x + y = 7' },
+    ],
+    ergebnis: '0 = 3',
+    bild: 'parallel',
+    menge: 'keine Lösung',
+    fall: 'leer',
+    name: 'B',
+  },
+  {
+    g: [
+      { a: 2, b: 1, c: 4, text: '2x + y = 4' },
+      { a: 4, b: 2, c: 8, text: '4x + 2y = 8' },
+    ],
+    ergebnis: '0 = 0',
+    bild: 'dieselbe Gerade',
+    menge: 'alle ihre Punkte',
+    fall: 'gerade',
+    name: 'C',
+  },
+];
+
+// gemeinsames Fenster
+const xmin = -0.5, xmax = 5, ymin = -0.5, ymax = 7.5;
+const u = 23; // gleicher Maßstab auf beiden Achsen
+const breite = 172;
+const oy = 262;
+const r = (v: number) => Math.round(v * 10) / 10;
+
+// Gerade a·x + b·y = c (b ≠ 0) auf das Fenster zuschneiden
+function strecke(g: Gerade) {
+  const y = (x: number) => (g.c - g.a * x) / g.b;
+  const x = (yy: number) => (g.c - g.b * yy) / g.a;
+  let x1 = xmin, x2 = xmax;
+  for (const yy of [ymin, ymax]) {
+    const xs = x(yy);
+    if (g.a !== 0) {
+      // fallende Geraden: bei ymax links, bei ymin rechts begrenzen
+      if (-g.a / g.b < 0) {
+        if (yy === ymax) x1 = Math.max(x1, xs);
+        else x2 = Math.min(x2, xs);
+      } else {
+        if (yy === ymin) x1 = Math.max(x1, xs);
+        else x2 = Math.min(x2, xs);
+      }
+    }
+  }
+  return { x1, y1: y(x1), x2, y2: y(x2) };
+}
+
+const panele = faelle.map((f, i) => {
+  const ox = i * breite + 36;
+  const X = (x: number) => r(ox + u * x);
+  const Y = (y: number) => r(oy - u * y);
+  const linien = f.g.map((g) => {
+    const s = strecke(g);
+    return { x1: X(s.x1), y1: Y(s.y1), x2: X(s.x2), y2: Y(s.y2) };
+  });
+  // Schnittpunkt (nur Fall A)
+  const [g1, g2] = f.g;
+  const det = g1.a * g2.b - g2.a * g1.b;
+  const sp = det !== 0 ? { x: (g1.c * g2.b - g2.c * g1.b) / det, y: (g1.a * g2.c - g2.a * g1.c) / det } : null;
+  return { ...f, i, ox, X, Y, linien, sp, links: i * breite };
+});
+const xTicks = [1, 2, 3, 4, 5];
+const yTicks = [1, 2, 3, 4, 5, 6, 7];
+const W = 3 * breite + 8;
+const H = 362;
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Die drei Lösungsfälle eines linearen Gleichungssystems</title>
+  <desc id="kb-text">Drei Koordinatensysteme nebeneinander, x von 0 bis 5, y von 0 bis 7. Links System A: x + y = 5 und x − y = 1. Die beiden Geraden schneiden sich im Punkt (3 | 2); die Rechnung ergibt x = 3, y = 2, also genau eine Lösung. Mitte System B: 2x + y = 4 und 2x + y = 7. Die Geraden sind parallel; die Rechnung führt auf 0 = 3, es gibt keine Lösung. Rechts System C: 2x + y = 4 und 4x + 2y = 8. Beide Gleichungen beschreiben dieselbe Gerade; die Rechnung führt auf 0 = 0, jeder Punkt dieser Geraden ist eine Lösung. Hervorgehoben ist jeweils die Lösungsmenge: der Schnittpunkt in A, die ganze Gerade in C.</desc>
+
+  {panele.map((p) => (
+    <g>
+      <!-- Name des Systems, Gleichungen mit Linienmuster -->
+      <text class="kb-schrift kb-fett" x={p.links + 8} y={44}>{p.name}</text>
+      {p.g.map((g, k) => (
+        <g>
+          <line
+            class={p.fall === 'gerade' ? 'kb-linie-rot' : k === 0 ? 'kb-linie' : 'kb-linie-grau'}
+            x1={p.links + 22} y1={26 + k * 26} x2={p.links + 40} y2={26 + k * 26}
+          />
+          <text class="kb-text kb-klein kb-gerade kb-links" x={p.links + 47} y={33 + k * 26}>{g.text}</text>
+        </g>
+      ))}
+
+      <!-- Raster -->
+      <g class="kb-raster">
+        {[0, ...xTicks].map((x) => <line x1={p.X(x)} y1={p.Y(0)} x2={p.X(x)} y2={p.Y(7)} />)}
+        {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(5)} y2={p.Y(y)} />)}
+      </g>
+
+      <!-- Achsen -->
+      <line class="kb-linie" x1={p.X(xmin)} y1={p.Y(0)} x2={p.X(5.6)} y2={p.Y(0)} />
+      <line class="kb-linie" x1={p.X(0)} y1={p.Y(ymin)} x2={p.X(0)} y2={p.Y(8.1)} />
+      <polygon class="kb-pfeilspitze" points={`${p.X(5.6) + 2},${p.Y(0)} ${p.X(5.6) - 8},${p.Y(0) - 4.5} ${p.X(5.6) - 8},${p.Y(0) + 4.5}`} />
+      <polygon class="kb-pfeilspitze" points={`${p.X(0)},${p.Y(8.1) - 2} ${p.X(0) - 4.5},${p.Y(8.1) + 8} ${p.X(0) + 4.5},${p.Y(8.1) + 8}`} />
+      <text class="kb-text kb-klein kb-links" x={p.X(5.6) - 4} y={p.Y(0) - 10}>x</text>
+      <text class="kb-text kb-klein kb-links" x={p.X(0) + 9} y={p.Y(8.1) + 8}>y</text>
+      {xTicks.map((x) => <line class="kb-duenn" x1={p.X(x)} y1={p.Y(0) - 4} x2={p.X(x)} y2={p.Y(0) + 4} />)}
+      {yTicks.map((y) => <line class="kb-duenn" x1={p.X(0) - 4} y1={p.Y(y)} x2={p.X(0) + 4} y2={p.Y(y)} />)}
+      {[1, 3, 5].map((x) => <text class="kb-schrift" x={p.X(x)} y={p.Y(0) + 21}>{x}</text>)}
+      {[2, 4, 6].map((y) => <text class="kb-schrift kb-rechts" x={p.X(0) - 8} y={p.Y(y) + 5}>{y}</text>)}
+
+      <!-- Geraden -->
+      {p.fall === 'gerade' ? (
+        <line class="kb-linie-rot" x1={p.linien[0].x1} y1={p.linien[0].y1} x2={p.linien[0].x2} y2={p.linien[0].y2} />
+      ) : (
+        p.linien.map((l, k) => <line class={k === 0 ? 'kb-linie' : 'kb-linie-grau'} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />)
+      )}
+      {p.fall === 'punkt' && p.sp && (
+        <g>
+          <line class="kb-duenn kb-gestrichelt" x1={p.X(p.sp.x)} y1={p.Y(p.sp.y)} x2={p.X(p.sp.x)} y2={p.Y(0)} />
+          <line class="kb-duenn kb-gestrichelt" x1={p.X(p.sp.x)} y1={p.Y(p.sp.y)} x2={p.X(0)} y2={p.Y(p.sp.y)} />
+          <circle class="kb-punkt-rot" cx={p.X(p.sp.x)} cy={p.Y(p.sp.y)} r="6.5" />
+        </g>
+      )}
+
+      <!-- Rechnung und Deutung -->
+      <text class="kb-text kb-klein kb-gerade" x={p.links + breite / 2} y={oy + 52}>{p.ergebnis}</text>
+      <text class="kb-schrift" x={p.links + breite / 2} y={oy + 76}>{p.bild}</text>
+      <text class="kb-schrift kb-fett kb-text-rot" x={p.links + breite / 2} y={oy + 96}>{p.menge}</text>
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>0&nbsp;=&nbsp;3 ist eine Antwort.</b> Zwei Geraden schneiden sich, sind parallel oder fallen zusammen – eine
+  andere Lage gibt es nicht. Die falsche Aussage 0&nbsp;=&nbsp;3 meldet die Parallelen, die immer wahre 0&nbsp;=&nbsp;0
+  die doppelt geschriebene Gerade.
+  <span class="mu-quelle">Die Systeme A, B und C der Erarbeitungsphase; ein Kästchen = 1 auf beiden Achsen.</span>
+</figcaption>

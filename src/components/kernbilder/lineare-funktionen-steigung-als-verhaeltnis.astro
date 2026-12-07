@@ -1,0 +1,98 @@
+---
+/**
+ * Kernbild der Stunde „Lineare Funktionen: Steigung ist ein Verhältnis“.
+ * Die Gerade der Einstiegsfrage durch (1|2) und (4|8), also y = 2x, auf
+ * Karopapier mit gleichem Maßstab auf beiden Achsen. Zwei verschieden große
+ * Steigungsdreiecke an derselben Geraden: Breite 3 (aus der Einstiegsfrage)
+ * und Breite 1. Rechts die beiden Quotienten; nur das gemeinsame Ergebnis 2
+ * trägt Farbe.
+ */
+const m = 2;
+const f = (x: number) => m * x;
+const u = 30; // ein Kästchen
+const ox = 56; // Ursprung
+const oy = 360;
+const X = (x: number) => ox + u * x;
+const Y = (y: number) => oy - u * y;
+const r = (v: number) => Math.round(v * 10) / 10;
+
+const xMax = 5.8;
+const yMax = 10.8;
+const gitterX = [0, 1, 2, 3, 4, 5];
+const gitterY = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+// Steigungsdreiecke: Start auf der Geraden, Breite b
+const dreiecke = [
+  { x: 1, b: 3 }, // groß: (1|2) → (4|8)
+  { x: 4, b: 1 }, // klein: (4|8) → (5|10)
+].map((d) => ({ ...d, h: f(d.x + d.b) - f(d.x), y: f(d.x) }));
+const [gross, klein] = dreiecke;
+const pkt = (d: { x: number; b: number; y: number; h: number }) =>
+  `${r(X(d.x))},${r(Y(d.y))} ${r(X(d.x + d.b))},${r(Y(d.y))} ${r(X(d.x + d.b))},${r(Y(d.y + d.h))}`;
+
+// Rechte Spalte: Brüche
+const bx = 318; // Mitte der Bruchstriche
+const bruch = [
+  { z: klein.h, n: klein.b, yb: r(Y(klein.y + klein.h / 2)) },
+  { z: gross.h, n: gross.b, yb: r(Y(gross.y + gross.h / 2)) },
+];
+const W = 430;
+const H = 400;
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Zwei Steigungsdreiecke an der Geraden y = 2x</title>
+  <desc id="kb-text">Koordinatensystem auf Karopapier, x von 0 bis 5, y von 0 bis 10, beide Achsen im gleichen Maßstab. Eingezeichnet ist die Gerade durch die Punkte (1 | 2) und (4 | 8). An ihr liegen zwei Steigungsdreiecke: ein großes von (1 | 2) nach (4 | 8) mit 3 nach rechts und 6 nach oben und ein kleines von (4 | 8) nach (5 | 10) mit 1 nach rechts und 2 nach oben. Rechts daneben die Quotienten: 2 durch 1 gleich 2 und 6 durch 3 gleich 2. Darunter allgemein: Höhenänderung durch Rechtsänderung.</desc>
+
+  <!-- Karopapier -->
+  <g class="kb-raster">
+    {gitterX.map((x) => <line x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(10.5)} />)}
+    {gitterY.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(5.5)} y2={Y(y)} />)}
+  </g>
+
+  <!-- Steigungsdreiecke -->
+  {dreiecke.map((d) => <polygon class="kb-flaeche kb-hell" points={pkt(d)} />)}
+
+  <!-- Achsen -->
+  <line class="kb-linie" x1={X(-0.4)} y1={oy} x2={X(xMax)} y2={oy} />
+  <line class="kb-linie" x1={ox} y1={Y(-0.4)} x2={ox} y2={Y(yMax)} />
+  <polygon class="kb-pfeilspitze" points={`${X(xMax) + 2},${oy} ${X(xMax) - 9},${oy - 5} ${X(xMax) - 9},${oy + 5}`} />
+  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 2} ${ox - 5},${Y(yMax) + 9} ${ox + 5},${Y(yMax) + 9}`} />
+  <text class="kb-text kb-links" x={X(xMax) + 8} y={oy + 8}>x</text>
+  <text class="kb-text kb-links" x={ox + 12} y={Y(yMax) + 8}>y</text>
+  {[1, 2, 3, 4, 5].map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
+  {[1, 2, 3, 4, 5].map((x) => <text class="kb-schrift" x={X(x)} y={oy + 24}>{x}</text>)}
+  {gitterY.slice(1).map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+  {[2, 4, 6, 8, 10].map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{y}</text>)}
+
+  <!-- Gerade y = 2x -->
+  <line class="kb-linie" x1={X(-0.2)} y1={Y(f(-0.2))} x2={X(5.3)} y2={Y(f(5.3))} />
+  <circle class="kb-punkt" cx={X(1)} cy={Y(2)} r="5" />
+  <circle class="kb-punkt" cx={X(4)} cy={Y(8)} r="5" />
+
+  <!-- Maße an den Katheten -->
+  <text class="kb-text kb-gerade" x={X(gross.x + gross.b / 2)} y={Y(gross.y) + 26}>{gross.b}</text>
+  <text class="kb-text kb-gerade kb-links" x={X(gross.x + gross.b) + 9} y={Y(gross.y + gross.h / 2) + 8}>{gross.h}</text>
+  <text class="kb-text kb-gerade" x={X(klein.x + klein.b / 2)} y={Y(klein.y) + 26}>{klein.b}</text>
+  <text class="kb-text kb-gerade kb-links" x={X(klein.x + klein.b) + 9} y={Y(klein.y + klein.h / 2) + 8}>{klein.h}</text>
+
+  <!-- Quotienten, auf Höhe ihres Dreiecks -->
+  {bruch.map((q) => (
+    <g>
+      <text class="kb-text kb-gerade" x={bx} y={q.yb - 8}>{q.z}</text>
+      <line class="kb-linie" x1={bx - 15} y1={q.yb} x2={bx + 15} y2={q.yb} />
+      <text class="kb-text kb-gerade" x={bx} y={q.yb + 25}>{q.n}</text>
+      <text class="kb-text kb-gerade kb-links" x={bx + 26} y={q.yb + 8}>= <tspan class="kb-text-rot">{q.z / q.n}</tspan></text>
+    </g>
+  ))}
+  <g>
+    <text class="kb-schrift" x={bx + 14} y={Y(1.4) - 9}>Höhenänderung</text>
+    <line class="kb-duenn" x1={bx - 50} y1={Y(1.4)} x2={bx + 78} y2={Y(1.4)} />
+    <text class="kb-schrift" x={bx + 14} y={Y(1.4) + 19}>Rechtsänderung</text>
+  </g>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Andere Höhe, gleiche Steigung.</b> Das große Dreieck geht 6 nach oben, das kleine nur 2 – die Gerade ist
+  dieselbe. Gleich bleibt allein der Quotient: 2 nach oben pro Schritt nach rechts.
+  <span class="mu-quelle">Gerade durch (1&nbsp;|&nbsp;2) und (4&nbsp;|&nbsp;8) aus der Einstiegsfrage, y&nbsp;=&nbsp;2x; ein Kästchen = 1 auf beiden Achsen.</span>
+</figcaption>

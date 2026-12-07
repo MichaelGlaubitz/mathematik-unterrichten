@@ -22,3 +22,15 @@ describe('mitBruechen', () => {
     expect(mitBruechen('a < b & 1/2')).toContain('a &lt; b &amp; ');
   });
 });
+
+import { mitFormelsatz } from './formel';
+
+describe('mitFormelsatz', () => {
+  it('setzt Hochzahlen und lässt den Rest wie mitBruechen', () => {
+    expect(mitFormelsatz('(a + b)² = a² + 2ab + b²')).toBe(
+      '(a + b)<span class="mu-hoch">2</span> = a<span class="mu-hoch">2</span> + 2ab + b<span class="mu-hoch">2</span>',
+    );
+    expect(mitFormelsatz('x³ und 1/2')).toContain('x<span class="mu-hoch">3</span>');
+    expect(mitFormelsatz('x³ und 1/2')).toContain('mu-bruch');
+  });
+});

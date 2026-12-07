@@ -1,0 +1,80 @@
+---
+/**
+ * Kernbild der Stunde „Lineare Gleichungen: Was das Gleichheitszeichen
+ * wirklich sagt“. Die Waage aus der Erarbeitung, 3x + 2 = x + 8, im
+ * Gleichgewicht. Döschen = x, kleine Gewichte = 1. Rot ist der erste Schritt
+ * des Tafelprotokolls, | −x: je ein Döschen, auf beiden Seiten.
+ */
+const dose = { b: 30, h: 42 }; // ein Döschen x
+const g = 18; // ein Einergewicht
+const luecke = 6;
+
+const tellerY = 98; // Oberkante der Teller
+const balkenY = 150;
+const mitte = 220;
+const tellerB = 168;
+const links = { m: 100 }; // Tellermitte links
+const rechts = { m: 340 };
+
+// linke Schale: 3 Döschen + 2 Einer
+const linksBreite = 3 * dose.b + 2 * luecke + 10 + 2 * g + 4;
+const lx0 = links.m - linksBreite / 2;
+const dosenLinks = [0, 1, 2].map((i) => lx0 + i * (dose.b + luecke));
+const einerLinks = [0, 1].map((i) => lx0 + 3 * dose.b + 2 * luecke + 10 + i * (g + 4));
+
+// rechte Schale: 1 Döschen + 8 Einer in zwei Reihen zu vier
+const rechtsBreite = dose.b + 10 + 4 * g + 3 * 4;
+const rx0 = rechts.m - rechtsBreite / 2;
+const einerRechts = Array.from({ length: 8 }, (_, i) => ({
+  x: rx0 + dose.b + 10 + (i % 4) * (g + 4),
+  y: tellerY - g - Math.floor(i / 4) * (g + 4),
+}));
+
+const rot = { l: dosenLinks[2], r: rx0 }; // die beiden Döschen, die weggenommen werden
+---
+
+<svg class="mu-kernbild-svg" viewBox="0 0 440 284" role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Waage zu 3x + 2 = x + 8</title>
+  <desc id="kb-text">Eine Balkenwaage im Gleichgewicht. Auf der linken Schale stehen drei Döschen x und zwei Einergewichte, darunter steht 3x + 2. Auf der rechten Schale stehen ein Döschen x und acht Einergewichte, darunter steht x + 8. Je ein Döschen links und rechts ist rot hervorgehoben und mit −x beschriftet: Es wird auf beiden Seiten weggenommen.</desc>
+
+  <!-- Gestell -->
+  <line class="kb-linie" x1={mitte - 60} y1={208} x2={mitte + 60} y2={208} />
+  <polygon class="kb-linie" points={`${mitte},${balkenY} ${mitte - 34},208 ${mitte + 34},208`} />
+  <line class="kb-linie" x1={links.m} y1={balkenY} x2={rechts.m} y2={balkenY} />
+  <line class="kb-linie" x1={links.m} y1={balkenY} x2={links.m} y2={tellerY} />
+  <line class="kb-linie" x1={rechts.m} y1={balkenY} x2={rechts.m} y2={tellerY} />
+  <circle class="kb-punkt" cx={mitte} cy={balkenY} r="5" />
+
+  <!-- Teller -->
+  <line class="kb-linie" x1={links.m - tellerB / 2} y1={tellerY} x2={links.m + tellerB / 2} y2={tellerY} />
+  <line class="kb-linie" x1={rechts.m - tellerB / 2} y1={tellerY} x2={rechts.m + tellerB / 2} y2={tellerY} />
+
+  <!-- linke Schale -->
+  {dosenLinks.map((x) => (
+    <rect class={x === rot.l ? 'kb-flaeche kb-rot' : 'kb-flaeche'} x={x} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
+  ))}
+  {dosenLinks.map((x) => (
+    <text class={x === rot.l ? 'kb-text kb-auf-rot' : 'kb-text'} x={x + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
+  ))}
+  {einerLinks.map((x) => <rect class="kb-flaeche-grau" x={x} y={tellerY - g} width={g} height={g} />)}
+
+  <!-- rechte Schale -->
+  <rect class="kb-flaeche kb-rot" x={rot.r} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
+  <text class="kb-text kb-auf-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
+  {einerRechts.map((e) => <rect class="kb-flaeche-grau" x={e.x} y={e.y} width={g} height={g} />)}
+
+  <!-- Protokoll: dasselbe auf beiden Seiten -->
+  <text class="kb-text kb-text-rot" x={rot.l + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
+  <text class="kb-text kb-text-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
+
+  <!-- die Gleichung unter der Waage -->
+  <text class="kb-text" x={links.m} y={254}>3x + 2</text>
+  <text class="kb-text kb-gerade" x={mitte} y={254}>=</text>
+  <text class="kb-text" x={rechts.m} y={254}>x + 8</text>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Auf beiden Seiten, sonst kippt sie.</b> Das Gleichheitszeichen sagt: Beide Schalen wiegen gleich viel. Nimmt
+  man links ein x weg, bleibt die Waage nur dann stehen, wenn man es auch rechts wegnimmt – so wird aus
+  3x&nbsp;+&nbsp;2&nbsp;=&nbsp;x&nbsp;+&nbsp;8 die Gleichung 2x&nbsp;+&nbsp;2&nbsp;=&nbsp;8.
+  <span class="mu-quelle">Döschen = x, kleines Gewicht = 1; die Gleichung der Erarbeitungsphase.</span>
+</figcaption>

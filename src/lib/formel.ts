@@ -21,3 +21,11 @@ export function mitBruechen(text: string): string {
       `${vor}<span class="whitespace-nowrap"><span class="mu-bruch" role="math" aria-label="${z} durch ${n}"><span>${z}</span><span>${n}</span></span>${satzzeichen}</span>`,
   );
 }
+
+/**
+ * Wie mitBruechen, setzt zusätzlich ² und ³ als echte Hochzahl. In der
+ * Baskerville sind die fertigen Zeichen so klein, dass a² wie a˙ aussieht.
+ */
+export function mitFormelsatz(text: string): string {
+  return mitBruechen(text).replace(/([²³])/g, (z) => `<span class="mu-hoch">${z === '²' ? '2' : '3'}</span>`);
+}
