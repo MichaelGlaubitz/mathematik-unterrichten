@@ -1,6 +1,7 @@
 ---
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import Einwilligung from '../components/Einwilligung.astro';
 import '../styles/global.css';
 
 export interface Props {
@@ -167,41 +168,8 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
          x hoch 2 - der Formelsatz braucht das CSS, nicht nur das Skript. -->
     <link rel="stylesheet" href="/katex/katex.min.css" />
 
-    {/* Google Analytics (nur aktiv, wenn PUBLIC_GA_ID konfiguriert ist) */}
-    {import.meta.env.PUBLIC_GA_ID && (
-      <>
-        <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${import.meta.env.PUBLIC_GA_ID}`}></script>
-        <script is:inline define:vars={{ gaId: import.meta.env.PUBLIC_GA_ID }}>
-          try {
-            // Falls ?no-track=1 aufgerufen wird, dauerhaft im Browser deaktivieren
-            if (window.location.search.includes('no-track=1')) {
-              localStorage.setItem('mu-no-track', 'true');
-              alert('Analytics wurde auf diesem Gerät deaktiviert.');
-            }
-            // Falls ?no-track=0 aufgerufen wird, wieder aktivieren
-            if (window.location.search.includes('no-track=0')) {
-              localStorage.removeItem('mu-no-track');
-              alert('Analytics wurde auf diesem Gerät wieder aktiviert.');
-            }
-
-            if (localStorage.getItem('mu-no-track') === 'true') {
-              window['ga-disable-' + gaId] = true;
-            } else {
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', gaId);
-            }
-          } catch (e) {
-            // Fallback für Browser, die den Zugriff auf LocalStorage verbieten
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', gaId);
-          }
-        </script>
-      </>
-    )}
+    {/* Google Analytics lädt erst nach Einwilligung (Band unten, Wahl im Browser gespeichert). */}
+    <Einwilligung teil="kopf" />
 
     <script is:inline>document.documentElement.classList.add('mu-js');</script>
   </head>
@@ -225,6 +193,8 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
     </main>
 
     <Footer />
+
+    <Einwilligung />
 
     {/* KaTeX Auto-Render: rendert $...$ und $$...$$ im fertigen DOM (auch in dynamisch eingefuegtem Quiz-Inhalt). */}
     <script
