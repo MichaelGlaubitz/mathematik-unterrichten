@@ -1,0 +1,75 @@
+---
+/**
+ * Kernbild der Stunde „Graphen lesen: Der Graph ist kein Bild der Strecke“.
+ * Der Achsentausch aus der Abgleichphase: zweimal derselbe Graph aus
+ * Geschichte 3 – (0|0) → (20|4) → (40|12) –, links mit „Weg“, rechts mit
+ * „Höhe“ an der senkrechten Achse. Farbe trägt nur die Beschriftung dieser
+ * Achse, denn sie ist das Einzige, was sich ändert.
+ */
+const knick = [
+  { t: 0, s: 0 },
+  { t: 20, s: 4 },
+  { t: 40, s: 12 },
+];
+const ut = 4.1; // pro Minute
+const uy = 14; // pro Einheit
+const breite = 256;
+const oy = 236;
+const r = (v: number) => Math.round(v * 10) / 10;
+const tMax = 45;
+const yMax = 13.6;
+
+const panele = [
+  { achse: 's', einheit: '= Weg in km', zeile1: 'Radtour: erst langsam,', zeile2: 'dann doppelt so schnell' },
+  { achse: 'h', einheit: '= Höhe in m', zeile1: 'Höhenprofil: erst flach,', zeile2: 'dann steiler bergauf' },
+].map((p, i) => {
+  const ox = i * breite + 50;
+  const X = (t: number) => r(ox + ut * t);
+  const Y = (y: number) => r(oy - uy * y);
+  return { ...p, ox, X, Y, mitte: i * breite + breite / 2 + 6, punkte: knick.map((k) => `${X(k.t)},${Y(k.s)}`).join(' ') };
+});
+const tTicks = [10, 20, 30, 40];
+const yTicks = [2, 4, 6, 8, 10, 12];
+const W = 2 * breite;
+const H = 340;
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Derselbe Graph mit zwei verschiedenen Achsenbeschriftungen</title>
+  <desc id="kb-text">Zwei gleiche Diagramme nebeneinander. Waagerecht jeweils die Zeit t in Minuten von 0 bis 40. Der Graph steigt von (0 | 0) flach bis (20 | 4) und danach doppelt so steil bis (40 | 12). Links ist die senkrechte Achse mit s, Weg in km, beschriftet: Dann erzählt der Graph eine Radtour, erst langsam, dann doppelt so schnell. Rechts ist dieselbe Achse mit h, Höhe in m, beschriftet: Dann erzählt derselbe Graph ein Höhenprofil, erst flach, dann steiler bergauf. Hervorgehoben sind nur die beiden Achsenbeschriftungen.</desc>
+
+  {panele.map((p) => (
+    <g>
+      <!-- Raster -->
+      <g class="kb-raster">
+        {[0, ...tTicks].map((t) => <line x1={p.X(t)} y1={p.Y(0)} x2={p.X(t)} y2={p.Y(12.6)} />)}
+        {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(42)} y2={p.Y(y)} />)}
+      </g>
+
+      <!-- Achsen -->
+      <line class="kb-linie" x1={p.X(-1.5)} y1={oy} x2={p.X(tMax)} y2={oy} />
+      <line class="kb-linie" x1={p.ox} y1={p.Y(-0.5)} x2={p.ox} y2={p.Y(yMax)} />
+      <polygon class="kb-pfeilspitze" points={`${p.X(tMax) + 2},${oy} ${p.X(tMax) - 9},${oy - 5} ${p.X(tMax) - 9},${oy + 5}`} />
+      <polygon class="kb-pfeilspitze" points={`${p.ox},${p.Y(yMax) - 2} ${p.ox - 5},${p.Y(yMax) + 9} ${p.ox + 5},${p.Y(yMax) + 9}`} />
+      {tTicks.map((t) => <line class="kb-duenn" x1={p.X(t)} y1={oy - 5} x2={p.X(t)} y2={oy + 5} />)}
+      {tTicks.map((t) => <text class="kb-schrift" x={p.X(t)} y={oy + 22}>{t}</text>)}
+      {yTicks.map((y) => <line class="kb-duenn" x1={p.ox - 5} y1={p.Y(y)} x2={p.ox + 5} y2={p.Y(y)} />)}
+      {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={p.ox - 10} y={p.Y(y) + 5}>{y}</text>)}
+      <text class="kb-text kb-rechts" x={p.X(tMax) + 2} y={oy + 46}>t<tspan class="kb-schrift"> in min</tspan></text>
+      <text class="kb-text kb-links kb-text-rot" x={p.ox + 12} y={p.Y(yMax) + 10}>{p.achse}<tspan class="kb-schrift kb-fett kb-text-rot"> {p.einheit}</tspan></text>
+
+      <!-- derselbe Graph -->
+      <polyline class="kb-linie" points={p.punkte} />
+
+      <!-- Geschichte -->
+      <text class="kb-schrift" x={p.mitte} y={oy + 76}>{p.zeile1}</text>
+      <text class="kb-schrift" x={p.mitte} y={oy + 96}>{p.zeile2}</text>
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Der Graph allein sagt nichts.</b> Links und rechts steht exakt dieselbe Linie; nur die Beschriftung der
+  senkrechten Achse ist getauscht. Die Landkarten-Deutung „bergauf“ ist darum nicht dumm – sie gehört zum
+  rechten Diagramm, nicht zum linken.
+  <span class="mu-quelle">Geschichte 3 der Stunde: (0&nbsp;|&nbsp;0) → (20&nbsp;|&nbsp;4) → (40&nbsp;|&nbsp;12), zweiter Abschnitt doppelt so steil.</span>
+</figcaption>

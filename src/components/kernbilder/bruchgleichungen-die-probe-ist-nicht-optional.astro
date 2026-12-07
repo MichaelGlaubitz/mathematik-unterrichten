@@ -1,0 +1,106 @@
+---
+/**
+ * Kernbild der Stunde „Bruchgleichungen: Wenn richtig rechnen zur falschen
+ * Lösung führt“. Gleichung Nr. 3, x/(x−2) = 2/(x−2), wie am
+ * Funktionenplotter: linke und rechte Seite als eigene Funktionen.
+ * Es gilt x/(x−2) = 1 + 2/(x−2) – die Kurven liegen überall genau 1
+ * auseinander und treffen sich nie. Rot ist allein die Stelle x = 2, die
+ * die Rechnung liefert und an der keine der beiden Seiten existiert.
+ * Ein Kästchen = 1 auf beiden Achsen.
+ */
+const u = 34;
+const xMin = -2;
+const xMax = 7;
+const yMin = -4;
+const yMax = 5;
+const ox = 24 + -xMin * u; // Ursprung
+const oy = 34 + yMax * u;
+const X = (x: number) => ox + x * u;
+const Y = (y: number) => oy - y * u;
+
+const links = (x: number) => x / (x - 2);
+const rechts = (x: number) => 2 / (x - 2);
+
+/** Kurvenstück von a bis b als Pfad, fein abgetastet */
+const pfad = (f: (x: number) => number, a: number, b: number) => {
+  const n = 160;
+  const punkte = Array.from({ length: n + 1 }, (_, i) => {
+    const x = a + ((b - a) * i) / n;
+    return `${X(x).toFixed(1)},${Y(f(x)).toFixed(1)}`;
+  });
+  return `M${punkte.join(' L')}`;
+};
+// Ränder so, dass jeder Ast genau am Fensterrand endet
+const astLinks = {
+  f: pfad(links, xMin, 2 + 2 / (yMin - 1)),
+  g: pfad(rechts, xMin, 2 + 2 / yMin),
+};
+const astRechts = {
+  f: pfad(links, 2 + 2 / (yMax - 1), xMax),
+  g: pfad(rechts, 2 + 2 / yMax, xMax),
+};
+
+const xTicks = Array.from({ length: xMax - xMin + 1 }, (_, i) => xMin + i).filter((x) => x !== 0);
+const yTicks = Array.from({ length: yMax - yMin + 1 }, (_, i) => yMin + i).filter((y) => y !== 0);
+// Zahlen nur dort, wo keine Kurve durch die Beschriftung läuft
+const xZahlen = [1, 3, 4, 5, 6];
+const yZahlen = [-4, -3, -2, 1, 2, 3, 4, 5];
+
+const abstandX = 5.5; // hier wird der Abstand 1 gezeigt
+const legende = [
+  { y: -1.6, klasse: 'kb-linie', text: 'x/(x − 2)' },
+  { y: -2.5, klasse: 'kb-linie-grau', text: '2/(x − 2)' },
+  { y: -3.4, klasse: 'kb-linie-rot kb-gestrichelt', text: 'x = 2', rot: true },
+];
+---
+
+<svg class="mu-kernbild-svg" viewBox="0 0 380 360" role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Beide Seiten von x/(x−2) = 2/(x−2) als Graphen</title>
+  <desc id="kb-text">Ein Koordinatensystem mit x von −2 bis 7 und y von −4 bis 5. Die linke Seite x/(x−2) ist als helle Kurve gezeichnet, die rechte Seite 2/(x−2) als graue Kurve. Beide sind Hyperbeln mit derselben senkrechten Lücke bei x = 2, die rot gestrichelt markiert ist. Die helle Kurve liegt überall genau 1 über der grauen, bei x = 5,5 ist dieser Abstand eingezeichnet. Die Kurven schneiden sich nirgends.</desc>
+
+  <!-- Raster -->
+  <g class="kb-raster">
+    {xTicks.map((x) => <line x1={X(x)} y1={Y(yMin)} x2={X(x)} y2={Y(yMax)} />)}
+    {yTicks.map((y) => <line x1={X(xMin)} y1={Y(y)} x2={X(xMax)} y2={Y(y)} />)}
+  </g>
+
+  <!-- Achsen -->
+  <line class="kb-linie" x1={X(xMin)} y1={oy} x2={X(xMax) + 14} y2={oy} />
+  <polygon class="kb-pfeilspitze" points={`${X(xMax) + 24},${oy} ${X(xMax) + 12},${oy - 6} ${X(xMax) + 12},${oy + 6}`} />
+  <line class="kb-linie" x1={ox} y1={Y(yMin)} x2={ox} y2={Y(yMax) - 14} />
+  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 24} ${ox - 6},${Y(yMax) - 12} ${ox + 6},${Y(yMax) - 12}`} />
+  <text class="kb-text" x={X(xMax) + 22} y={oy + 26}>x</text>
+  <text class="kb-text" x={ox + 18} y={Y(yMax) - 12}>y</text>
+  {xTicks.map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
+  {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+  {xZahlen.map((x) => <text class="kb-schrift" x={X(x)} y={oy + 20}>{x}</text>)}
+  {yZahlen.map((y) => <text class="kb-schrift kb-rechts" x={ox - 9} y={Y(y) + 5}>{String(y).replace('-', '−')}</text>)}
+
+  <!-- die Stelle, die die Rechnung liefert -->
+  <line class="kb-linie-rot kb-gestrichelt" x1={X(2)} y1={Y(yMax)} x2={X(2)} y2={Y(yMin)} />
+
+  <!-- linke Seite (hell) und rechte Seite (grau) -->
+  <path class="kb-linie-grau" d={astLinks.g} />
+  <path class="kb-linie-grau" d={astRechts.g} />
+  <path class="kb-linie" d={astLinks.f} />
+  <path class="kb-linie" d={astRechts.f} />
+
+  <!-- Abstand 1 zwischen den Kurven -->
+  <line class="kb-duenn" x1={X(abstandX)} y1={Y(rechts(abstandX))} x2={X(abstandX)} y2={Y(links(abstandX))} />
+  {[rechts(abstandX), links(abstandX)].map((y) => <line class="kb-duenn" x1={X(abstandX) - 5} y1={Y(y)} x2={X(abstandX) + 5} y2={Y(y)} />)}
+  <text class="kb-schrift" x={X(abstandX) + 11} y={Y((links(abstandX) + rechts(abstandX)) / 2) + 5}>1</text>
+
+  <!-- Legende im leeren Feld rechts unten -->
+  {legende.map((l) => (
+    <line class={l.klasse} x1={X(2.9)} y1={Y(l.y)} x2={X(3.8)} y2={Y(l.y)} />
+  ))}
+  {legende.map((l) => (
+    <text class={l.rot ? 'kb-text kb-klein kb-links kb-text-rot' : 'kb-text kb-klein kb-links'} x={X(4.05)} y={Y(l.y) + 6}>{l.text}</text>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Was nicht existiert, kann sich nicht schneiden.</b> Die Rechnung liefert x&nbsp;=&nbsp;2 – genau dort hat
+  keine der beiden Seiten einen Wert. Überall sonst liegt die linke Seite um 1 über der rechten, denn
+  x/(x&nbsp;−&nbsp;2)&nbsp;=&nbsp;1&nbsp;+&nbsp;2/(x&nbsp;−&nbsp;2).
+  <span class="mu-quelle">Maßstäblich: ein Kästchen = 1 auf beiden Achsen; Gleichung Nr. 3 der Erarbeitungsphase.</span>
+</figcaption>

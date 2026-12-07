@@ -1,0 +1,98 @@
+---
+/**
+ * Kernbild der Stunde „Prozentrechnung: Was ist eigentlich das Ganze?“.
+ * Drei Prozentstreifen untereinander, oben die Größe, unten der Prozentsatz,
+ * alle im selben Maßstab (1 % = 3,8 Einheiten): der Pullover aus der
+ * Einstiegsfrage (80 €, 25 % reduziert), das Angebot „19,99 € statt 24,99 €“
+ * und „20 % mehr Inhalt“ (500 g → 600 g, aus der Differenzierung).
+ * Farbe trägt nur die 100-%-Stelle: Sie steht immer beim Ganzen – beim
+ * dritten Angebot mitten im Streifen.
+ */
+const x0 = 30; // Stelle von 0 %
+const s = 3.8; // Einheiten je Prozent
+const xp = (p: number) => x0 + p * s;
+const h = 30; // Streifenhöhe
+const p2 = (19.99 * 100) / 24.99; // 79,99 %
+const zeilen = [
+  {
+    name: 'Pullover: 80 €, um 25 % reduziert',
+    teile: [
+      { von: 0, bis: 75, grau: false },
+      { von: 75, bis: 100, grau: true },
+    ],
+    ende: 100,
+    marken: [
+      { p: 0, oben: '0 €', unten: '0 %' },
+      { p: 75, oben: '60 €', unten: '75 %' },
+      { p: 100, oben: '80 €', unten: '100 %' },
+    ],
+    innen: { p: 87.5, text: '20 €' },
+  },
+  {
+    name: '„jetzt nur 19,99 € statt 24,99 €“',
+    teile: [
+      { von: 0, bis: p2, grau: false },
+      { von: p2, bis: 100, grau: true },
+    ],
+    ende: 100,
+    marken: [
+      { p: 0, oben: '0 €', unten: '0 %' },
+      { p: p2, oben: '19,99 €', unten: '≈ 80 %', links: true }, // sonst stößt es an 24,99 €
+      { p: 100, oben: '24,99 €', unten: '100 %' },
+    ],
+    innen: { p: (p2 + 100) * 0.5, text: '5 €' },
+  },
+  {
+    name: '„20 % mehr Inhalt“: jetzt 600 g',
+    teile: [
+      { von: 0, bis: 100, grau: false },
+      { von: 100, bis: 120, grau: true },
+    ],
+    ende: 120,
+    marken: [
+      { p: 0, oben: '0 g', unten: '0 %' },
+      { p: 100, oben: '500 g', unten: '100 %' },
+      { p: 120, oben: '600 g', unten: '120 %' },
+    ],
+    innen: { p: 110, text: '100 g' },
+  },
+].map((z, i) => {
+  const y = 66 + i * 120;
+  return {
+    ...z,
+    y,
+    yName: y - 36,
+    yOben: y - 10,
+    yUnten: y + h + 24,
+    yInnen: y + h * 0.5 + 6,
+    breite: z.ende * s,
+    teile: z.teile.map((t) => ({ ...t, x: xp(t.von), w: (t.bis - t.von) * s })),
+    marken: z.marken.map((m) => ({ ...m, x: xp(m.p), xOben: 'links' in m ? xp(m.p) + 10 : xp(m.p), rot: m.p === 100 })),
+    xInnen: xp(z.innen.p),
+  };
+});
+const x100 = xp(100);
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${xp(120) + 32} ${zeilen[2].yUnten + 16}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Drei Prozentstreifen, eine Frage</title>
+  <desc id="kb-text">Drei Prozentstreifen im selben Maßstab untereinander, oben die Größe, unten der Prozentsatz. Erstens der Pullover: 80 € sind 100 %, der neue Preis 60 € sind 75 %, der Rabatt von 20 € ist grau. Zweitens „19,99 € statt 24,99 €“: 24,99 € sind 100 %, 19,99 € etwa 80 %, die Differenz von 5 € ist grau. Drittens „20 % mehr Inhalt“: der alte Inhalt 500 g ist 100 %, der neue Inhalt 600 g liegt rechts davon bei 120 %, die zusätzlichen 100 g sind grau. Hervorgehoben ist in allen drei Streifen die Stelle 100 %, die immer beim Ganzen steht; beim dritten Streifen liegt sie mitten im Streifen.</desc>
+
+  {zeilen.map((z) => (
+    <g>
+      <text class="kb-schrift kb-links" x={x0} y={z.yName}>{z.name}</text>
+      {z.teile.map((t) => <rect class={t.grau ? 'kb-flaeche-grau' : 'kb-flaeche kb-hell'} x={t.x} y={z.y} width={t.w} height={h} />)}
+      <rect class="kb-flaeche" x={x0} y={z.y} width={z.breite} height={h} />
+      {z.marken.map((m) => <line class="kb-linie" x1={m.x} y1={z.y - 5} x2={m.x} y2={z.y + h + 5} />)}
+      <line class="kb-linie-rot" x1={x100} y1={z.y - 6} x2={x100} y2={z.y + h + 6} />
+      <text class="kb-text kb-klein" x={z.xInnen} y={z.yInnen}>{z.innen.text}</text>
+      {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'links' in m ? 'kb-text kb-klein kb-rechts' : 'kb-text kb-klein'} x={m.xOben} y={z.yOben}>{m.oben}</text>)}
+      {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'kb-text kb-klein'} x={m.x} y={z.yUnten}>{m.unten}</text>)}
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>100 % – wovon?</b> In jedem Streifen steht 100 % beim Ganzen: beim alten Preis, beim alten Inhalt.
+  Beim dritten Angebot liegt das Ganze deshalb nicht am Ende, sondern mitten im Streifen.
+  <span class="mu-quelle">Maßstäblich: alle drei Streifen 1 % = gleiche Länge; 19,99 von 24,99 sind 79,99 %.</span>
+</figcaption>

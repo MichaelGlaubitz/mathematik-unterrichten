@@ -1,0 +1,85 @@
+---
+/**
+ * Kernbild der Stunde „Exponentielles Wachstum: Warum die Gerade nicht reicht“.
+ * Die beiden Sparmodelle der Partnerarbeit über 20 Jahre, Startwert je 1000 €:
+ * A: f(t) = 1000 + 50 · t, B: g(t) = 1000 · 1,05^t. Die y-Achse beginnt bei 0,
+ * damit der Abstand ehrlich bleibt. Farbe trägt das exponentielle Modell.
+ * Markiert sind die Tabellenzeilen t = 6, 10, 20.
+ */
+const f = (t: number) => 1000 + 50 * t;
+const g = (t: number) => 1000 * 1.05 ** t;
+const ox = 72; // Ursprung
+const oy = 340;
+const ut = 19; // pro Jahr
+const uy = 0.1; // pro Euro
+const X = (t: number) => Math.round((ox + ut * t) * 10) / 10;
+const Y = (y: number) => Math.round((oy - uy * y) * 10) / 10;
+const euro = (v: number) => String(Math.round(v));
+
+const tMax = 21.4;
+const yMax = 3000;
+const n = 80;
+const kurveG = Array.from({ length: n + 1 }, (_, i) => (20 * i) / n)
+  .map((t, i) => `${i ? 'L' : 'M'}${X(t)},${Y(g(t))}`)
+  .join(' ');
+const zeilen = [6, 10, 20];
+const tTicks = Array.from({ length: 20 }, (_, i) => i + 1);
+const yTicks = [500, 1000, 1500, 2000, 2500];
+const d6 = g(6) - f(6); // ≈ 40 €
+const d20 = g(20) - f(20); // ≈ 653 €
+const W = 520;
+const H = 398;
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Lineares und exponentielles Wachstum über 20 Jahre</title>
+  <desc id="kb-text">Koordinatensystem, waagerecht die Zeit t in Jahren von 0 bis 20, senkrecht das Guthaben y in Euro von 0 bis 2500. Beide Graphen beginnen bei 1000 €. Die Gerade f(t) = 1000 + 50 · t wächst jedes Jahr um 50 € und endet nach 20 Jahren bei 2000 €. Die hervorgehobene Kurve g(t) = 1000 · 1,05 hoch t wächst jedes Jahr um 5 % und endet bei 2653 €. Nach 6 Jahren liegen die Graphen fast aufeinander, 1300 € gegen 1340 €, nur 40 € Unterschied. Nach 20 Jahren beträgt der Unterschied 653 €.</desc>
+
+  <!-- Raster -->
+  <g class="kb-raster">
+    {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((t) => <line x1={X(t)} y1={Y(0)} x2={X(t)} y2={Y(2800)} />)}
+    {yTicks.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(20.6)} y2={Y(y)} />)}
+  </g>
+
+  <!-- Achsen -->
+  <line class="kb-linie" x1={X(-0.6)} y1={oy} x2={X(tMax)} y2={oy} />
+  <line class="kb-linie" x1={ox} y1={Y(-60)} x2={ox} y2={Y(yMax)} />
+  <polygon class="kb-pfeilspitze" points={`${X(tMax) + 2},${oy} ${X(tMax) - 9},${oy - 5} ${X(tMax) - 9},${oy + 5}`} />
+  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 2} ${ox - 5},${Y(yMax) + 9} ${ox + 5},${Y(yMax) + 9}`} />
+  <text class="kb-text kb-rechts" x={X(tMax) + 4} y={oy + 48}>t<tspan class="kb-schrift"> in Jahren</tspan></text>
+  <text class="kb-text kb-links" x={ox + 12} y={Y(yMax) + 10}>y<tspan class="kb-schrift"> in €</tspan></text>
+  {tTicks.map((t) => <line class="kb-duenn" x1={X(t)} y1={oy - (t % 2 ? 3 : 5)} x2={X(t)} y2={oy + (t % 2 ? 3 : 5)} />)}
+  {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((t) => <text class="kb-schrift" x={X(t)} y={oy + 22}>{t}</text>)}
+  {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+  {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{euro(y)}</text>)}
+
+  <!-- Legende -->
+  <line class="kb-linie-rot" x1={X(1)} y1={Y(2560)} x2={X(2)} y2={Y(2560)} />
+  <text class="kb-text kb-klein kb-gerade kb-links kb-text-rot" x={X(2.5)} y={Y(2560) + 6}>g(t) = 1000 · 1,05<tspan class="kb-hoch" dy="-8">t</tspan></text>
+  <line class="kb-linie" x1={X(1)} y1={Y(2270)} x2={X(2)} y2={Y(2270)} />
+  <text class="kb-text kb-klein kb-gerade kb-links" x={X(2.5)} y={Y(2270) + 6}>f(t) = 1000 + 50 · t</text>
+
+  <!-- Graphen -->
+  <line class="kb-linie" x1={X(0)} y1={Y(f(0))} x2={X(20)} y2={Y(f(20))} />
+  <path class="kb-linie-rot" d={kurveG} />
+
+  <!-- Jahr 6: kaum ein Unterschied -->
+  <line class="kb-duenn kb-gestrichelt" x1={X(6)} y1={Y(g(6)) - 8} x2={X(6)} y2={Y(1860)} />
+  <text class="kb-schrift" x={X(6)} y={Y(1910)}>nach 6 Jahren: {euro(d6)} € Abstand</text>
+
+  <!-- Tabellenzeilen -->
+  <circle class="kb-punkt" cx={X(0)} cy={Y(1000)} r="4.5" />
+  {zeilen.map((t) => <circle class="kb-punkt" cx={X(t)} cy={Y(f(t))} r="4.5" />)}
+  {zeilen.map((t) => <circle class="kb-punkt-rot" cx={X(t)} cy={Y(g(t))} r="4.5" />)}
+
+  <!-- Jahr 20 -->
+  <line class="kb-duenn" x1={X(20)} y1={Y(g(20)) + 8} x2={X(20)} y2={Y(f(20)) - 8} />
+  <text class="kb-schrift kb-fett kb-rechts" x={X(20) - 8} y={Y(2100) + 5}>{euro(d20)} €</text>
+  <text class="kb-schrift kb-links kb-text-rot" x={X(20) + 10} y={Y(g(20)) + 5}>{euro(g(20))} €</text>
+  <text class="kb-schrift kb-links" x={X(20) + 10} y={Y(f(20)) + 5}>{euro(f(20))} €</text>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Nicht steiler, sondern anders.</b> Sechs Jahre lang liegen beide Modelle fast aufeinander. Dann zahlt sich aus,
+  dass bei B nicht die Differenz gleich bleibt, sondern der Faktor 1,05 – jedes Jahr vom neuen Guthaben aus.
+  <span class="mu-quelle">Startwert 1000 €; A: +50 € jährlich, B: +5 % jährlich; Punkte bei t&nbsp;=&nbsp;6, 10 und 20 aus der Tabelle.</span>
+</figcaption>

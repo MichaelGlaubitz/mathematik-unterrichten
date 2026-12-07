@@ -327,7 +327,7 @@ html.dark .mu-wb-unterthemen-root button.mu-wb-thema-kw.mu-wb-thema-kw--an:hover
 .sig-78  { --sig-ink: #2f5d50; }
 .sig-910 { --sig-ink: #2c4a6b; }
 .sig-os  { --sig-ink: #5b3f73; }
-.dark .mu-signet, .mu-nacht .mu-signet, .mu-bildband .mu-signet { --sig-bg: rgb(255 255 255 / 0.04); --sig-ring: rgb(255 255 255 / 0.12); --sig-ink: #e9e3d5; --sig-red: #de9a74; }
+.dark .mu-signet, .mu-nacht .mu-signet, .mu-bildband .mu-signet, .mu-stundenkopf .mu-signet { --sig-bg: rgb(255 255 255 / 0.04); --sig-ring: rgb(255 255 255 / 0.12); --sig-ink: #e9e3d5; --sig-red: #de9a74; }
 
 /* --- Lesetext ------------------------------------------------------------ */
 .prose-mathe { font-size: 1.04rem; }
@@ -415,3 +415,69 @@ html.dark .mu-wb-unterthemen-root button.mu-wb-thema-kw.mu-wb-thema-kw--an:hover
 .mu-antwort[open][data-korrekt='ja'] .mu-antwort-buchstabe { background: #4a463e; color: #fff; }
 .mu-antwort[open][data-korrekt='nein'] { border-color: rgb(192 90 44 / 0.45); background: rgb(192 90 44 / 0.05); }
 .mu-antwort[open][data-korrekt='nein'] .mu-antwort-buchstabe { background: #c05a2c; color: #fff; }
+
+/* --- Kernbild einer Stunde (src/components/Kernbild.astro) --------------- */
+/* Steht im Nacht-Kopf der Stundenseite; Farben als Variablen, damit der
+   Druck schwarz auf weiß bleibt. */
+.mu-kernbild { --kb-ink: #f6f2e8; --kb-rot: #c05a2c; --kb-raster: rgb(246 242 232 / 0.09); position: relative; margin: 0; }
+.mu-kernbild-buehne { overflow: auto; }
+.mu-kernbild-svg { display: block; width: calc(100% * var(--kb-zoom, 1)); max-width: none; height: auto; transition: width .25s ease; }
+.mu-kernbild .kb-raster line { stroke: var(--kb-raster); stroke-width: 1; }
+.mu-kernbild .kb-flaeche { fill: none; stroke: var(--kb-ink); stroke-width: 2.5; }
+.mu-kernbild .kb-flaeche.kb-rot { fill: var(--kb-rot); fill-opacity: 0.88; }
+.mu-kernbild .kb-flaeche.kb-hell { fill: var(--kb-ink); fill-opacity: 0.12; }
+.mu-kernbild .kb-term text { fill: var(--kb-ink); font-family: theme('fontFamily.serif'); font-style: italic; font-size: 40px; text-anchor: middle; }
+.mu-kernbild .kb-term text.kb-auf-rot { fill: #fff; font-size: 30px; }
+.mu-kernbild .kb-term .kb-hoch { font-size: 24px; font-style: normal; }
+.mu-kernbild .kb-mass line { stroke: var(--kb-ink); stroke-opacity: 0.55; stroke-width: 1.5; }
+.mu-kernbild .kb-variable text { fill: var(--kb-ink); font-family: theme('fontFamily.serif'); font-style: italic; font-size: 24px; text-anchor: middle; }
+.mu-kernbild-zoom { position: absolute; top: 0; right: 0; display: flex; gap: 0.25rem; }
+.mu-kernbild-zoom button {
+  width: 2rem; height: 2rem; display: grid; place-items: center;
+  border: 1px solid rgb(246 242 232 / 0.25); color: #f6f2e8; background: rgb(11 11 12 / 0.6);
+  font-family: theme('fontFamily.display'); font-size: 1.1rem; line-height: 1; transition: border-color .2s, background .2s;
+}
+.mu-kernbild-zoom button:hover { border-color: rgb(246 242 232 / 0.7); background: rgb(246 242 232 / 0.08); }
+.mu-kernbild-zoom button:focus-visible { outline: 2px solid theme('colors.accent.400'); outline-offset: 2px; }
+@media print {
+  .mu-kernbild { --kb-ink: #000; --kb-rot: #999; --kb-raster: #ddd; }
+  .mu-kernbild .mu-legende, .mu-kernbild .mu-legende b { color: #000 !important; }
+}
+
+/* --- Stundenseite ---------------------------------------------------------- */
+.mu-stundenkopf { background: #0b0b0c; color: #f6f2e8; }
+.mu-stundenkopf h1 { color: #fff; }
+@media print {
+  .mu-stundenkopf { background: none !important; color: #000 !important; }
+  .mu-stundenkopf h1 { color: #000 !important; }
+}
+.mu-hoch { font-size: 0.68em; line-height: 0; vertical-align: 0.55em; margin-left: 0.03em; font-feature-settings: normal; }
+.mu-kernbild-zoom { top: auto; bottom: 0; }
+.mu-kernbild figcaption { padding-right: 5.5rem; }
+
+/* Gemeinsamer Zeichensatz für alle Kernbilder (src/components/kernbilder/).
+   Nur diese Klassen benutzen – keine festen Farben im SVG –, damit hell,
+   dunkel und Druck stimmen. Das Bild steht immer auf Nacht. */
+.mu-kernbild { --kb-rot-hell: #de9a74; --kb-grau: #847f72; }
+.mu-kernbild .kb-linie { fill: none; stroke: var(--kb-ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.mu-kernbild .kb-duenn { fill: none; stroke: var(--kb-ink); stroke-opacity: 0.55; stroke-width: 1.5; }
+.mu-kernbild .kb-linie-rot { fill: none; stroke: var(--kb-rot); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.mu-kernbild .kb-linie-grau { fill: none; stroke: var(--kb-grau); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mu-kernbild .kb-gestrichelt { stroke-dasharray: 7 7; }
+.mu-kernbild .kb-punkt { fill: var(--kb-ink); }
+.mu-kernbild .kb-punkt-rot { fill: var(--kb-rot); }
+.mu-kernbild .kb-flaeche-grau { fill: var(--kb-grau); fill-opacity: 0.55; stroke: var(--kb-ink); stroke-width: 2; }
+.mu-kernbild .kb-pfeilspitze { fill: var(--kb-ink); }
+.mu-kernbild .kb-pfeilspitze-rot { fill: var(--kb-rot); }
+.mu-kernbild .kb-text { fill: var(--kb-ink); font-family: theme('fontFamily.serif'); font-style: italic; font-size: 24px; text-anchor: middle; }
+.mu-kernbild .kb-text.kb-gross { font-size: 38px; }
+.mu-kernbild .kb-text.kb-klein { font-size: 19px; }
+.mu-kernbild .kb-text.kb-gerade { font-style: normal; }
+.mu-kernbild .kb-schrift { fill: var(--kb-ink); fill-opacity: 0.78; font-family: theme('fontFamily.display'); font-size: 15px; letter-spacing: 0.02em; text-anchor: middle; }
+.mu-kernbild .kb-schrift.kb-fett { font-weight: 700; fill-opacity: 1; }
+.mu-kernbild .kb-text-rot { fill: var(--kb-rot-hell) !important; fill-opacity: 1 !important; }
+.mu-kernbild .kb-auf-rot { fill: #fff !important; }
+.mu-kernbild .kb-links { text-anchor: start; }
+.mu-kernbild .kb-rechts { text-anchor: end; }
+@media print { .mu-kernbild { --kb-rot-hell: #444; --kb-grau: #777; } }
+.mu-kernbild text .kb-hoch { font-size: 0.62em; font-style: normal; }

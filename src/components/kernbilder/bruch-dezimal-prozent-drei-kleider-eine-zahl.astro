@@ -1,0 +1,68 @@
+---
+/**
+ * Kernbild der Stunde „Drei Kleider, eine Zahl: Bruch, Dezimalzahl, Prozent“.
+ * Das Tafelbild der Stunde: eine Zahlengerade von 0 bis 1, darunter die
+ * zweite Skala von 0 % bis 100 %. An den Stellen 0,05, 0,25 und 0,6 stehen
+ * die vier Karten jeder Gruppe übereinander. Die Gruppe „ein Viertel“ trägt
+ * als einzige Farbe: eine Stelle, vier Schreibweisen.
+ */
+const x0 = 34; // Stelle der 0
+const L = 400; // Länge von 0 bis 1
+const y = 250; // Zahlengerade
+const xv = (v: number) => x0 + v * L;
+const zehntel = Array.from({ length: 11 }, (_, i) => i / 10);
+const skala = [0, 0.2, 0.4, 0.6, 0.8, 1];
+const zahl = (v: number) => (v === 0 || v === 1 ? String(v) : String(v).replace('.', ','));
+
+// Die drei Vierergruppen aus der Kärtchentabelle der Stunde
+const gruppen = [
+  { wert: 0.05, karte: [2, 40], bruch: [1, 20], dez: '0,05', proz: '5 %', rot: false },
+  { wert: 0.25, karte: [2, 8], bruch: [1, 4], dez: '0,25', proz: '25 %', rot: true },
+  { wert: 0.6, karte: [6, 10], bruch: [3, 5], dez: '0,6', proz: '60 %', rot: false },
+];
+// Bruchstrich je Bruch: Mitte des Strichs, Zähler darüber, Nenner darunter
+const brueche = gruppen.flatMap((g) => [
+  { x: xv(g.wert), yb: y - 196, z: g.karte[0], n: g.karte[1], rot: g.rot },
+  { x: xv(g.wert), yb: y - 132, z: g.bruch[0], n: g.bruch[1], rot: g.rot },
+]);
+const breite = (n: number) => (String(n).length === 1 ? 18 : 30);
+const striche = brueche.map((b) => ({ x: b.x - breite(b.n) * 0.5, w: breite(b.n) }));
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${x0 + L + 46} ${y + 78}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Eine Zahl in vier Karten</title>
+  <desc id="kb-text">Eine Zahlengerade von 0 bis 1 mit Zehntelstrichen. Darunter zwei Skalen: 0; 0,2; 0,4; 0,6; 0,8; 1 und 0 %, 20 %, 40 %, 60 %, 80 %, 100 %. An drei Stellen stehen jeweils vier Karten übereinander: bei 0,05 die Karten 2/40, 1/20, 0,05 und 5 %; bei 0,25 hervorgehoben die Karten 2/8, 1/4, 0,25 und 25 %; bei 0,6 die Karten 6/10, 3/5, 0,6 und 60 %. Alle Karten einer Gruppe stehen über demselben Punkt.</desc>
+
+  <!-- Zahlengerade mit Zehntelstrichen -->
+  <line class="kb-linie" x1={x0} y1={y} x2={xv(1) + 26} y2={y} />
+  <polygon class="kb-pfeilspitze" points={`${xv(1) + 36},${y} ${xv(1) + 22},${y - 6} ${xv(1) + 22},${y + 6}`} />
+  {zehntel.map((v) => {
+    const h = v === 0 || v === 1 ? 10 : v === 0.5 ? 8 : 6;
+    return <line class="kb-linie" x1={xv(v)} y1={y - h} x2={xv(v)} y2={y + h} />;
+  })}
+
+  <!-- zwei Skalen unter der Geraden -->
+  {skala.map((v) => <text class="kb-text kb-klein" x={xv(v)} y={y + 34}>{zahl(v)}</text>)}
+  {skala.map((v) => <text class="kb-text kb-klein" x={xv(v)} y={y + 64}>{Math.round(v * 100)} %</text>)}
+
+  <!-- vier Karten je Stelle, übereinander -->
+  {brueche.map((b, i) => (
+    <g>
+      <text class={`kb-text${b.rot ? ' kb-text-rot' : ''}`} x={b.x} y={b.yb - 6}>{b.z}</text>
+      <rect class={b.rot ? 'kb-punkt-rot' : 'kb-punkt'} x={striche[i].x} y={b.yb - 1} width={striche[i].w} height="2.2" />
+      <text class={`kb-text${b.rot ? ' kb-text-rot' : ''}`} x={b.x} y={b.yb + 22}>{b.n}</text>
+    </g>
+  ))}
+  {gruppen.map((g) => (
+    <g>
+      <text class={`kb-text${g.rot ? ' kb-text-rot' : ''}`} x={xv(g.wert)} y={y - 70}>{g.dez}</text>
+      <text class={`kb-text${g.rot ? ' kb-text-rot' : ''}`} x={xv(g.wert)} y={y - 22}>{g.proz}</text>
+      <circle class={g.rot ? 'kb-punkt-rot' : 'kb-punkt'} cx={xv(g.wert)} cy={y} r={g.rot ? 6 : 5} />
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Eine Stelle, vier Karten.</b> Was über demselben Punkt der Zahlengeraden steht, ist dieselbe Zahl –
+  ob als Bruch, Dezimalzahl oder Prozent geschrieben. Die Ausreißer 0,5 und 1/5 landen woanders.
+  <span class="mu-quelle">Maßstäblich: 0 bis 1 auf einer Geraden, die drei Vierergruppen aus den Kärtchen der Stunde.</span>
+</figcaption>

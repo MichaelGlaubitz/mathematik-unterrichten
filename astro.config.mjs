@@ -5,6 +5,7 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { devContentToolsPlugin } from './dev-content-tools.mjs';
 import { rehypeTabellenScroll } from './src/lib/rehypeTabellenScroll.ts';
+import { rehypeHochzahlen } from './src/lib/rehypeHochzahlen.ts';
 
 // https://astro.build/config
 export default defineConfig({
@@ -17,7 +18,7 @@ export default defineConfig({
   ],
   markdown: {
     remarkPlugins: [remarkMath],
-    rehypePlugins: [rehypeKatex, rehypeTabellenScroll],
+    rehypePlugins: [rehypeKatex, rehypeTabellenScroll, rehypeHochzahlen],
     shikiConfig: {
       theme: 'github-light',
       wrap: true,

@@ -1,0 +1,85 @@
+---
+/**
+ * Kernbild der Stunde „Quadratische Gleichungen: Warum die Null besonders
+ * ist“. Die Zahlenpaare der Erarbeitung („Finde alle Zerlegungen“) als
+ * Punkte (a | b) in der Ebene: erster Faktor a, zweiter Faktor b.
+ * Produkt 8 – die Hyperbel a · b = 8, kein Faktor festgelegt.
+ * Produkt 0 – genau die beiden Achsen, rot: Einer der Faktoren ist null.
+ * Ein Kästchen = 1 auf beiden Achsen.
+ */
+const u = 20;
+const m = 9; // Achsen von −9 bis 9
+const ox = 20 + m * u;
+const oy = 34 + m * u;
+const X = (a: number) => ox + a * u;
+const Y = (b: number) => oy - b * u;
+
+const ticks = Array.from({ length: 2 * m + 1 }, (_, i) => i - m).filter((t) => t !== 0);
+const zahlen = [-8, -6, -4, -2, 2, 4, 6, 8];
+
+const ast = (von: number, bis: number) => {
+  const n = 120;
+  return (
+    'M' +
+    Array.from({ length: n + 1 }, (_, i) => {
+      const a = von + ((bis - von) * i) / n;
+      return `${X(a).toFixed(1)},${Y(8 / a).toFixed(1)}`;
+    }).join(' L')
+  );
+};
+const hyperbel = [ast(8 / m, m), ast(-m, -8 / m)];
+
+// Paare aus dem Tafelbild und ihre Spiegelpaare
+const acht = [
+  [1, 8], [2, 4], [4, 2], [8, 1],
+  [-1, -8], [-2, -4], [-4, -2], [-8, -1],
+];
+const null_ = [
+  [0, 5], [0, -3], [7, 0], [0, 0],
+];
+---
+
+<svg class="mu-kernbild-svg" viewBox="0 0 420 410" role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Alle Zahlenpaare mit Produkt 8 und mit Produkt 0</title>
+  <desc id="kb-text">Ein Koordinatensystem mit dem ersten Faktor a nach rechts und dem zweiten Faktor b nach oben, beide von −9 bis 9. Die Paare mit a · b = 8 liegen auf einer Hyperbel mit zwei Ästen, rechts oben und links unten; markiert sind (1|8), (2|4), (4|2), (8|1) und die entsprechenden negativen Paare. Die Paare mit a · b = 0 liegen genau auf den beiden Achsen, die rot hervorgehoben sind; markiert sind (0|5), (0|−3), (7|0) und (0|0).</desc>
+
+  <!-- Raster -->
+  <g class="kb-raster">
+    {ticks.map((t) => <line x1={X(t)} y1={Y(-m)} x2={X(t)} y2={Y(m)} />)}
+    {ticks.map((t) => <line x1={X(-m)} y1={Y(t)} x2={X(m)} y2={Y(t)} />)}
+  </g>
+
+  <!-- Achsen mit Pfeilspitzen; ihr Inneres ist rot: dort ist a · b = 0 -->
+  <line class="kb-linie" x1={X(m)} y1={oy} x2={X(m) + 12} y2={oy} />
+  <polygon class="kb-pfeilspitze" points={`${X(m) + 22},${oy} ${X(m) + 10},${oy - 6} ${X(m) + 10},${oy + 6}`} />
+  <line class="kb-linie" x1={ox} y1={Y(m)} x2={ox} y2={Y(m) - 12} />
+  <polygon class="kb-pfeilspitze" points={`${ox},${Y(m) - 22} ${ox - 6},${Y(m) - 10} ${ox + 6},${Y(m) - 10}`} />
+  <line class="kb-linie-rot" x1={X(-m)} y1={oy} x2={X(m)} y2={oy} />
+  <line class="kb-linie-rot" x1={ox} y1={Y(-m)} x2={ox} y2={Y(m)} />
+  <text class="kb-text" x={X(m) + 18} y={oy + 26}>a</text>
+  <text class="kb-text" x={ox + 18} y={Y(m) - 10}>b</text>
+
+  {ticks.map((t) => <line class="kb-duenn" x1={X(t)} y1={oy - 5} x2={X(t)} y2={oy + 5} />)}
+  {ticks.map((t) => <line class="kb-duenn" x1={ox - 5} y1={Y(t)} x2={ox + 5} y2={Y(t)} />)}
+  <!-- Zahlen jeweils im leeren Quadranten, damit keine Kurve sie kreuzt -->
+  {zahlen.map((t) => <text class="kb-schrift" x={X(t)} y={t > 0 ? oy + 21 : oy - 11}>{String(t).replace('-', '−')}</text>)}
+  {zahlen.map((t) => <text class={t > 0 ? 'kb-schrift kb-rechts' : 'kb-schrift kb-links'} x={t > 0 ? ox - 10 : ox + 10} y={Y(t) + 5}>{String(t).replace('-', '−')}</text>)}
+
+  <!-- Produkt 8 -->
+  {hyperbel.map((d) => <path class="kb-linie" d={d} />)}
+  {acht.map(([a, b]) => <circle class="kb-punkt" cx={X(a)} cy={Y(b)} r="4.5" />)}
+  <text class="kb-text" x={X(6.2)} y={Y(7.6)}>a · b = 8</text>
+  <text class="kb-schrift" x={X(6.2)} y={Y(6.7)}>unendlich viele Paare</text>
+  <text class="kb-text" x={X(-5.6)} y={Y(-6.4)}>a · b = 8</text>
+
+  <!-- Produkt 0 -->
+  {null_.map(([a, b]) => <circle class="kb-punkt" cx={X(a)} cy={Y(b)} r="4.5" />)}
+  <text class="kb-text kb-text-rot" x={X(-4.8)} y={Y(7.6)}>a · b = 0</text>
+  <text class="kb-schrift" x={X(-4.8)} y={Y(6.7)}>nur auf den Achsen</text>
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Null legt etwas fest, acht nicht.</b> Jeder Punkt ist ein Zahlenpaar aus der Erarbeitung: a mal b ergibt 8
+  auf der Kurve, 0 nur auf den Achsen – dort ist einer der Faktoren null. Deshalb folgt aus
+  (x&nbsp;−&nbsp;2)(x&nbsp;+&nbsp;5)&nbsp;=&nbsp;0, dass eine Klammer null ist, aus …&nbsp;=&nbsp;8 dagegen nichts.
+  <span class="mu-quelle">Maßstäblich: ein Kästchen = 1; a = erster, b = zweiter Faktor.</span>
+</figcaption>

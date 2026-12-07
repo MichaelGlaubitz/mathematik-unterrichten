@@ -1,0 +1,103 @@
+---
+/**
+ * Kernbild der Stunde „Pythagoras: Erst die Hypotenuse finden, dann rechnen“.
+ * Dasselbe rechtwinklige Dreieck 5 – 12 – 13 aus der Einstiegsfrage, viermal
+ * jeweils um 90° im Uhrzeigersinn weitergedreht (oben links → oben rechts →
+ * unten rechts → unten links). Grundlage ist die Lage mit waagerechter
+ * Hypotenuse; die Ecke mit dem rechten Winkel liegt dann 25/13 vom einen
+ * Hypotenusenende entfernt und 60/13 über der Hypotenuse (Höhensatz).
+ * Die Hypotenuse und der rechte Winkel tragen als einzige Farbe: Erkannt wird
+ * die Seite am Winkel gegenüber, nicht an ihrer Lage im Blatt.
+ */
+const s = 14; // Einheiten je Längeneinheit
+const zelleB = 250;
+const zelleH = 200;
+
+type P = [number, number];
+// Grundlage (SVG-Koordinaten, y nach unten): Hypotenuse H1–H2 waagerecht, R darüber
+const basis: P[] = [
+  [0, 0],
+  [13 * s, 0],
+  [(25 / 13) * s, -(60 / 13) * s],
+];
+const dreh90 = ([x, y]: P): P => [-y, x]; // 90° im Uhrzeigersinn auf dem Schirm
+const drehen = (p: P, k: number): P => {
+  let q = p;
+  for (let i = 0; i < k; i++) q = dreh90(q);
+  return q;
+};
+
+// Zellen im Uhrzeigersinn, jede Zelle eine Vierteldrehung weiter
+const zellen = [
+  { k: 2, zx: 0, zy: 0 }, // Hypotenuse oben, rechter Winkel unten
+  { k: 3, zx: 1, zy: 0 }, // Hypotenuse rechts
+  { k: 0, zx: 1, zy: 1 }, // Hypotenuse unten, rechter Winkel oben
+  { k: 1, zx: 0, zy: 1 }, // Hypotenuse links
+];
+
+const laengen = ['13', '12', '5']; // Seite H1–H2, H2–R, R–H1
+const q = 13; // Schenkel des Winkelzeichens
+
+const dreiecke = zellen.map(({ k, zx, zy }) => {
+  const roh = basis.map((p) => drehen(p, k));
+  const xs = roh.map((p) => p[0]);
+  const ys = roh.map((p) => p[1]);
+  const dx = zx * zelleB + zelleB / 2 - (Math.min(...xs) + Math.max(...xs)) / 2;
+  const dy = zy * zelleH + zelleH / 2 - (Math.min(...ys) + Math.max(...ys)) / 2;
+  const [h1, h2, r] = roh.map(([x, y]) => [x + dx, y + dy] as P);
+  const g: P = [(h1[0] + h2[0] + r[0]) / 3, (h1[1] + h2[1] + r[1]) / 3];
+
+  // Beschriftung jeder Seite außen an der Seitenmitte
+  const seiten: [P, P][] = [[h1, h2], [h2, r], [r, h1]];
+  const schilder = seiten.map(([a, b], i) => {
+    const m: P = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let n: P = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
+    if ((m[0] - g[0]) * n[0] + (m[1] - g[1]) * n[1] < 0) n = [-n[0], -n[1]];
+    const w = 13 * laengen[i].length;
+    const d = 9 + Math.abs(n[0]) * (w / 2) + Math.abs(n[1]) * 9;
+    return { x: m[0] + n[0] * d, y: m[1] + n[1] * d + 8, t: laengen[i], rot: i === 0 };
+  });
+
+  // Winkelzeichen am rechten Winkel
+  const e = (z: P): P => {
+    const l = Math.hypot(z[0] - r[0], z[1] - r[1]);
+    return [(z[0] - r[0]) / l, (z[1] - r[1]) / l];
+  };
+  const u1 = e(h1);
+  const u2 = e(h2);
+  const winkel = [
+    [r[0] + q * u1[0], r[1] + q * u1[1]],
+    [r[0] + q * (u1[0] + u2[0]), r[1] + q * (u1[1] + u2[1])],
+    [r[0] + q * u2[0], r[1] + q * u2[1]],
+  ]
+    .map((p) => p.map((v) => v.toFixed(1)).join(','))
+    .join(' ');
+  const punkt: P = [r[0] + (q / 2) * (u1[0] + u2[0]), r[1] + (q / 2) * (u1[1] + u2[1])];
+
+  return { h1, h2, r, schilder, winkel, punkt };
+});
+---
+
+<svg class="mu-kernbild-svg" viewBox={`0 0 ${2 * zelleB} ${2 * zelleH}`} role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Ein Dreieck, vier Lagen, immer dieselbe Hypotenuse</title>
+  <desc id="kb-text">Viermal dasselbe rechtwinklige Dreieck mit den Seiten 5, 12 und 13, jedes eine Vierteldrehung weiter gedreht. Oben links liegt die Hypotenuse waagerecht oben und der rechte Winkel zeigt nach unten, oben rechts steht sie senkrecht rechts, unten rechts liegt sie waagerecht unten mit dem rechten Winkel an der Spitze, unten links steht sie senkrecht links. In allen vier Lagen ist die Seite 13 hervorgehoben, und sie liegt jedes Mal dem markierten rechten Winkel gegenüber; keine der vier Hypotenusen ist schräg.</desc>
+
+  {dreiecke.map(({ h1, h2, r, schilder, winkel, punkt }) => (
+    <g>
+      <polyline class="kb-linie" points={`${h2[0]},${h2[1]} ${r[0]},${r[1]} ${h1[0]},${h1[1]}`} />
+      <line class="kb-linie-rot" x1={h1[0]} y1={h1[1]} x2={h2[0]} y2={h2[1]} />
+      <polyline class="kb-linie-rot" points={winkel} />
+      <circle class="kb-punkt-rot" cx={punkt[0]} cy={punkt[1]} r="2.2" />
+      {schilder.map(({ x, y, t, rot }) => (
+        <text class={rot ? 'kb-text kb-gerade kb-text-rot' : 'kb-text kb-gerade'} x={x.toFixed(1)} y={y.toFixed(1)}>{t}</text>
+      ))}
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Die Hypotenuse wandert, das Kriterium bleibt.</b> Viermal dasselbe Dreieck, jedes eine Vierteldrehung weiter:
+  Die Seite 13 liegt einmal oben, einmal unten, einmal links, einmal rechts – und immer dem rechten Winkel gegenüber.
+  Daher 5²&nbsp;+&nbsp;12²&nbsp;=&nbsp;13², gleich wie das Dreieck liegt.
+  <span class="mu-quelle">Maßstäblich: das Dreieck 5 – 12 – 13 aus der Einstiegsfrage.</span>
+</figcaption>

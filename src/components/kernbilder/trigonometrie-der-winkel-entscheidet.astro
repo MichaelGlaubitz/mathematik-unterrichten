@@ -1,0 +1,97 @@
+---
+/**
+ * Kernbild der Stunde „Trigonometrie: Der Winkel entscheidet, welche Seite
+ * welche ist“. Zweimal dasselbe rechtwinklige Dreieck in derselben Lage
+ * (Hypotenuse waagerecht unten, rechter Winkel C oben) – oben mit α markiert,
+ * unten mit β. Maßstäblich wie in der ersten Beispielaufgabe: c = 10,
+ * α = 30°, also a = 5 und b = 10 · cos 30° ≈ 8,66.
+ * Die Seite a trägt als einzige Farbe: Sie bleibt dieselbe, nur ihr Name
+ * wechselt von Gegenkathete (zu α) zu Ankathete (zu β).
+ */
+const k = 28; // Einheiten je Längeneinheit
+const c = 10 * k;
+const alpha = (30 * Math.PI) / 180;
+const b = c * Math.cos(alpha);
+const ox = 80; // x von A
+const zeilen = [175, 410]; // y der Hypotenuse je Zeile
+
+type P = [number, number];
+const pA: P = [0, 0];
+const pB: P = [c, 0];
+const pC: P = [b * Math.cos(alpha), -b * Math.sin(alpha)];
+
+const plus = (p: P, q: P, f = 1): P => [p[0] + f * q[0], p[1] + f * q[1]];
+const einheit = (p: P, q: P): P => {
+  const l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+};
+const f = (p: P) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+
+// rechter Winkel bei C
+const uCA = einheit(pC, pA);
+const uCB = einheit(pC, pB);
+const qw = 14;
+const winkelC = [plus(pC, uCA, qw), plus(plus(pC, uCA, qw), uCB, qw), plus(pC, uCB, qw)].map(f).join(' ');
+const punktC = plus(pC, plus(uCA, uCB), qw / 2);
+
+// Winkelbogen bei A (α) und bei B (β)
+const rA = 46;
+const bogenA = `M ${f(pA)} L ${f(plus(pA, [1, 0], rA))} A ${rA} ${rA} 0 0 0 ${f(plus(pA, einheit(pA, pC), rA))} Z`;
+const labelA = plus(pA, [Math.cos(alpha / 2), -Math.sin(alpha / 2)], 66);
+const rB = 36;
+const beta = Math.PI / 2 - alpha;
+const bogenB = `M ${f(pB)} L ${f(plus(pB, [-1, 0], rB))} A ${rB} ${rB} 0 0 1 ${f(plus(pB, einheit(pB, pC), rB))} Z`;
+const labelB = plus(pB, [-Math.cos(beta / 2), -Math.sin(beta / 2)], 54);
+
+// Lage der Seitenbuchstaben (innen) und Rollenwörter (außen)
+const nb: P = [-Math.sin(alpha), -Math.cos(alpha)]; // Normale von b nach außen (links oben)
+const na: P = [Math.cos(alpha), -Math.sin(alpha)]; // Normale von a nach außen (rechts oben)
+const mB = plus(pA, pC, 1).map((v) => v / 2) as P;
+const mA = plus(pB, pC, 1).map((v) => v / 2) as P;
+const aInnen = plus(plus(pB, einheit(pB, pC), 0.66 * (c * Math.sin(alpha))), na, -18);
+const bInnen = plus(mB, nb, -20);
+const wortB = plus(mB, nb, 16);
+const wortA = plus(mA, na, 16);
+
+const ansichten = [
+  { y: zeilen[0], winkel: 'α', rolleA: 'Gegenkathete', rolleB: 'Ankathete', fkt: 'sin' },
+  { y: zeilen[1], winkel: 'β', rolleA: 'Ankathete', rolleB: 'Gegenkathete', fkt: 'cos' },
+];
+---
+
+<svg class="mu-kernbild-svg" viewBox="0 0 480 490" role="img" aria-labelledby="kb-titel kb-text" xmlns="http://www.w3.org/2000/svg">
+  <title id="kb-titel">Dieselbe Seite, zwei Namen</title>
+  <desc id="kb-text">Zweimal dasselbe rechtwinklige Dreieck ABC in gleicher Lage: Die Hypotenuse c liegt waagerecht unten, der rechte Winkel bei C zeigt nach oben, α = 30° liegt links bei A, β = 60° rechts bei B. Die kurze Seite a zwischen B und C ist in beiden Bildern hervorgehoben. Im oberen Bild ist der Winkel α markiert: a heißt Gegenkathete, b Ankathete, darunter steht sin α = a : c. Im unteren Bild ist β markiert: Dieselbe Seite a heißt jetzt Ankathete, b Gegenkathete, darunter steht cos β = a : c. Die Hypotenuse c bleibt in beiden Bildern dieselbe.</desc>
+
+  {ansichten.map(({ y, winkel, rolleA, rolleB, fkt }) => (
+    <g transform={`translate(${ox} ${y})`}>
+      {winkel === 'α' ? <path class="kb-flaeche kb-hell" d={bogenA} /> : <path class="kb-flaeche kb-hell" d={bogenB} />}
+      <polyline class="kb-linie" points={`${f(pB)} ${f(pA)} ${f(pC)}`} />
+      <line class="kb-linie-rot" x1={pB[0]} y1={pB[1]} x2={pC[0].toFixed(1)} y2={pC[1].toFixed(1)} />
+      <polyline class="kb-duenn" points={winkelC} />
+      <circle class="kb-punkt" cx={punktC[0].toFixed(1)} cy={punktC[1].toFixed(1)} r="2" />
+
+      <text class="kb-text" x={-18} y={8}>A</text>
+      <text class="kb-text" x={c + 18} y={8}>B</text>
+      <text class="kb-text" x={pC[0].toFixed(1)} y={(pC[1] - 14).toFixed(1)}>C</text>
+      {winkel === 'α'
+        ? <text class="kb-text" x={labelA[0].toFixed(1)} y={(labelA[1] + 8).toFixed(1)}>α</text>
+        : <text class="kb-text" x={labelB[0].toFixed(1)} y={(labelB[1] + 8).toFixed(1)}>β</text>}
+
+      <text class="kb-text kb-text-rot" x={aInnen[0].toFixed(1)} y={(aInnen[1] + 6).toFixed(1)}>a</text>
+      <text class="kb-text" x={bInnen[0].toFixed(1)} y={(bInnen[1] + 6).toFixed(1)}>b</text>
+      <text class="kb-text" x={c / 2} y={-12}>c</text>
+
+      <text class="kb-schrift kb-text-rot kb-links" x={wortA[0].toFixed(1)} y={(wortA[1] + 5).toFixed(1)}>{rolleA}</text>
+      <text class="kb-schrift kb-rechts" x={wortB[0].toFixed(1)} y={(wortB[1] + 5).toFixed(1)}>{rolleB}</text>
+      <text class="kb-schrift" x={c / 2} y={26}>Hypotenuse</text>
+
+      <text class="kb-text" x={c / 2} y={62}><tspan class="kb-text kb-gerade">{fkt}</tspan> {winkel} = <tspan class="kb-text-rot">a</tspan> : c</text>
+    </g>
+  ))}
+</svg>
+<figcaption class="mu-legende mt-4">
+  <b>Dieselbe Seite, zwei Namen.</b> Die Seite a ändert sich nicht – nur der Winkel, von dem aus man schaut:
+  Zu α liegt sie gegenüber, zu β liegt sie an. Deshalb ist sin&nbsp;α&nbsp;=&nbsp;a&nbsp;:&nbsp;c&nbsp;=&nbsp;cos&nbsp;β.
+  <span class="mu-quelle">Maßstäblich: c = 10, α = 30°, a = 5 wie in der ersten Beispielaufgabe.</span>
+</figcaption>
