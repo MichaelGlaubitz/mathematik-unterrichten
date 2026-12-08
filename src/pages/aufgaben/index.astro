@@ -1,7 +1,19 @@
 ---
+/**
+ * Aufgabensammlung als Kinoprogramm (seit 08.12.2026).
+ *
+ * Vorspann wie auf den Folgen selbst; danach die vier Schritte einer Stunde
+ * als Filmstreifen; dann das Programm: je Klassenband ein Zwischentitel und
+ * die Folgen als Plakate – jedes mit seinen Folgen A, B, C … als kleinem
+ * Streifen. Suche und Filter wie bisher. Die Erklärung für die Lehrkraft
+ * liegt zugeklappt.
+ */
 import { getCollection } from 'astro:content';
+import fs from 'node:fs';
+import path from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
+import { IST_AUFGABENTEIL } from '../../lib/arbeitsblatt';
+import '../../styles/leinwand.css';
 
 const aufgaben = (await getCollection('aufgaben', ({ data }) => !data.entwurf)).sort((a, b) =>
   a.data.titel.localeCompare(b.data.titel, 'de')
@@ -25,211 +37,302 @@ const bandLabel: Record<string, string> = {
   Oberstufe: 'Oberstufe',
 };
 
-// Nach Klassenband gruppieren; innerhalb eines Bandes nach Thema sortieren.
+/** Folgen (A, B, C …) und Zahl der Aufgaben aus der Quelle. */
+function aufbau(id: string) {
+  const quelle = fs.readFileSync(path.join(process.cwd(), 'src/content/aufgaben', id), 'utf8');
+  let nr = 0;
+  const folgen = [...quelle.matchAll(/^## ([^\n]+)$/gm)]
+    .map((m) => m[1].trim())
+    .filter((t) => IST_AUFGABENTEIL.test(t))
+    .map((t) => { nr += 1; return t.match(/^Folge\s+([A-Z])\b/)?.[1] ?? String(nr); });
+  const anzahl = quelle.split('\n').filter((z) => /^\|\s*\d+\s*\|/.test(z)).length;
+  return { folgen, anzahl };
+}
+
+const schnitt = (t: string) => {
+  const i = t.search(/\s[–—]\s|:\s/);
+  return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^\s*[–—:]\s*/, '')] : [t, ''];
+};
+const stufenZahl: Record<string, number> = { einsteiger: 1, mittel: 2, vertieft: 3 };
+
+const eintraege = aufgaben.map((a) => ({ a, ...aufbau(a.id), zeilen: schnitt(a.data.titel) }));
 const gruppen = baender
   .map((b) => ({
     band: b,
     label: bandLabel[b],
-    eintraege: aufgaben
-      .filter((a) => band(a.data.klassenstufe) === b)
-      .sort((x, y) => x.data.thema.localeCompare(y.data.thema, 'de')),
+    eintraege: eintraege
+      .filter((e) => band(e.a.data.klassenstufe) === b)
+      .sort((x, y) => x.a.data.thema.localeCompare(y.a.data.thema, 'de')),
   }))
   .filter((g) => g.eintraege.length > 0);
+const aufgabenGesamt = eintraege.reduce((s, e) => s + e.anzahl, 0);
+const zahlwort = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig', 'einundzwanzig', 'zweiundzwanzig', 'dreiundzwanzig', 'vierundzwanzig', 'fünfundzwanzig', 'sechsundzwanzig', 'siebenundzwanzig', 'achtundzwanzig', 'neunundzwanzig', 'dreißig'];
+const anzahlWort = aufgaben.length < zahlwort.length ? zahlwort[aufgaben.length].replace(/^./, (c) => c.toUpperCase()) : String(aufgaben.length);
+
+const schritte = [
+  { nr: 'I', wort: 'Reflect', titel: 'Vergleichen', satz: 'Neue Aufgabe neben der alten: Was hat sich geändert, was ist gleich geblieben?' },
+  { nr: 'II', wort: 'Expect', titel: 'Erwarten', satz: 'Vor dem Rechnen festlegen: größer, kleiner, gleich? Der Schritt, der am meisten trägt.' },
+  { nr: 'III', wort: 'Check', titel: 'Prüfen', satz: 'Jetzt wird gerechnet. Die Erwartung bestätigt sich – oder nicht.' },
+  { nr: 'IV', wort: 'Explain', titel: 'Erklären', satz: 'Warum kam es so? Wer überrascht war, sucht den Grund.' },
+];
 ---
 
 <BaseLayout
   sourceFile="src/pages/aufgaben/index.astro"
   title="Aufgabensammlung"
   beschreibung={`${aufgaben.length} Aufgabenfolgen nach Variationsprinzip – mit Lösungen, didaktischem Kommentar und den typischen Fehlvorstellungen zu jedem Thema.`}
+  buehne
 >
-  <section class="container-wide pt-12 pb-6">
-    <p class="text-sm font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">Aufgabenkultur</p>
-    <h1 class="mt-2 font-display text-4xl font-semibold tracking-tight text-ink-900 sm:text-5xl dark:text-ink-50">
-      Aufgabensammlung
-    </h1>
-    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink-700 dark:text-ink-300">
-      {aufgaben.length} Aufgabenfolgen, in denen sich von Aufgabe zu Aufgabe genau eine Sache
-      ändert – damit die Reihenfolge selbst etwas erklärt. Zu jeder Folge gehören Lösungen,
-      Reflexionsfragen und ein Kommentar, der benennt, <em>was</em> variiert und <em>warum</em>.
-    </p>
+  <Fragment slot="kopf">
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </Fragment>
 
-
-    <!-- Advance Organizer: Wer zum ersten Mal hier landet, soll wissen, was
-         eine Aufgabenfolge ist, wie eine Stunde damit abläuft und was er
-         dafür an die Wand wirft – bevor er die erste Karte anklickt. -->
-    <section class="mt-8 rounded-2xl border border-accent-300 bg-accent-50/60 p-6 sm:p-7 dark:border-accent-400/40 dark:bg-accent-500/10">
-      <p class="text-xs font-semibold uppercase tracking-wide text-accent-800 dark:text-accent-100">
-        Für die Lehrkraft · in einer Minute
-      </p>
-      <h2 class="mt-2 font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">
-        Was eine Aufgabenfolge ist – und wie eine Stunde damit läuft
-      </h2>
-      <p class="mt-3 max-w-3xl leading-relaxed text-ink-800 dark:text-ink-100">
-        Eine Aufgabenfolge ist kein Aufgabenblatt. Die Aufgaben stehen in einer bestimmten
-        Reihenfolge, weil sich von einer zur nächsten <strong>genau eine Sache</strong> ändert.
-        Wer sie der Reihe nach bearbeitet, kann den Zusammenhang selbst entdecken, statt ihn
-        erklärt zu bekommen. Das Verfahren stammt aus der Variation Theory; die vier Schritte
-        gehen auf Craig Barton zurück.
-      </p>
-
-      <ol class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <li class="rounded-xl border border-accent-300/70 bg-surface/70 p-4 dark:border-accent-400/25 dark:bg-slate-950/40">
-          <p class="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-200">1 · Reflect</p>
-          <p class="mt-1.5 font-semibold text-ink-900 dark:text-ink-50">Vergleichen</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-            Die Klasse sieht die neue Aufgabe neben der vorherigen: Was hat sich geändert,
-            was ist gleich geblieben?
-          </p>
-        </li>
-        <li class="rounded-xl border border-accent-300/70 bg-surface/70 p-4 dark:border-accent-400/25 dark:bg-slate-950/40">
-          <p class="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-200">2 · Expect</p>
-          <p class="mt-1.5 font-semibold text-ink-900 dark:text-ink-50">Erwarten</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-            Vor dem Rechnen eine Vermutung festlegen: größer, kleiner, gleich? Anderer
-            Rechenweg? Das ist der Schritt, der am meisten trägt.
-          </p>
-        </li>
-        <li class="rounded-xl border border-accent-300/70 bg-surface/70 p-4 dark:border-accent-400/25 dark:bg-slate-950/40">
-          <p class="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-200">3 · Check</p>
-          <p class="mt-1.5 font-semibold text-ink-900 dark:text-ink-50">Prüfen</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-            Jetzt wird gerechnet – mit dem Verfahren, das die Klasse kennt. Die Erwartung
-            bestätigt sich oder nicht.
-          </p>
-        </li>
-        <li class="rounded-xl border border-accent-300/70 bg-surface/70 p-4 dark:border-accent-400/25 dark:bg-slate-950/40">
-          <p class="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-200">4 · Explain</p>
-          <p class="mt-1.5 font-semibold text-ink-900 dark:text-ink-50">Erklären</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-            Warum kam es so? Wer überrascht war, sucht den Grund; wer nicht überrascht war,
-            erklärt es jemandem, der es noch nicht sieht.
-          </p>
-        </li>
-      </ol>
-
-      <div class="mt-6 grid gap-6 lg:grid-cols-2">
-        <div>
-          <h3 class="font-semibold text-ink-900 dark:text-ink-50">So läuft die Stunde</h3>
-          <ol class="mt-2 space-y-1.5 text-sm leading-relaxed text-ink-800 dark:text-ink-100">
-            <li><strong>Schritt 1.</strong> Die Vorbemerkung der Folge projizieren, zwei Minuten lesen lassen.</li>
-            <li><strong>Schritt 2.</strong> Erste Aufgabe an die Wand. Alle arbeiten <strong>gleichzeitig und still</strong> die vier Schritte durch – auf Papier oder Whiteboard.</li>
-            <li><strong>Schritt 3.</strong> Eine Frage zu zweit besprechen. Die Folie schlägt passende vor; es geht um <em>eine</em>, nicht um die Liste.</li>
-            <li><strong>Schritt 4.</strong> Im Plenum: nicht das Ergebnis, sondern der Zusammenhang. Erst dem Partner erklärt, dann einer der Klasse.</li>
-            <li><strong>Schritt 5.</strong> Weiter zur nächsten Aufgabe – dieselben vier Schritte, neue Variation.</li>
-          </ol>
-          <p class="mt-3 text-sm text-ink-700 dark:text-ink-200">
-            Pro Aufgabe drei bis fünf Minuten. Eine Folge mit sechs Aufgaben füllt eine
-            Einzelstunde, mit Plenumsphasen eher eine Doppelstunde.
-          </p>
-        </div>
-        <div>
-          <h3 class="font-semibold text-ink-900 dark:text-ink-50">Was Sie brauchen</h3>
-          <ul class="mt-2 space-y-1.5 text-sm leading-relaxed text-ink-800 dark:text-ink-100">
-            <li><strong>Zum Projizieren:</strong> der Knopf <em>„Folge projizieren“</em> auf der Seite der Folge. Eine Aufgabe, ein Schritt, große Schrift; weiter mit Leertaste oder Klick.</li>
-            <li><strong>Zum Vorbereiten:</strong> der Kopf jeder Seite nennt in dreißig Sekunden Ziel, Variation, Stolperstelle und Sätze, die Sie sagen können.</li>
-            <li><strong>Zum Austeilen:</strong> auf jeder Folgen-Seite der Knopf <em>„Arbeitsblatt“</em> – A4 mit Rechenraum, dahinter das Lösungsblatt. Rechenraum und Lösungsblatt lassen sich vor dem Druck einstellen.</li>
-            <li><strong>Ohne Vorbereitung einsetzbar:</strong> Sie müssen nichts anlegen, nichts anmelden, nichts installieren.</li>
-          </ul>
-        </div>
+  <div class="mu-af ag">
+    <!-- ================= Vorspann ================= -->
+    <header class="af-vorspann">
+      <div class="af-balken af-balken-oben">
+        <a class="af-marke" href="/">mathematik<span>·</span>unterrichten</a>
+        <nav class="af-nav" aria-label="Hauptbereiche">
+          <a href="/aufgaben" aria-current="page">Aufgaben</a><a href="/themen">Themen</a><a href="/stunden">Stunden</a><a href="/suche">Suche</a>
+        </nav>
       </div>
-
-      <p class="mt-5 border-t border-accent-300/60 pt-4 text-sm text-ink-800 dark:border-accent-400/30 dark:text-ink-100">
-        Ausführlicher steht das Verfahren im <a href="/methoden#variation-theory" class="link-arrow">Methodenkoffer unter „Intelligentes Üben“</a>.
-        Was zu welchem Thema schon da ist und wo es dünn wird, zeigt der
-        <a href="/aufgaben/uebersicht" class="link-arrow">Bestand nach Themen</a>.
-      </p>
-    </section>
-
-    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-      <label class="flex-1">
-        <span class="sr-only">Aufgabenfolgen durchsuchen</span>
-        <input
-          id="ag-suche"
-          type="search"
-          autocomplete="off"
-          placeholder="Suchen – z. B. Bruch, Pythagoras, Vorzeichen …"
-          class="w-full rounded-lg border border-ink-300 bg-surface px-4 py-2.5 text-ink-900 placeholder:text-ink-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:border-white/15 dark:bg-slate-950/60 dark:text-ink-50 dark:placeholder:text-ink-500"
-        />
-      </label>
-      <div class="flex flex-wrap gap-2" id="ag-filter" role="group" aria-label="Nach Schwierigkeit filtern">
-        <button type="button" data-stufe="alle" aria-pressed="true" class="mu-chip">alle</button>
-        <button type="button" data-stufe="einsteiger" aria-pressed="false" class="mu-chip">einsteiger</button>
-        <button type="button" data-stufe="mittel" aria-pressed="false" class="mu-chip">mittel</button>
-        <button type="button" data-stufe="vertieft" aria-pressed="false" class="mu-chip">vertieft</button>
-      </div>
-    </div>
-    <p id="ag-status" class="mt-3 text-sm text-ink-500 dark:text-ink-400" role="status" aria-live="polite"></p>
-  </section>
-
-  <section class="container-wide pb-16">
-    {gruppen.length > 0 ? (
-      gruppen.map((g) => (
-        <div class="ag-gruppe mb-10">
-          <h2 class="mb-4 border-b border-ink-200/80 pb-2 font-display text-2xl font-semibold text-ink-900 dark:border-white/10 dark:text-ink-50">
-            {g.label}
-          </h2>
-          <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {g.eintraege.map((a) => (
-              <div
-                class="ag-eintrag flex"
-                data-stufe={a.data.schwierigkeit}
-                data-text={`${a.data.titel} ${a.data.thema} ${a.data.didaktischerHinweis} ${(a.data.tags ?? []).join(' ')}`}
-              >
-                <PostCard
-                  href={`/aufgaben/${a.slug}`}
-                  titel={a.data.titel}
-                  teaser={a.data.didaktischerHinweis}
-                  thema={a.data.thema}
-                  badges={[a.data.thema, `Kl. ${a.data.klassenstufe.join('/')}`, a.data.schwierigkeit]}
-                />
-              </div>
-            ))}
+      <div class="af-leinwand">
+        <p class="af-geister" aria-hidden="true">{aufgaben.length}</p>
+        <div class="af-titelkarte">
+          <p class="af-kicker">Aufgabensammlung · {aufgaben.length} Folgen · {aufgabenGesamt} Aufgaben</p>
+          <h1 class="af-titel">
+            <span class="af-zeile"><span class="af-innen af-z1">{anzahlWort} Folgen.</span></span>
+            <span class="af-zeile"><span class="af-innen af-z2">In jeder ändert sich genau eine Sache.</span></span>
+          </h1>
+          <div class="af-knoepfe">
+            <a class="af-knopf af-knopf-licht" href="#programm">Zum Programm</a>
+            <a class="af-knopf" href="#vorfuehrung">So läuft die Stunde</a>
           </div>
         </div>
-      ))
-    ) : (
-      <p class="text-ink-600 dark:text-ink-300">
-        Noch keine Aufgaben veröffentlicht. Lege eine neue Aufgabenseite unter
-        <code class="rounded bg-ink-100 px-1.5 py-0.5 text-sm dark:bg-slate-800/85 dark:text-ink-100">src/content/aufgaben/</code> an.
-      </p>
-    )}
-  </section>
-
-  <section class="container-wide pb-20">
-    <div class="border-t-4 border-accent-500 bg-surface p-6 sm:p-8 dark:bg-[#1a191b]">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Mehr Aufgaben brauchen?</h2>
-      <p class="mt-3 max-w-3xl leading-relaxed text-ink-700 dark:text-ink-300">
-        Die Folgen hier sind zum Lesen und Besprechen gedacht. Für beliebig viele
-        Übungsaufgaben mit Lösungen – als Bildschirmübung oder druckfertiges Arbeitsblatt –
-        gibt es zu jedem Thema einen Generator.
-      </p>
-      <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <a href="/themen" class="link-arrow">Übungsgeneratoren nach Thema </a>
-        <a href="/werkzeuge/kopfrechen-sprint.html" class="link-arrow">Kopfrechen-Sprint </a>
-        <a href="/methoden#variation-theory" class="link-arrow">Methode: Intelligentes Üben </a>
+        <div class="af-korn" aria-hidden="true"></div>
       </div>
-    </div>
-  </section>
+      <div class="af-balken af-balken-unten">
+        <p class="af-untertitel">Damit die Reihenfolge selbst etwas erklärt. Zu jeder Folge: Lösungen, Reflexionsfragen und ein Kommentar, der sagt, <em>was</em> variiert und <em>warum</em>.</p>
+      </div>
+    </header>
+
+    <!-- ================= Die Vorführung: vier Schritte ================= -->
+    <section class="af-streifen-buehne ag-vorfuehrung" id="vorfuehrung" aria-labelledby="ag-vf-titel">
+      <p class="af-kicker af-mitte" id="ag-vf-titel">Jede Aufgabe · vier Schritte</p>
+      <div class="af-streifen">
+        <ol>
+          {schritte.map((s, i) => (
+            <li style={`--i:${i}`}>
+              <div class="ag-bild">
+                <span class="af-bildnr" aria-hidden="true">{s.wort}</span>
+                <span class="af-gross" aria-hidden="true">{s.nr}</span>
+                <span class="af-st-titel">{s.titel}</span>
+                <span class="af-st-satz">{s.satz}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="af-schmal">
+        <details class="af-lehrer ag-lehrer">
+          <summary>
+            <span class="af-i" aria-hidden="true">i</span>
+            <span><b>Für die Lehrkraft · in einer Minute</b><small>Was eine Aufgabenfolge ist · wie die Stunde läuft · was Sie brauchen</small></span>
+          </summary>
+          <div class="af-lehrer-inhalt">
+            <p>Eine Aufgabenfolge ist kein Aufgabenblatt. Die Aufgaben stehen in einer bestimmten Reihenfolge, weil sich von einer zur nächsten <strong>genau eine Sache</strong> ändert. Wer sie der Reihe nach bearbeitet, entdeckt den Zusammenhang selbst. Das Verfahren stammt aus der Variation Theory; die vier Schritte gehen auf Craig Barton zurück.</p>
+            <div class="af-karte">
+              <svg viewBox="0 0 40 24" aria-hidden="true"><circle cx="6" cy="12" r="4" /><circle cx="20" cy="12" r="4" /><circle cx="34" cy="12" r="4" class="voll" /><path d="M10 12h6M24 12h6" /></svg>
+              <p><b>So läuft die Stunde</b>Vorbemerkung zwei Minuten lesen lassen. Dann jede Aufgabe: alle still die vier Schritte, eine Frage zu zweit, im Plenum der Zusammenhang – nicht das Ergebnis. Drei bis fünf Minuten pro Aufgabe; sechs Aufgaben füllen eine Einzelstunde.</p>
+            </div>
+            <div class="af-karte">
+              <svg viewBox="0 0 48 36" aria-hidden="true"><rect x="3" y="3" width="42" height="24" rx="2" /><path d="M24 27v6M16 33h16" /></svg>
+              <p><b>Was Sie brauchen</b>Auf jeder Folge „An die Wand“ zum Projizieren (weiter mit Leertaste) und „Aufs Papier“ für Arbeitsblatt und Lösungsblatt. Nichts anlegen, nichts anmelden, nichts installieren.</p>
+            </div>
+            <p class="af-hinweis">Ausführlich: <a href="/methoden#variation-theory">Methodenkoffer, „Intelligentes Üben“</a>. Wo der Bestand dünn ist: <a href="/aufgaben/uebersicht">Bestand nach Themen</a>.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ================= Das Programm ================= -->
+    <section class="ag-programm" id="programm" aria-labelledby="ag-pr-titel">
+      <div class="ag-breit">
+        <div class="ag-kopf">
+          <h2 class="ag-programm-titel" id="ag-pr-titel">Das Programm</h2>
+          <div class="ag-werkzeug">
+            <label class="ag-suche">
+              <span class="sr-only">Aufgabenfolgen durchsuchen</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+              <input id="ag-suche" type="search" autocomplete="off" placeholder="Bruch, Pythagoras, Vorzeichen …" />
+            </label>
+            <div class="ag-filter" id="ag-filter" role="group" aria-label="Nach Schwierigkeit filtern">
+              <button type="button" data-stufe="alle" aria-pressed="true">alle</button>
+              <button type="button" data-stufe="einsteiger" aria-pressed="false">einsteiger</button>
+              <button type="button" data-stufe="mittel" aria-pressed="false">mittel</button>
+              <button type="button" data-stufe="vertieft" aria-pressed="false">vertieft</button>
+            </div>
+          </div>
+          <p id="ag-status" class="ag-status" role="status" aria-live="polite"></p>
+        </div>
+
+        {gruppen.length > 0 ? (
+          gruppen.map((g, gi) => (
+            <div class="ag-gruppe">
+              <div class="ag-saal">
+                <span class="ag-saal-nr" aria-hidden="true">{gi + 1}</span>
+                <h3>{g.label}</h3>
+                <span class="ag-saal-zahl">{g.eintraege.length} {g.eintraege.length === 1 ? 'Folge' : 'Folgen'}</span>
+              </div>
+              <div class="ag-plakate">
+                {g.eintraege.map((e) => (
+                  <div
+                    class="ag-eintrag"
+                    data-stufe={e.a.data.schwierigkeit}
+                    data-text={`${e.a.data.titel} ${e.a.data.thema} ${e.a.data.didaktischerHinweis} ${(e.a.data.tags ?? []).join(' ')}`}
+                  >
+                    <a class="ag-plakat" href={`/aufgaben/${e.a.slug}`}>
+                      <span class="ag-initiale" aria-hidden="true">{e.a.data.thema.trim().charAt(0)}</span>
+                      <span class="ag-oben">
+                        <span>Klasse {e.a.data.klassenstufe.join('/')}</span>
+                        <span class="ag-stufe" title={e.a.data.schwierigkeit} aria-label={`Schwierigkeit: ${e.a.data.schwierigkeit}`}>
+                          {[1, 2, 3].map((k) => <i class={k <= (stufenZahl[e.a.data.schwierigkeit] ?? 1) ? 'an' : ''} />)}
+                          <small>{e.a.data.schwierigkeit}</small>
+                        </span>
+                      </span>
+                      <span class="ag-plakat-titel">
+                        <span>{e.zeilen[0]}</span>
+                        {e.zeilen[1] && <em>{e.zeilen[1]}</em>}
+                      </span>
+                      <span class="ag-unten">
+                        <span class="ag-mini" aria-label={`${e.folgen.length} Folgen`}>
+                          {e.folgen.map((b) => <i>{b}</i>)}
+                        </span>
+                        <span>{e.anzahl} Aufgaben</span>
+                      </span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p>Noch keine Aufgaben veröffentlicht.</p>
+        )}
+      </div>
+    </section>
+
+    <!-- ================= Abspann ================= -->
+    <section class="ag-abspann">
+      <p class="af-kicker af-mitte">Nach dem Film</p>
+      <h2>Mehr Aufgaben brauchen?</h2>
+      <p class="ag-abspann-text">Die Folgen hier sind zum Lesen und Besprechen gedacht. Für beliebig viele Übungsaufgaben mit Lösungen – am Bildschirm oder als Arbeitsblatt – gibt es zu jedem Thema einen Generator.</p>
+      <div class="af-knoepfe ag-mitte">
+        <a href="/themen" class="af-knopf af-knopf-licht">Übungsgeneratoren</a>
+        <a href="/werkzeuge/kopfrechen-sprint.html" class="af-knopf">Kopfrechen-Sprint</a>
+        <a href="/methoden#variation-theory" class="af-knopf">Intelligentes Üben</a>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <style is:global>
-  .mu-chip {
-    @apply rounded-full border border-ink-200/90 bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-ink-700 transition;
+  .ag-breit { max-width: 76rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  .af-schmal { max-width: 48rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 2rem); }
+  .ag-mitte { justify-content: center; }
+
+  /* Vier Schritte im Streifen: Bilder ohne Link */
+  .ag-bild { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.55rem; width: clamp(11rem, 18vw, 15rem); min-height: 14rem; padding: 1.4rem 1rem 1.2rem; border-radius: 3px; overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 35%, #2a1a10, #0e0a08 75%); outline: 1px solid rgb(246 242 232 / 0.08); }
+  .ag-bild .af-bildnr { text-transform: uppercase; }
+  .ag-vorfuehrung .af-schmal { margin-top: 2.5rem; }
+
+  /* Lehrkraft-Kasten (gleich wie auf den Folgen) */
+  .af-lehrer { border: 1px solid rgb(246 242 232 / 0.14); border-radius: 2px; background: rgb(246 242 232 / 0.025); }
+  .af-lehrer summary { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.15rem; cursor: pointer; list-style: none; }
+  .af-lehrer summary::-webkit-details-marker { display: none; }
+  .af-lehrer summary::after { content: '+'; margin-left: auto; font-size: 1.5rem; line-height: 1; color: var(--af-terra-hell); transition: rotate .3s; }
+  .af-lehrer[open] summary::after { rotate: 45deg; }
+  .af-lehrer summary b { display: block; font-family: var(--af-display); font-size: 1.2rem; font-weight: 600; }
+  .af-lehrer summary small { display: block; font-family: var(--af-sans); font-size: 0.75rem; letter-spacing: 0.04em; color: rgb(246 242 232 / 0.5); }
+  .af-i { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid var(--af-terra); color: var(--af-terra-hell); font-family: var(--af-lese); font-style: italic; flex: none; }
+  .af-lehrer-inhalt { padding: 0 1.15rem 1.3rem; display: grid; gap: 1rem; font-family: var(--af-lese); font-size: 0.92rem; line-height: 1.7; color: rgb(246 242 232 / 0.85); }
+  .af-lehrer-inhalt p { margin: 0; }
+  .af-lehrer-inhalt strong { color: #fff; }
+  .af-lehrer-inhalt a { color: var(--af-terra-hell); }
+  .af-karte { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.9rem; border-left: 2px solid var(--af-terra); background: rgb(192 90 44 / 0.07); }
+  .af-karte svg { width: 2.3rem; flex: none; margin-top: 0.2rem; fill: none; stroke: var(--af-terra-hell); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .af-karte svg .voll { fill: var(--af-terra-hell); }
+  .af-karte b { display: block; font-family: var(--af-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-terra-hell); margin-bottom: 0.25rem; }
+  .af-hinweis { color: rgb(246 242 232 / 0.6); }
+
+  /* ---------- Programm ---------- */
+  .ag-programm { padding: clamp(4rem, 10vh, 7rem) 0 2rem; }
+  .ag-kopf { display: grid; gap: 1.2rem; margin-bottom: 1rem; }
+  .ag-programm-titel { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 1; color: #fff; text-shadow: 0 0 50px rgb(224 112 60 / 0.25); }
+  .ag-werkzeug { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+  .ag-suche { flex: 1 1 18rem; display: flex; align-items: center; gap: 0.6rem; padding: 0 1rem; min-height: 3.1rem; border: 1px solid rgb(246 242 232 / 0.25); background: rgb(0 0 0 / 0.4); transition: border-color .3s, box-shadow .3s; }
+  .ag-suche:focus-within { border-color: var(--af-terra-hell); box-shadow: 0 0 30px -8px rgb(224 112 60 / 0.7); }
+  .ag-suche svg { width: 1.1rem; flex: none; fill: none; stroke: rgb(246 242 232 / 0.55); stroke-width: 2; stroke-linecap: round; }
+  .ag-suche input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font-family: var(--af-lese); font-style: italic; font-size: 1rem; }
+  .ag-suche input::placeholder { color: rgb(246 242 232 / 0.4); }
+  .ag-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .ag-filter button { min-height: 3.1rem; padding: 0 1.1rem; border: 1px solid rgb(246 242 232 / 0.22); background: transparent; color: rgb(246 242 232 / 0.65); font-family: var(--af-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: all .3s; }
+  .ag-filter button:hover { border-color: var(--af-creme); color: #fff; }
+  .ag-filter button[aria-pressed='true'] { background: var(--af-terra); border-color: var(--af-terra); color: #fff; box-shadow: 0 0 30px -8px rgb(224 112 60 / 0.8); }
+  .ag-status { min-height: 1.2em; margin: 0; font-family: var(--af-lese); font-style: italic; color: rgb(246 242 232 / 0.6); }
+
+  .ag-gruppe { margin-top: clamp(3rem, 8vh, 5rem); }
+  .ag-saal { display: flex; align-items: baseline; gap: 1.1rem; padding-bottom: 1rem; margin-bottom: 1.6rem; border-bottom: 1px solid rgb(246 242 232 / 0.12); }
+  .ag-saal-nr { font-family: var(--af-display); font-weight: 600; font-size: clamp(3.5rem, 8vw, 6rem); line-height: 0.8; color: transparent; -webkit-text-stroke: 1px var(--af-terra-hell); text-shadow: 0 0 40px rgb(224 112 60 / 0.35); }
+  .ag-saal h3 { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(1.8rem, 3.6vw, 2.8rem); color: #fff; }
+  .ag-saal-zahl { margin-left: auto; font-family: var(--af-sans); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase; color: rgb(246 242 232 / 0.5); }
+
+  .ag-plakate { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: clamp(0.9rem, 2vw, 1.5rem); }
+  .ag-plakat { position: relative; display: flex; flex-direction: column; gap: 1rem; aspect-ratio: 5 / 6; padding: 1.2rem 1.2rem 1rem; overflow: hidden; isolation: isolate; text-decoration: none; border-radius: 3px;
+    background: radial-gradient(ellipse 110% 70% at 50% 110%, #3a1f10, transparent 60%), radial-gradient(ellipse 90% 60% at 60% 20%, #1d130e, #0a0807 75%);
+    box-shadow: inset 0 0 0 1px rgb(246 242 232 / 0.09), 0 30px 60px -40px #000; transition: transform .5s var(--af-weich), box-shadow .5s; }
+  .ag-plakat:hover, .ag-plakat:focus-visible { outline: none; transform: translateY(-8px) scale(1.015); box-shadow: inset 0 0 0 1px rgb(224 112 60 / 0.75), 0 30px 70px -25px rgb(224 112 60 / 0.6); }
+  .ag-initiale { position: absolute; z-index: -1; right: -0.04em; top: calc(-0.2em + 2.4rem); font-family: var(--af-display); font-weight: 600; font-size: 19rem; line-height: 1; color: transparent; -webkit-text-stroke: 1px rgb(224 112 60 / 0.4); text-shadow: 0 0 60px rgb(224 112 60 / 0.18); transition: -webkit-text-stroke-color .5s, transform .8s var(--af-weich); pointer-events: none; }
+  .ag-plakat:hover .ag-initiale { -webkit-text-stroke-color: rgb(224 112 60 / 0.75); transform: translateY(-0.04em) scale(1.04); }
+  .ag-oben { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-family: var(--af-sans); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-terra-hell); }
+  .ag-stufe { display: inline-flex; align-items: center; gap: 3px; color: rgb(246 242 232 / 0.5); }
+  .ag-stufe i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid rgb(246 242 232 / 0.45); }
+  .ag-stufe i.an { background: var(--af-terra-hell); border-color: var(--af-terra-hell); box-shadow: 0 0 6px var(--af-terra); }
+  .ag-stufe small { margin-left: 0.35rem; font-size: 1em; letter-spacing: 0.16em; }
+  .ag-plakat-titel { margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; }
+  .ag-plakat-titel span { font-family: var(--af-display); font-weight: 600; font-size: clamp(1.55rem, 2.2vw, 1.95rem); line-height: 1.02; color: #fff; text-shadow: 0 0 30px #000; text-wrap: balance; }
+  .ag-plakat-titel em { font-family: var(--af-display); font-size: 1.15rem; line-height: 1.2; color: rgb(246 242 232 / 0.78); text-wrap: balance; }
+  .ag-unten { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding-top: 0.85rem; border-top: 1px solid rgb(246 242 232 / 0.12); font-family: var(--af-sans); font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(246 242 232 / 0.5); }
+  .ag-mini { display: flex; gap: 3px; padding: 4px; background: #000; border-radius: 2px; }
+  .ag-mini i { display: grid; place-items: center; width: 1.25rem; height: 1.15rem; font-style: normal; font-family: var(--af-display); font-weight: 700; font-size: 0.72rem; letter-spacing: 0; color: var(--af-creme); background: #24170f; border-radius: 1px; }
+
+  /* Plakate laufen beim Scrollen nacheinander ein */
+  .mu-js .ag-schritte .ag-eintrag:not(.da) { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(8px); }
+  .ag-eintrag { transition: opacity .8s, transform .9s var(--af-weich), filter .8s; }
+  .ag-eintrag.mu-aus, .ag-gruppe.mu-aus { display: none !important; }
+
+  /* ---------- Abspann ---------- */
+  .ag-abspann { padding: clamp(5rem, 14vh, 9rem) clamp(1.1rem, 4vw, 3rem) clamp(5rem, 12vh, 8rem); text-align: center; background: radial-gradient(ellipse 60% 70% at 50% 60%, #1c120c, var(--af-schwarz) 70%); }
+  .ag-abspann h2 { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.05; color: #fff; }
+  .ag-abspann-text { max-width: 36em; margin: 1.4rem auto 0; font-family: var(--af-lese); font-style: italic; line-height: 1.7; color: rgb(246 242 232 / 0.75); }
+
+  @media (max-width: 640px) {
+    .ag-plakate { grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    .ag-plakat { padding: 0.85rem 0.8rem 0.75rem; gap: 0.6rem; }
+    .ag-plakat-titel span { font-size: 1.15rem; }
+    .ag-plakat-titel em { font-size: 0.9rem; }
+    .ag-initiale { font-size: 11rem; top: -0.12em; }
+    .ag-plakat { aspect-ratio: 3 / 4.6; }
+    .ag-stufe small { display: none; }
+    .ag-unten { flex-direction: column; align-items: flex-start; letter-spacing: 0.14em; }
+    .ag-mini i { width: 1rem; height: 1rem; font-size: 0.62rem; }
+    .ag-saal-zahl { display: none; }
   }
-  .mu-chip:hover {
-    @apply border-accent-300 text-accent-800;
-  }
-  .mu-chip[aria-pressed='true'] {
-    @apply border-accent-500 bg-accent-600 text-white;
-  }
-  .dark .mu-chip {
-    @apply border-white/10 bg-white/[0.04] text-ink-200;
-  }
-  .dark .mu-chip[aria-pressed='true'] {
-    @apply border-teal-400/60 bg-teal-500/80 text-teal-950;
-  }
-  .mu-aus {
-    display: none !important;
+  @media (prefers-reduced-motion: reduce) {
+    .ag-plakat, .ag-initiale { transition: none; }
   }
 </style>
 
@@ -252,9 +355,9 @@ const gruppen = baender
       const passtStufe = stufe === 'alle' || e.dataset.stufe === stufe;
       const zeigen = passtSuche && passtStufe;
       e.classList.toggle('mu-aus', !zeigen);
-      if (zeigen) sichtbar++;
+      if (zeigen) { sichtbar++; e.classList.add('da'); }
     }
-    // Klassenbänder ohne sichtbare Karten ausblenden
+    // Klassenbänder ohne sichtbare Plakate ausblenden
     for (const g of gruppen) {
       g.classList.toggle('mu-aus', g.querySelector('.ag-eintrag:not(.mu-aus)') === null);
     }
@@ -278,4 +381,27 @@ const gruppen = baender
       .forEach((k) => k.setAttribute('aria-pressed', String(k === knopf)));
     anwenden();
   });
+
+  // Nacheinander einblenden – beim Scrollen, in Ladungen gestaffelt
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const streifen = document.querySelector('.ag-vorfuehrung');
+  if (ruhig || !('IntersectionObserver' in window)) {
+    streifen?.classList.add('da');
+  } else {
+    document.querySelector('.ag-programm')?.classList.add('ag-schritte');
+    const io = new IntersectionObserver((liste) => {
+      let n = 0;
+      liste
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+        .forEach((e) => {
+          io.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const warte = Math.min(n++, 8) * 110;
+          setTimeout(() => el.classList.add('da'), warte);
+        });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    eintraege.forEach((e) => io.observe(e));
+    if (streifen) io.observe(streifen);
+  }
 </script>
