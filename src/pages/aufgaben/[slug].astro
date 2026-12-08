@@ -1,54 +1,100 @@
 ---
+/**
+ * Aufgabenfolge als Film (seit 08.12.2026).
+ *
+ * Vorspann: schwarze Leinwand mit Kinobalken, der Titel klappt Zeile für
+ * Zeile hoch, das Ziel steht als Untertitel im unteren Balken. Dann läuft
+ * der Weg als Filmstreifen durch: jede Folge ein Bild, darunter der eine
+ * Satz, was sich dort ändert. Jede Folge beginnt mit einem Zwischentitel –
+ * riesiger Buchstabe, der beim Scrollen scharf wird –, danach laufen die
+ * Aufgaben als Karten einzeln auf; die Lösung erst auf Tipp. Reflexionsfragen
+ * als Abspann. Alles für die Lehrkraft liegt zugeklappt.
+ *
+ * Ohne Skript, bei „weniger Bewegung“ und auf Papier steht alles sofort da.
+ */
 import { getCollection } from 'astro:content';
 import fs from 'node:fs';
 import path from 'node:path';
 import katex from 'katex';
+import GithubSlugger from 'github-slugger';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { leseVariationsfolgen } from '../../lib/variationsfolgen';
-import { IST_AUFGABENTEIL } from '../../lib/arbeitsblatt';
+import { IST_AUFGABENTEIL, gegebeneSpalten } from '../../lib/arbeitsblatt';
 
 export async function getStaticPaths() {
   const aufgaben = await getCollection('aufgaben', ({ data }) => !data.entwurf);
   return aufgaben.map((a) => {
-    // Nicht jede Aufgabenfolge lässt sich projizieren: Wo mehrere Spalten
-    // nebeneinander stehen, ist nicht entscheidbar, was Aufgabe und was
-    // Lösung ist. Ohne Folge darf hier auch kein Link stehen.
     const quelle = fs.readFileSync(path.join(process.cwd(), 'src/content/aufgaben', a.id), 'utf8');
-    // Der Ablauf muss jeden Abschnitt nennen, den die Folge hat – auch die,
-    // die sich nicht projizieren lassen. Sonst fehlen in der Übersicht genau
-    // die Teile, die im Unterricht als Erstes drankommen.
-    const abschnitte = [...quelle.matchAll(/^## ([^\n]+)$/gm)]
-      .filter((m) => IST_AUFGABENTEIL.test(m[1].trim()))
-      .map((m, i, alle) => {
-      const start = quelle.indexOf(m[0]);
-      const ende = i + 1 < alle.length ? quelle.indexOf(alle[i + 1][0]) : quelle.length;
-      const zeilen = quelle.slice(start, ende).split('\n').filter((z) => /^\|\s*\d+\s*\|/.test(z));
-      return { titel: m[1], anzahl: zeilen.length };
+    const koerper = quelle.replace(/^---[\s\S]*?\n---\n/, '');
+
+    // Ids der Überschriften genau so, wie Astro sie beim Rendern vergibt.
+    const slugger = new GithubSlugger();
+    const ueberschriften = [...koerper.matchAll(/^## ([^\n]+)$/gm)].map((m) => ({
+      text: m[1].trim(),
+      id: slugger.slug(m[1].trim()),
+      start: m.index ?? 0,
+    }));
+
+    // „Was variiert in Folge X?“ – der erste Satz danach wird Unterzeile von Station und Zwischentitel.
+    const variiert: Record<string, string> = {};
+    for (const m of koerper.matchAll(/\*\*Was variiert in Folge ([A-Z])\?\*\*\s*([\s\S]*?)(?:\n\s*\n|$)/g)) {
+      const satz = m[2].replace(/\s+/g, ' ').trim().split(/(?<!\s[A-Za-zÄÖÜäöü])(?<=[.!?])\s+(?=[A-ZÄÖÜ„])/)[0];
+      if (satz) variiert[m[1]] = satz;
+    }
+
+    let nr = 0;
+    const stationen = ueberschriften
+      .map((u, i) => {
+        if (!IST_AUFGABENTEIL.test(u.text)) return null;
+        const ende = i + 1 < ueberschriften.length ? ueberschriften[i + 1].start : koerper.length;
+        const anzahl = koerper.slice(u.start, ende).split('\n').filter((z) => /^\|\s*\d+\s*\|/.test(z)).length;
+        nr += 1;
+        const buchstabe = u.text.match(/^Folge\s+([A-Z])\b/)?.[1] ?? String(nr);
+        const titel = u.text.includes(':') ? u.text.replace(/^[^:]*:\s*/, '') : u.text;
+        return { id: u.id, buchstabe, titel, anzahl, satz: variiert[buchstabe] ?? '' };
+      })
+      .filter((s): s is NonNullable<typeof s> => s !== null);
+
+    // Je Tabelle (in Reihenfolge der Seite): wie viele Spalten nach „Nr.“ gegeben sind.
+    const tabellen: number[] = [];
+    const zeilen = koerper.split('\n');
+    zeilen.forEach((z, i) => {
+      if (/^\|/.test(z) && /^\|\s*:?-{2,}/.test(zeilen[i + 1] ?? '')) {
+        const kopf = z.split('|').slice(1, -1).map((s) => s.trim());
+        tabellen.push(gegebeneSpalten(kopf.slice(1)));
+      }
     });
+
     const fund = leseVariationsfolgen(quelle);
     return {
       params: { slug: a.slug },
-      props: { aufgabe: a, folgen: fund.folgen, uebersprungen: fund.uebersprungen, abschnitte },
+      props: { aufgabe: a, folgen: fund.folgen, uebersprungen: fund.uebersprungen, stationen, tabellen },
     };
   });
 }
 
-const { aufgabe, folgen, uebersprungen, abschnitte } = Astro.props;
+const { aufgabe, folgen, uebersprungen, stationen, tabellen } = Astro.props;
 const hatFolge = folgen.length > 0;
-
-/* Die Projektion nimmt nur Tabellen, bei denen Aufgabe und Lösung eindeutig
-   sind. Wo Folgen fehlen, muss das hier stehen – sonst klickt jemand im
-   Unterricht auf „projizieren“ und die Hälfte des Ablaufs fehlt kommentarlos. */
 const kurz = (t: string) => t.replace(/:.*$/, '');
 const projiziert = folgen.map((f) => kurz(f.titel)).join(', ');
 const nichtProjiziert = uebersprungen.map((u) => kurz(u.titel)).join(', ');
+const aufgabenGesamt = stationen.reduce((s, x) => s + x.anzahl, 0);
 
-/* Der Kopf steht im Frontmatter und geht deshalb an rehype-katex vorbei.
-   Die Formeln darin werden hier zur Bauzeit gesetzt. */
+/* Frontmatter geht an rehype-katex vorbei; Formeln hier zur Bauzeit setzen. */
 function mitFormeln(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
     .replace(/\$([^$]+)\$/g, (_, f) => katex.renderToString(f, { throwOnError: false }));
 }
+
+// Der Titel klappt in zwei Zeilen hoch: vor und nach dem ersten Gedankenstrich bzw. Doppelpunkt.
+const titel = aufgabe.data.titel;
+const schnitt = titel.search(/\s[–—]\s|:\s/);
+const titelZeilen = schnitt > 0
+  ? [titel.slice(0, schnitt), titel.slice(schnitt).replace(/^\s*[–—:]\s*/, '')]
+  : [titel];
+const zahl = (n: number) => String(n).padStart(2, '0');
 const { Content } = await aufgabe.render();
 ---
 
@@ -56,207 +102,552 @@ const { Content } = await aufgabe.render();
   title={aufgabe.data.titel}
   beschreibung={aufgabe.data.didaktischerHinweis}
   githubEditPath={`src/content/aufgaben/${aufgabe.id}`}
+  buehne
 >
-  <article class="container-prose py-12">
-    <header class="mb-8 pb-6 border-b border-ink-200 dark:border-violet-500/20">
-      <p class="text-sm text-accent-700 font-semibold uppercase tracking-wide mb-2 dark:text-accent-100">
-        {aufgabe.data.thema} · Klasse {aufgabe.data.klassenstufe.join('/')}
-      </p>
-      <h1 class="font-display text-3xl md:text-4xl font-semibold text-ink-900 leading-tight mb-3 dark:text-ink-50">
-        {aufgabe.data.titel}
-      </h1>
-      <div class="flex flex-wrap gap-2 mt-3">
-        <span class="badge-accent capitalize">{aufgabe.data.schwierigkeit}</span>
-        {aufgabe.data.tags.map((t) => <span class="badge-ink">#{t}</span>)}
+  <Fragment slot="kopf">
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </Fragment>
+
+  <article class="mu-af">
+    <!-- ================= Vorspann ================= -->
+    <header class="af-vorspann">
+      <div class="af-balken af-balken-oben">
+        <a class="af-marke" href="/">mathematik<span>·</span>unterrichten</a>
+        <nav class="af-nav" aria-label="Hauptbereiche">
+          <a href="/aufgaben">Aufgaben</a><a href="/themen">Themen</a><a href="/stunden">Stunden</a><a href="/suche">Suche</a>
+        </nav>
       </div>
 
-      <!-- Advance Organizer: Wer die Folge zum ersten Mal öffnet, soll in
-           dreißig Sekunden wissen, worauf sie hinausläuft, was von Zeile zu
-           Zeile variiert und was er im Unterricht sagt. -->
-      <section class="mu-nicht-drucken mt-6 rounded-xl border border-accent-300 bg-accent-50/60 p-5 dark:border-accent-400/40 dark:bg-accent-500/10">
-        <p class="text-xs font-semibold uppercase tracking-wide text-accent-800 dark:text-accent-100">
-          Für die Lehrkraft · in dreißig Sekunden
-        </p>
-
-        {aufgabe.data.ziel && (
-          <p class="mt-3 text-lg font-semibold text-ink-900 dark:text-ink-50"><Fragment set:html={mitFormeln(aufgabe.data.ziel)} /></p>
-        )}
-
-        {aufgabe.data.variation && (
-          <p class="mt-2 text-ink-800 dark:text-ink-100">
-            <strong>Was variiert:</strong> <Fragment set:html={mitFormeln(aufgabe.data.variation)} />
-          </p>
-        )}
-
-        {aufgabe.data.stolperstelle && (
-          <p class="mt-2 text-ink-800 dark:text-ink-100">
-            <strong>Stolperstelle:</strong> <Fragment set:html={mitFormeln(aufgabe.data.stolperstelle)} />
-          </p>
-        )}
-
-        {abschnitte.length > 0 && (
-          <div class="mt-4">
-            <p class="text-sm font-semibold text-ink-900 dark:text-ink-50">Ablauf</p>
-            <ol class="mt-1.5 space-y-1 text-sm text-ink-800 dark:text-ink-100">
-              <li><strong>1.</strong> Vorbemerkung austeilen oder projizieren – zwei Minuten lesen lassen.</li>
-              <li>
-                <strong>2.</strong> Die Folgen der Reihe nach.
-                <span class="text-ink-700 dark:text-ink-200">
-                  Bei jeder einzelnen Aufgabe derselbe Takt: erst allein Reflect – Expect – Check – Explain,
-                  dann eine Frage zu zweit, dann der Zusammenhang im Plenum. Drei bis fünf Minuten pro Aufgabe.
-                </span>
-                <ul class="mt-1 ml-1 space-y-0.5">
-                  {abschnitte.map((f) => (
-                    <li>· {f.titel} – {f.anzahl} Aufgaben</li>
-                  ))}
-                </ul>
-              </li>
-              <li><strong>3.</strong> Reflexionsfragen – schriftlich oder im Gespräch.</li>
-            </ol>
+      <div class="af-leinwand">
+        <p class="af-geister" aria-hidden="true">{stationen.map((s) => s.buchstabe).join('')}</p>
+        <div class="af-titelkarte">
+          <p class="af-kicker">{aufgabe.data.thema} · Klasse {aufgabe.data.klassenstufe.join('/')} · {aufgabenGesamt} Aufgaben</p>
+          <h1 class="af-titel">
+            {titelZeilen.map((z, i) => (
+              <span class="af-zeile"><span class={`af-innen af-z${i + 1}`} set:html={mitFormeln(z)} /></span>
+            ))}
+          </h1>
+          <div class="af-knoepfe mu-nicht-drucken">
+            <a class="af-knopf af-knopf-licht" href={stationen.length ? `#${stationen[0].id}` : '#folge'}>Film ab</a>
+            {hatFolge && (
+              <a class="af-knopf" href={`/aufgaben/${aufgabe.slug}/folge`} title={`Auf der Folie: ${projiziert}.${nichtProjiziert ? ` Nicht auf der Folie: ${nichtProjiziert}.` : ''}`}>An die Wand</a>
+            )}
+            <a class="af-knopf" href={`/aufgaben/${aufgabe.slug}/blatt`}>Aufs Papier</a>
           </div>
-        )}
+        </div>
+        <div class="af-korn" aria-hidden="true"></div>
+      </div>
 
-
-        {aufgabe.data.regie.length > 0 && (
-          <div class="mt-4">
-            <p class="text-sm font-semibold text-ink-900 dark:text-ink-50">Was Sie sagen können</p>
-            <ul class="mt-1.5 space-y-1 text-sm text-ink-800 dark:text-ink-100">
-              {aufgabe.data.regie.map((r) => <li>„<Fragment set:html={mitFormeln(r)} />“</li>)}
-            </ul>
-          </div>
-        )}
-        <p class="mt-4 border-t border-accent-300/60 pt-3 text-sm text-ink-800 dark:border-accent-400/30 dark:text-ink-100">
-          Kommentar und Lösungen stehen mit auf dieser Seite – der Teil für die Klasse ist unten
-          eigens markiert. Beim Drucken bleibt der Lehrerteil weg.
-          <label class="ml-2 inline-flex items-center gap-1.5 whitespace-nowrap">
-            <input type="checkbox" id="mu-druck-kommentar" class="h-3.5 w-3.5 rounded border-ink-400 accent-accent-600" />
-            Kommentar mitdrucken
-          </label>
-        </p>
-      </section>
-
-
-      <a
-        href={`/aufgaben/${aufgabe.slug}/blatt`}
-        class="mu-nicht-drucken mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-ink-200 bg-ink-50/60 p-4 transition hover:border-ink-400 dark:border-slate-600/50 dark:bg-slate-900/40 dark:hover:border-slate-400"
-      >
-        <span aria-hidden="true" class="text-lg leading-none">🖨️</span>
-        <span class="min-w-0 flex-1">
-          <span class="block text-xs font-semibold uppercase tracking-wide text-ink-700 dark:text-ink-200">
-            Vorbereitung · zum Ausdrucken
-          </span>
-          <span class="mt-0.5 block text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-            Arbeitsblatt mit Platz zum Rechnen, dahinter das Lösungsblatt. Enthält
-            alle Folgen mit allen Spalten.
-          </span>
-        </span>
-        <span class="link-arrow whitespace-nowrap text-sm">Arbeitsblatt </span>
-      </a>
-
-      {hatFolge && (
-      <a
-        href={`/aufgaben/${aufgabe.slug}/folge`}
-        class="mu-nicht-drucken mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-accent-200/90 bg-accent-50/50 p-4 transition hover:border-accent-400 dark:border-sky-400/25 dark:bg-sky-400/[0.07] dark:hover:border-sky-400/50"
-      >
-        <span aria-hidden="true" class="text-lg leading-none">📽️</span>
-        <span class="min-w-0 flex-1">
-          <span class="block text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">
-            Regie · zum Projizieren
-          </span>
-          <span class="mt-0.5 block text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-            Aufgabe für Aufgabe an die Wand, im Takt Reflect – Expect – Check – Explain.
-            Die vorherige Aufgabe bleibt mit ihrer Lösung stehen.
-          </span>
-          <span class="mt-1.5 block text-sm leading-relaxed text-ink-700 dark:text-ink-200">
-            <strong>Auf der Folie:</strong> {projiziert}.
-            {nichtProjiziert && ` Nicht auf der Folie: ${nichtProjiziert}. Diese Folgen laufen über die Seite oder das ausgedruckte Blatt.`}
-          </span>
-        </span>
-        <span class="link-arrow whitespace-nowrap text-sm">Folge projizieren </span>
-      </a>
-      )}
-
-      <aside class="mt-4 rounded-lg border-l-4 border-accent-500 bg-accent-50/40 p-4 dark:bg-accent-700/15">
-        <p class="text-xs uppercase tracking-wide text-accent-700 font-semibold mb-1 dark:text-accent-100">Didaktischer Hinweis</p>
-        <p class="text-ink-800 text-sm leading-relaxed dark:text-ink-100">{aufgabe.data.didaktischerHinweis}</p>
-      </aside>
+      <div class="af-balken af-balken-unten">
+        {aufgabe.data.ziel && <p class="af-untertitel"><Fragment set:html={mitFormeln(aufgabe.data.ziel)} /></p>}
+      </div>
     </header>
 
-    <div class="prose prose-ink prose-mathe max-w-none dark:prose-invert mu-aufgabenfolge">
-      <Content />
+    <!-- ================= Der Weg als Filmstreifen ================= -->
+    {stationen.length > 0 && (
+      <nav class="af-streifen-buehne mu-nicht-drucken" aria-label="Der Weg durch die Aufgabenfolge">
+        <p class="af-kicker af-mitte">Der Weg · {stationen.length} Folgen</p>
+        <div class="af-streifen">
+          <ol>
+            {stationen.map((s, i) => (
+              <li style={`--i:${i}`}>
+                <a href={`#${s.id}`}>
+                  <span class="af-bildnr" aria-hidden="true">{zahl(i + 1)}</span>
+                  <span class="af-gross" aria-hidden="true">{s.buchstabe}</span>
+                  <span class="af-st-titel"><Fragment set:html={mitFormeln(s.titel)} /></span>
+                  {s.satz && <span class="af-st-satz"><Fragment set:html={mitFormeln(s.satz)} /></span>}
+                  <span class="af-punkte" aria-label={`${s.anzahl} Aufgaben`}>{Array.from({ length: Math.min(s.anzahl, 12) }, () => <i />)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </nav>
+    )}
+
+    <!-- Mitlaufende Leiste: wo bin ich gerade? -->
+    {stationen.length > 0 && (
+      <nav class="af-leiste mu-nicht-drucken" aria-label="Folgen" hidden>
+        {stationen.map((s) => <a href={`#${s.id}`} data-ziel={s.id} title={s.titel}>{s.buchstabe}</a>)}
+      </nav>
+    )}
+
+    <!-- ================= Für die Lehrkraft (zugeklappt) ================= -->
+    <div class="af-schmal mu-nicht-drucken">
+      <details class="af-lehrer">
+        <summary>
+          <span class="af-i" aria-hidden="true">i</span>
+          <span><b>Für die Lehrkraft</b><small>Was variiert · Stolperstelle · was Sie sagen können</small></span>
+        </summary>
+        <div class="af-lehrer-inhalt">
+          {aufgabe.data.variation && (
+            <div class="af-karte">
+              <svg viewBox="0 0 40 24" aria-hidden="true"><circle cx="6" cy="12" r="4" /><circle cx="20" cy="12" r="4" /><circle cx="34" cy="12" r="4" class="voll" /><path d="M10 12h6M24 12h6" /></svg>
+              <p><b>Was variiert</b><Fragment set:html={mitFormeln(aufgabe.data.variation)} /></p>
+            </div>
+          )}
+          {aufgabe.data.stolperstelle && (
+            <div class="af-karte">
+              <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M20 2l12 20H8z" /><path d="M20 9v6M20 18v1" /></svg>
+              <p><b>Stolperstelle</b><Fragment set:html={mitFormeln(aufgabe.data.stolperstelle)} /></p>
+            </div>
+          )}
+          {aufgabe.data.regie.length > 0 && (
+            <div class="af-regie">
+              <b>Was Sie sagen können</b>
+              <ul>{aufgabe.data.regie.map((r) => <li><Fragment set:html={mitFormeln(r)} /></li>)}</ul>
+            </div>
+          )}
+          <p class="af-takt"><b>Takt je Aufgabe</b><span>allein</span><span>Reflect – Expect – Check – Explain</span><span>zu zweit</span><span>Plenum</span></p>
+          <p class="af-hinweis">{aufgabe.data.didaktischerHinweis}</p>
+        </div>
+      </details>
     </div>
 
-    <footer class="mt-12 pt-6 border-t border-ink-200 flex justify-between text-sm dark:border-violet-500/20">
-      <a href="/aufgaben" class="link-arrow">Alle Aufgaben</a>
-      <a href="#hauptinhalt" class="text-ink-500 hover:text-accent-700 dark:text-ink-400 dark:hover:text-accent-100">Nach oben ↑</a>
-    </footer>
+    <!-- ================= Die Folge ================= -->
+    <div class="af-schmal" id="folge">
+      <div class="prose prose-mathe max-w-none dark:prose-invert mu-aufgabenfolge" data-tabellen={JSON.stringify(tabellen)} data-stationen={JSON.stringify(stationen.map((s) => ({ id: s.id, b: s.buchstabe, satz: mitFormeln(s.satz) })))}>
+        <Content />
+      </div>
+
+      <div class="af-druck mu-nicht-drucken">
+        <label><input type="checkbox" id="mu-druck-kommentar" /> Beim Drucken: Kommentar mitdrucken (sonst bleibt der Lehrerteil weg)</label>
+      </div>
+
+      <footer class="af-fuss">
+        <p class="af-ende">Ende</p>
+        <div>
+          <a href="/aufgaben" class="af-knopf">Alle Aufgaben</a>
+          <a href="#hauptinhalt" class="af-knopf af-knopf-leise">Nach oben</a>
+        </div>
+      </footer>
+    </div>
   </article>
 </BaseLayout>
 
 <style is:global>
-  /*
-   * Eine Aufgabenfolge trägt zwei Leser: die Vorbemerkung und die Folgen sind
-   * für die Klasse geschrieben, der Kommentar am Ende für die Lehrkraft. Beides
-   * stand bisher ununterscheidbar untereinander. Die Abschnitte tragen feste
-   * ids aus der Überschrift, daran lassen sich die Zonen markieren.
-   */
-  .mu-aufgabenfolge :is(#vorbemerkung-für-die-schüler, #reflexionsfragen, #reflexionsfragen-für-die-schüler)::before,
-  .mu-aufgabenfolge #didaktischer-kommentar::before {
-    content: 'Für die Klasse';
-    display: block;
-    font-family: theme('fontFamily.sans');
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    color: theme('colors.teal.700');
-    margin-bottom: 0.3rem;
+  .mu-af {
+    --af-schwarz: #050505; --af-nacht: #0b0b0c; --af-creme: #f6f2e8; --af-terra: #c05a2c; --af-terra-hell: #e0703c; --af-graphit: #847f72;
+    --af-display: 'Cormorant Garamond', 'Libre Baskerville', Georgia, serif;
+    --af-lese: 'Libre Baskerville', Georgia, serif;
+    --af-sans: 'Inter Tight', 'Inter', system-ui, sans-serif;
+    --af-weich: cubic-bezier(.2,.7,.2,1);
+    background: var(--af-schwarz); color: var(--af-creme); -webkit-font-smoothing: antialiased; overflow-x: clip; font-variant-numeric: lining-nums;
   }
-  .mu-aufgabenfolge #didaktischer-kommentar::before {
-    content: 'Nur für die Lehrkraft';
-    color: theme('colors.accent.700');
+  .mu-af a { color: inherit; }
+  .mu-af ::selection { background: var(--af-terra); color: #fff; }
+  .af-schmal { max-width: 48rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 2rem); }
+  .af-kicker { font-family: var(--af-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; color: var(--af-terra-hell); margin: 0 0 1.4rem; }
+  .af-mitte { text-align: center; }
+
+  /* ---------- Vorspann ---------- */
+  .af-vorspann { position: relative; height: 100svh; min-height: 560px; display: grid; grid-template-rows: auto 1fr auto; isolation: isolate; overflow: hidden;
+    background: radial-gradient(ellipse 80% 70% at 62% 55%, #1a120d 0%, var(--af-nacht) 50%, #000 100%); }
+  .af-balken { position: relative; z-index: 5; background: #000; display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 clamp(1.25rem, 5vw, 5rem); }
+  .af-balken-oben { height: clamp(3.5rem, 9vh, 5.5rem); border-bottom: 1px solid rgb(246 242 232 / 0.06); }
+  .af-balken-unten { height: clamp(4.5rem, 13vh, 8rem); border-top: 1px solid rgb(246 242 232 / 0.06); justify-content: center; }
+  .af-marke { font-family: var(--af-display); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.32em; text-transform: uppercase; text-decoration: none; }
+  .af-marke span { color: var(--af-terra); margin: 0 0.15em; }
+  .af-nav { display: flex; gap: clamp(1rem, 2.5vw, 2.5rem); font-family: var(--af-sans); font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; }
+  .af-nav a { text-decoration: none; color: rgb(246 242 232 / 0.6); transition: color .3s; }
+  .af-nav a:hover { color: var(--af-creme); }
+  .af-untertitel { margin: 0; max-width: 52rem; text-align: center; font-family: var(--af-lese); font-style: italic; font-size: clamp(0.92rem, 1.3vw, 1.15rem); line-height: 1.6; color: rgb(246 242 232 / 0.9); }
+  .af-leinwand { position: relative; z-index: 2; display: grid; align-items: center; min-height: 0; }
+  .af-geister { position: absolute; right: -2vw; top: 50%; translate: 0 -50%; margin: 0; font-family: var(--af-display); font-weight: 600; font-size: min(46vh, 26vw); line-height: 1; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 1px rgb(224 112 60 / 0.22); white-space: nowrap; pointer-events: none; user-select: none;
+    mask-image: linear-gradient(90deg, transparent, #000 30%); }
+  .af-titelkarte { position: relative; z-index: 3; padding: 0 clamp(1.25rem, 5vw, 5rem); max-width: 72rem; }
+  .af-titel { font-family: var(--af-display); font-weight: 500; font-size: clamp(2.6rem, min(6.6vw, 11svh), 8.5rem); line-height: 0.95; letter-spacing: -0.012em; margin: 0; color: #fff; text-shadow: 0 0 60px rgb(0 0 0 / 0.9); }
+  .af-zeile { display: block; overflow: hidden; padding: 0.04em 0 0.14em; margin-bottom: -0.12em; perspective: 700px; perspective-origin: 30% 100%; }
+  .af-innen { display: block; transform-origin: 50% 100%; backface-visibility: hidden; }
+  .af-z2 { padding-left: 0.5em; font-style: italic; color: var(--af-creme); font-size: 0.82em; }
+  .af-knoepfe { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: clamp(1.5rem, 4vh, 2.75rem); }
+  .af-knopf { display: inline-flex; align-items: center; min-height: 3.1rem; padding: 0 1.6rem; border: 1px solid rgb(246 242 232 / 0.35); background: rgb(0 0 0 / 0.35); font-family: var(--af-sans); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; transition: border-color .3s, background .3s, box-shadow .3s; }
+  .af-knopf:hover { border-color: var(--af-creme); background: rgb(246 242 232 / 0.06); }
+  .af-knopf-licht { border-color: var(--af-terra); background: var(--af-terra); color: #fff !important; box-shadow: 0 0 40px -6px rgb(224 112 60 / 0.6); }
+  .af-knopf-licht:hover { background: var(--af-terra-hell); border-color: var(--af-terra-hell); box-shadow: 0 0 70px -4px rgb(224 112 60 / 0.85); }
+  .af-knopf-leise { border-color: transparent; background: none; color: rgb(246 242 232 / 0.55) !important; }
+  .af-korn { position: absolute; inset: -50%; z-index: 6; pointer-events: none; opacity: 0.07; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .mu-js .af-vorspann .af-korn { animation: af-korn 0.9s steps(5) infinite; }
+    .mu-js .af-vorspann .af-geister { animation: af-geister 2.6s 0.2s both var(--af-weich); }
+    .mu-js .af-vorspann .af-kicker { animation: af-auf 1.2s 0.5s both var(--af-weich); }
+    .mu-js .af-vorspann .af-z1 { animation: af-hoch 1.2s 0.75s both cubic-bezier(.2,.8,.1,1); }
+    .mu-js .af-vorspann .af-z2 { animation: af-hoch 1.2s 1.0s both cubic-bezier(.2,.8,.1,1); }
+    .mu-js .af-vorspann .af-knoepfe { animation: af-auf 1.2s 1.6s both var(--af-weich); }
+    .mu-js .af-vorspann .af-untertitel { animation: af-auf 1.4s 2.0s both var(--af-weich); }
   }
-  /* Der Kommentar am Ende ist der Lehrerteil – abgesetzt bis zum Seitenende. */
-  .mu-aufgabenfolge #didaktischer-kommentar {
-    margin-top: 2.5rem;
-    padding-top: 1.4rem;
-    border-top: 2px solid theme('colors.accent.500 / 45%');
+  @keyframes af-korn { 0% { transform: translate(0,0) } 25% { transform: translate(-7%,4%) } 50% { transform: translate(5%,-6%) } 75% { transform: translate(-3%,8%) } 100% { transform: translate(0,0) } }
+  @keyframes af-hoch { from { transform: translateY(70%) rotateX(-88deg); opacity: 0; } }
+  @keyframes af-auf { from { opacity: 0; transform: translateY(14px); filter: blur(6px); } }
+  @keyframes af-geister { from { opacity: 0; letter-spacing: 0.2em; filter: blur(12px); } }
+
+  /* ---------- Filmstreifen ---------- */
+  .af-streifen-buehne { padding: clamp(3.5rem, 9vh, 6rem) 0 clamp(2.5rem, 6vh, 4rem); background: radial-gradient(ellipse 70% 80% at 50% 50%, #120d0a, var(--af-schwarz) 70%); }
+  .af-streifen { overflow-x: auto; padding: 0 clamp(1rem, 4vw, 3rem) 0.5rem; scrollbar-width: thin; }
+  .af-streifen ol { list-style: none; margin: 0 auto; padding: 22px 10px; display: flex; gap: 10px; width: max-content; min-width: 100%; justify-content: center; position: relative; background: #000;
+    border-radius: 4px; box-shadow: 0 30px 80px -30px rgb(224 112 60 / 0.35); }
+  .af-streifen ol::before, .af-streifen ol::after { content: ''; position: absolute; left: 10px; right: 10px; height: 10px; background: repeating-linear-gradient(90deg, rgb(246 242 232 / 0.85) 0 12px, transparent 12px 26px); border-radius: 2px; opacity: 0.85; }
+  .af-streifen ol::before { top: 6px; } .af-streifen ol::after { bottom: 6px; }
+  .af-streifen li { flex: 0 0 auto; }
+  .af-streifen a { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.55rem; width: clamp(11rem, 17vw, 14.5rem); min-height: 15rem; padding: 1.4rem 1rem 1.2rem; text-decoration: none; border-radius: 3px; overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 35%, #2a1a10, #0e0a08 75%); outline: 1px solid rgb(246 242 232 / 0.08); transition: transform .45s var(--af-weich), box-shadow .45s; }
+  .af-streifen a:hover { transform: translateY(-6px) scale(1.02); box-shadow: 0 0 0 1px var(--af-terra), 0 20px 50px -20px rgb(224 112 60 / 0.7); }
+  .af-bildnr { position: absolute; top: 0.5rem; left: 0.65rem; font-family: var(--af-sans); font-size: 0.6rem; letter-spacing: 0.2em; color: rgb(246 242 232 / 0.35); }
+  .af-gross { font-family: var(--af-display); font-weight: 600; font-size: 4.6rem; line-height: 0.9; color: #fff; text-shadow: 0 0 30px rgb(224 112 60 / 0.7); }
+  .af-st-titel { font-family: var(--af-display); font-weight: 600; font-size: 1.15rem; line-height: 1.2; color: var(--af-creme); }
+  .af-st-satz { font-family: var(--af-lese); font-style: italic; font-size: 0.78rem; line-height: 1.5; color: rgb(246 242 232 / 0.62); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .af-punkte { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .af-punkte i { width: 5px; height: 5px; border-radius: 50%; background: var(--af-terra-hell); box-shadow: 0 0 6px var(--af-terra); }
+  .mu-js .af-streifen-buehne:not(.da) li { opacity: 0; transform: translateX(60px); filter: blur(6px); }
+  .af-streifen li { transition: opacity .8s calc(var(--i) * 150ms), transform .9s calc(var(--i) * 150ms) var(--af-weich), filter .8s calc(var(--i) * 150ms); }
+
+  /* ---------- Mitlaufende Leiste ---------- */
+  .af-leiste { position: fixed; z-index: 30; right: clamp(0.5rem, 2vw, 1.5rem); top: 50%; translate: 0 -50%; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.4rem; border-radius: 999px; background: rgb(0 0 0 / 0.75); border: 1px solid rgb(246 242 232 / 0.12); backdrop-filter: blur(8px); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .af-leiste.sichtbar { opacity: 1; pointer-events: auto; }
+  .af-leiste a { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; font-family: var(--af-display); font-weight: 700; font-size: 1rem; text-decoration: none; color: rgb(246 242 232 / 0.4); transition: all .3s; }
+  .af-leiste a.fertig { color: var(--af-terra-hell); }
+  .af-leiste a.jetzt { background: var(--af-terra); color: #fff; box-shadow: 0 0 18px rgb(224 112 60 / 0.8); }
+  @media (max-width: 1100px) { .af-leiste { top: auto; bottom: 0.75rem; right: 50%; translate: 50% 0; flex-direction: row; } }
+
+  /* ---------- Lehrkraft ---------- */
+  .af-lehrer { margin: 0 0 1rem; border: 1px solid rgb(246 242 232 / 0.14); border-radius: 2px; background: rgb(246 242 232 / 0.025); }
+  .af-lehrer summary, .af-kommentar > summary { display: flex; align-items: center; gap: 0.9rem; padding: 1rem 1.15rem; cursor: pointer; list-style: none; }
+  .af-lehrer summary::-webkit-details-marker, .af-kommentar > summary::-webkit-details-marker { display: none; }
+  .af-lehrer summary::after, .af-kommentar > summary::after { content: '+'; margin-left: auto; font-size: 1.5rem; line-height: 1; color: var(--af-terra-hell); transition: rotate .3s; }
+  .af-lehrer[open] summary::after, .af-kommentar[open] > summary::after { rotate: 45deg; }
+  .af-lehrer summary b, .af-kommentar summary b { display: block; font-family: var(--af-display); font-size: 1.2rem; font-weight: 600; }
+  .af-lehrer summary small, .af-kommentar summary small { display: block; font-family: var(--af-sans); font-size: 0.75rem; letter-spacing: 0.04em; color: rgb(246 242 232 / 0.5); }
+  .af-i { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid var(--af-terra); color: var(--af-terra-hell); font-family: var(--af-lese); font-style: italic; flex: none; }
+  .af-lehrer-inhalt { padding: 0 1.15rem 1.3rem; display: grid; gap: 1rem; font-family: var(--af-lese); font-size: 0.92rem; line-height: 1.7; color: rgb(246 242 232 / 0.85); }
+  .af-karte { display: flex; gap: 0.9rem; align-items: flex-start; padding: 0.9rem; border-left: 2px solid var(--af-terra); background: rgb(192 90 44 / 0.07); }
+  .af-karte svg { width: 2.3rem; flex: none; margin-top: 0.2rem; fill: none; stroke: var(--af-terra-hell); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .af-karte svg .voll { fill: var(--af-terra-hell); }
+  .af-karte p { margin: 0; }
+  .af-karte b, .af-regie > b { display: block; font-family: var(--af-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-terra-hell); margin-bottom: 0.25rem; }
+  .af-regie ul { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; gap: 0.5rem; }
+  .af-regie li { padding: 0.55rem 0.9rem; border-radius: 1rem 1rem 1rem 0.2rem; background: rgb(246 242 232 / 0.07); font-style: italic; }
+  .af-takt { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0; font-family: var(--af-sans); font-size: 0.78rem; }
+  .af-takt b { margin-right: 0.3rem; }
+  .af-takt span { padding: 0.15rem 0.65rem; border-radius: 999px; border: 1px solid rgb(246 242 232 / 0.2); }
+  .af-takt span + span::before { content: '→ '; color: var(--af-terra-hell); }
+  .af-hinweis { margin: 0; color: rgb(246 242 232 / 0.6); }
+
+  /* ---------- Die Folge (vom Skript gebaut) ---------- */
+  .mu-af .mu-aufgabenfolge { color: rgb(246 242 232 / 0.86); font-family: var(--af-lese); --tw-prose-body: rgb(246 242 232 / 0.86); --tw-prose-bold: #fff; --tw-prose-links: var(--af-terra-hell); --tw-prose-bullets: var(--af-terra); --tw-prose-counters: var(--af-terra-hell); --tw-prose-headings: #fff; }
+  .mu-af .mu-aufgabenfolge h2, .mu-af .mu-aufgabenfolge h3 { font-family: var(--af-display); font-weight: 600; color: #fff; }
+  .mu-af .mu-aufgabenfolge strong { color: #fff; }
+  .mu-aufgabenfolge > .af-abschnitt { margin-top: 3rem; }
+
+  /* Prolog für die Klasse */
+  .af-abschnitt[data-art='vorbemerkung'] { position: relative; padding: 2rem clamp(1.2rem, 4vw, 2.5rem) 1rem; border: 1px solid rgb(246 242 232 / 0.12); background: radial-gradient(ellipse 90% 80% at 50% 0%, rgb(192 90 44 / 0.14), transparent 70%); }
+  .af-abschnitt[data-art='vorbemerkung'] > h2 { margin: 0 0 1rem !important; font-family: var(--af-sans) !important; font-size: 0.72rem !important; letter-spacing: 0.34em; text-transform: uppercase; color: var(--af-terra-hell) !important; }
+  .af-abschnitt[data-art='vorbemerkung'] > p:first-of-type { font-family: var(--af-display); font-size: clamp(1.35rem, 2.4vw, 1.75rem); line-height: 1.35; color: #fff; }
+  .af-abschnitt[data-art='vorbemerkung'] ul { list-style: none; padding: 0; }
+  .af-abschnitt[data-art='vorbemerkung'] ul > li { padding-left: 0; }
+  .af-abschnitt[data-art='vorbemerkung'] li strong:first-child { display: inline-block; padding: 0.1rem 0.65rem; margin-right: 0.35rem; border-radius: 999px; background: var(--af-terra); color: #fff; font-family: var(--af-sans); font-size: 0.78em; letter-spacing: 0.04em; }
+
+  /* Wem welcher Teil gehört: Schülerteil markiert, Lehrerkommentar zugeklappt („Nur für die Lehrkraft“) */
+  .af-abschnitt:is([data-art='vorbemerkung'], [data-art='reflexion'])::before { content: 'Für die Klasse'; display: inline-block; margin-bottom: 0.9rem; padding: 0.15rem 0.7rem; border: 1px solid rgb(246 242 232 / 0.25); border-radius: 999px; font-family: var(--af-sans); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: rgb(246 242 232 / 0.6); }
+
+  /* Zwischentitel je Folge */
+  .af-zwischentitel { position: relative; min-height: 78svh; display: grid; place-items: center; text-align: center; margin: 3rem calc(50% - 50vw) 1rem; padding: 4rem clamp(1.2rem, 5vw, 4rem); overflow: hidden; isolation: isolate;
+    background: radial-gradient(ellipse 60% 55% at 50% 50%, #1c120c, var(--af-schwarz) 72%); --p: 0.5; }
+  .af-zwischentitel .af-riesig { position: absolute; left: 50%; top: 50%; z-index: -1; font-family: var(--af-display); font-weight: 600; font-size: min(78svh, 70vw, 120vw); line-height: 1; color: transparent; -webkit-text-stroke: 1.5px rgb(224 112 60 / 0.5); text-shadow: 0 0 80px rgb(224 112 60 / 0.25);
+    transform: translate(-50%, calc(-50% + (0.5 - var(--p)) * 22vh)) scale(calc(1.25 - var(--p) * 0.35)); opacity: calc(0.35 + var(--p) * 0.65); pointer-events: none; }
+  .af-zwischentitel .af-kicker { margin-bottom: 1rem; }
+  .af-zwischentitel h2 { margin: 0 !important; font-family: var(--af-display) !important; font-weight: 500 !important; font-size: clamp(2.2rem, 6vw, 5rem) !important; line-height: 1.02 !important; color: #fff !important; text-shadow: 0 0 40px #000; max-width: 15em; text-wrap: balance; }
+  .af-zwischentitel .af-satz { margin: 1.4rem auto 0; max-width: 34em; font-family: var(--af-lese); font-style: italic; font-size: clamp(1rem, 1.5vw, 1.2rem); line-height: 1.65; color: rgb(246 242 232 / 0.78); }
+  .af-zwischentitel .af-stueck { display: block; }
+  .mu-af-schritte .af-zwischentitel:not(.da) .af-stueck { opacity: 0; transform: translateY(26px); filter: blur(8px); }
+  .af-zwischentitel .af-stueck { transition: opacity 1s, transform 1.1s var(--af-weich), filter 1s; }
+  .af-zwischentitel .af-stueck:nth-child(2) { transition-delay: .2s; } .af-zwischentitel .af-stueck:nth-child(3) { transition-delay: .45s; }
+
+  /* Hinweis- und Rückfragekästen wie Untertitel */
+  .af-nachgefragt { margin: 2rem 0 0 !important; padding: 1.1rem 1.25rem; text-align: center; border-top: 1px solid rgb(246 242 232 / 0.12); border-bottom: 1px solid rgb(246 242 232 / 0.12); background: #000; font-style: italic; font-size: 1.02rem; line-height: 1.65; color: rgb(246 242 232 / 0.9); }
+  .af-nachgefragt em:first-child { display: block; font-style: normal; font-family: var(--af-sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--af-terra-hell); margin-bottom: 0.35rem; }
+  .af-alle { display: inline-flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0 1rem; padding: 0.5rem 1rem; border: 1px solid rgb(246 242 232 / 0.25); background: transparent; font-family: var(--af-sans); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(246 242 232 / 0.7); cursor: pointer; transition: border-color .3s, color .3s; }
+  .af-alle:hover { border-color: var(--af-terra-hell); color: #fff; }
+
+  /* Tabellen werden am Bildschirm zu Aufgabenkarten */
+  @media screen {
+    .mu-aufgabenfolge table.af-tabelle { display: block; width: 100%; margin: 0; border: 0; }
+    .mu-aufgabenfolge table.af-tabelle thead { display: none; }
+    .mu-aufgabenfolge table.af-tabelle tbody { display: grid; gap: 0.7rem; }
+    .mu-aufgabenfolge table.af-tabelle tr { position: relative; display: grid; grid-template-columns: var(--spalten); align-items: center; column-gap: 1.2rem; padding: 1rem 1.15rem; border: 0; border-radius: 2px; cursor: pointer;
+      background: linear-gradient(100deg, #140e0b, #0c0a09 60%); box-shadow: inset 0 0 0 1px rgb(246 242 232 / 0.09); transition: box-shadow .35s, transform .35s var(--af-weich); }
+    .mu-aufgabenfolge table.af-tabelle tr:hover, .mu-aufgabenfolge table.af-tabelle tr:focus-visible { outline: none; transform: translateX(4px); box-shadow: inset 0 0 0 1px rgb(224 112 60 / 0.65), 0 18px 40px -24px rgb(224 112 60 / 0.8); }
+    .mu-aufgabenfolge table.af-tabelle tr.offen { cursor: default; box-shadow: inset 3px 0 0 var(--af-terra), inset 0 0 0 1px rgb(224 112 60 / 0.3); }
+    .mu-aufgabenfolge table.af-tabelle td { display: block; padding: 0; border: 0; text-align: left !important; min-width: 0; overflow-wrap: anywhere; color: var(--af-creme); }
+    .mu-aufgabenfolge table.af-tabelle td.af-nr { font-family: var(--af-display); font-size: 1.5rem; font-weight: 600; line-height: 1; color: rgb(246 242 232 / 0.32); font-variant-numeric: lining-nums tabular-nums; }
+    .mu-aufgabenfolge table.af-tabelle td.af-gegeben { font-size: 1.3rem; color: #fff; }
+    .mu-aufgabenfolge table.af-tabelle td[data-label]::before { content: attr(data-label); display: block; font-family: var(--af-sans); font-size: 0.6rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: rgb(246 242 232 / 0.4); margin-bottom: 0.2rem; }
+    .mu-aufgabenfolge table.af-tabelle td.af-loesung { position: relative; padding-left: 1rem; border-left: 1px solid rgb(246 242 232 / 0.12); }
+    .mu-aufgabenfolge table.af-tabelle tr:not(.offen) td.af-loesung .af-inhalt { visibility: hidden; }
+    .mu-aufgabenfolge table.af-tabelle tr:not(.offen) td.af-loesung::after { content: ''; position: absolute; left: 1rem; right: 0; bottom: 0.15rem; height: 1.25rem; border-radius: 2px;
+      background: linear-gradient(90deg, rgb(224 112 60 / 0.0), rgb(224 112 60 / 0.35), rgb(224 112 60 / 0.0)) 0 0 / 200% 100%, rgb(246 242 232 / 0.06); animation: af-schimmer 3.2s linear infinite; }
+    .mu-aufgabenfolge table.af-tabelle tr.offen td.af-loesung { border-left-color: var(--af-terra); }
+    .mu-aufgabenfolge table.af-tabelle tr.offen td.af-loesung .af-inhalt { display: block; color: var(--af-terra-hell); text-shadow: 0 0 18px rgb(224 112 60 / 0.45); animation: af-blitz .7s var(--af-weich); }
+    @keyframes af-schimmer { to { background-position: -200% 0, 0 0; } }
+    @keyframes af-blitz { from { opacity: 0; filter: blur(8px) brightness(2.2); transform: scale(1.06); } }
+
+    /* Schritt für Schritt: Karten laufen beim Scrollen einzeln auf */
+    .mu-af-schritte .af-stufe:not(.da) { opacity: 0; transform: translateY(30px) scale(0.97); filter: blur(6px); }
+    .mu-af-schritte .af-stufe { transition: opacity .7s, transform .8s var(--af-weich), filter .7s; }
   }
-  :global(.dark) .mu-aufgabenfolge :is(#vorbemerkung-für-die-schüler, #reflexionsfragen, #reflexionsfragen-für-die-schüler)::before {
-    color: theme('colors.teal.300');
-  }
-  :global(.dark) .mu-aufgabenfolge #didaktischer-kommentar::before {
-    color: theme('colors.accent.100');
+  @media screen and (max-width: 640px) {
+    .mu-aufgabenfolge table.af-tabelle tr { grid-template-columns: minmax(0, 1fr); row-gap: 0.65rem; padding-left: 3.1rem; }
+    .mu-aufgabenfolge table.af-tabelle td.af-nr { position: absolute; left: 1rem; top: 1rem; }
+    .mu-aufgabenfolge table.af-tabelle td.af-loesung { padding-left: 0.8rem; }
   }
 
-  /*
-   * Auf Papier ist die Aufgabenfolge das Blatt für die Klasse. Der Lehrerteil
-   * bleibt deshalb standardmäßig weg — wer ihn braucht, hakt „Kommentar
-   * mitdrucken" an, bevor er druckt.
-   */
+  /* Reflexionsfragen als Abspann */
+  .af-abschnitt[data-art='reflexion'] { margin-top: 5rem !important; text-align: center; }
+  .af-abschnitt[data-art='reflexion'] > h2 { font-family: var(--af-sans) !important; font-size: 0.72rem !important; letter-spacing: 0.34em; text-transform: uppercase; color: var(--af-terra-hell) !important; }
+  .af-abschnitt[data-art='reflexion'] ol { list-style: none; padding: 0; margin: 2rem 0 0; display: grid; gap: 2.4rem; counter-reset: rf; }
+  .af-abschnitt[data-art='reflexion'] ol > li { counter-increment: rf; margin: 0; padding: 0; font-family: var(--af-display); font-size: clamp(1.3rem, 2.6vw, 1.85rem); line-height: 1.3; color: #fff; }
+  .af-abschnitt[data-art='reflexion'] ol > li::before { content: counter(rf, upper-roman); display: block; font-family: var(--af-sans); font-size: 0.7rem; letter-spacing: 0.3em; color: var(--af-terra-hell); margin-bottom: 0.5rem; }
+
+  /* Kommentar für die Lehrkraft: zugeklappt am Ende */
+  .af-kommentar { margin-top: 5rem; border-top: 1px solid rgb(224 112 60 / 0.4); border-bottom: 1px solid rgb(246 242 232 / 0.1); }
+  .af-kommentar > summary { padding-left: 0; padding-right: 0; }
+  .af-kommentar .af-abschnitt { margin-top: 0 !important; }
+  .af-kommentar .af-abschnitt > h2 { display: none; }
+
+  .af-druck { margin-top: 2rem; font-family: var(--af-sans); font-size: 0.75rem; color: rgb(246 242 232 / 0.5); }
+  .af-druck input { margin-right: 0.4rem; accent-color: var(--af-terra); }
+  .af-fuss { margin-top: 5rem; padding: 0 0 5rem; text-align: center; }
+  .af-ende { font-family: var(--af-display); font-style: italic; font-size: clamp(2.5rem, 6vw, 4.5rem); color: #fff; margin: 0 0 2rem; text-shadow: 0 0 50px rgb(224 112 60 / 0.4); }
+  .af-fuss div { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.8rem; }
+
+  @media (max-width: 820px) {
+    .af-nav { display: none; }
+    .af-geister { font-size: 34vh; opacity: 0.6; }
+    .af-titel { font-size: clamp(2.3rem, 10.5vw, 3.6rem); }
+    .af-knopf { min-height: 2.8rem; padding: 0 1.05rem; font-size: 0.68rem; }
+    .af-zwischentitel { min-height: 64svh; }
+    .af-zwischentitel .af-riesig { font-size: min(64svh, 100vw); }
+  }
+
   @media print {
+    html, body { background: #fff !important; }
+    .mu-af, .af-vorspann, .af-leinwand, .af-zwischentitel, .af-abschnitt, .af-balken { background: #fff !important; color: #000 !important; }
+    .af-z2, .af-untertitel, .af-kicker { color: #000 !important; text-shadow: none !important; }
+    .af-untertitel { text-align: left; margin-top: 0.5rem; }
+    .af-abschnitt:is([data-art='vorbemerkung'], [data-art='reflexion'])::before { color: #000; border-color: #000; }
+    .af-zwischentitel > div { padding: 0; }
+    .mu-af *, .mu-af *::before, .mu-af *::after { animation: none !important; transition: none !important; }
+    .af-zwischentitel, .af-zwischentitel > div { margin-left: 0 !important; margin-right: 0 !important; padding-left: 0 !important; padding-right: 0 !important; text-align: left !important; }
+    .af-vorspann { height: auto; min-height: 0; display: block; }
+    .af-balken-oben, .af-geister, .af-korn, .af-riesig, .af-kommentar > summary { display: none !important; }
+    .af-balken { background: none; height: auto; padding: 0; justify-content: flex-start; }
+    .af-titel, .af-zwischentitel h2, .af-untertitel, .af-nachgefragt, .af-abschnitt[data-art='reflexion'] ol > li { color: #000 !important; text-shadow: none !important; }
+    .af-zwischentitel { min-height: 0; margin: 1.5rem 0 0.5rem; padding: 0; text-align: left; display: block; }
+    .af-zwischentitel .af-satz { margin: 0.3rem 0 0; }
+    .mu-af .mu-aufgabenfolge, .mu-af .mu-aufgabenfolge * { color: #000 !important; }
+    .af-nachgefragt { background: none !important; text-align: left; }
+    .mu-aufgabenfolge:not([data-mu-druck='mit-kommentar']) .af-kommentar,
     .mu-aufgabenfolge:not([data-mu-druck='mit-kommentar']) #didaktischer-kommentar,
-    .mu-aufgabenfolge:not([data-mu-druck='mit-kommentar']) #didaktischer-kommentar ~ * {
-      display: none !important;
-    }
-    .mu-aufgabenfolge :is(#vorbemerkung-für-die-schüler, #reflexionsfragen, #reflexionsfragen-für-die-schüler)::before,
-    .mu-aufgabenfolge #didaktischer-kommentar::before {
-      color: #000 !important;
-    }
+    .mu-aufgabenfolge:not([data-mu-druck='mit-kommentar']) #didaktischer-kommentar ~ * { display: none !important; }
   }
 </style>
 
 <script is:inline>
-  // Der Haken entscheidet nur, was auf Papier landet; am Bildschirm bleibt alles stehen.
+  // Baut die gerenderte Folge zu Szenen um: Zwischentitel, Aufgabenkarten,
+  // Untertitel-Kästen, Abspann, zugeklappter Kommentar. Ohne Skript bleibt
+  // die schlichte Fassung stehen.
   (function () {
-    const haken = document.getElementById('mu-druck-kommentar');
-    const folge = document.querySelector('.mu-aufgabenfolge');
-    if (!haken || !folge) return;
-    const setzen = () => {
-      if (haken.checked) folge.setAttribute('data-mu-druck', 'mit-kommentar');
-      else folge.removeAttribute('data-mu-druck');
-    };
-    haken.addEventListener('change', setzen);
-    setzen();
+    var folge = document.querySelector('.mu-aufgabenfolge');
+    if (!folge) return;
+    var gegeben = [], stationen = [];
+    try { gegeben = JSON.parse(folge.getAttribute('data-tabellen') || '[]'); } catch (e) {}
+    try { stationen = JSON.parse(folge.getAttribute('data-stationen') || '[]'); } catch (e) {}
+    var IST_FOLGE = /^(Folge\b|(Die\s+)?Aufgabenfolge\b)/i;
+
+    // 1. Abschnitte bilden
+    var abschnitt = null;
+    Array.prototype.slice.call(folge.childNodes).forEach(function (k) {
+      if (k.nodeType === 1 && k.tagName === 'H2') {
+        abschnitt = document.createElement('section');
+        abschnitt.className = 'af-abschnitt';
+        var t = k.textContent.trim();
+        abschnitt.dataset.art = /^Vorbemerkung/i.test(t) ? 'vorbemerkung'
+          : IST_FOLGE.test(t) ? 'folge'
+          : /^Reflexion/i.test(t) ? 'reflexion'
+          : /^Didaktischer Kommentar/i.test(t) ? 'kommentar' : 'sonst';
+        folge.insertBefore(abschnitt, k);
+      }
+      if (abschnitt) abschnitt.appendChild(k);
+    });
+
+    // 2. Zwischentitel je Folge: riesiger Buchstabe, Titel, der eine Satz
+    var nr = 0;
+    folge.querySelectorAll('.af-abschnitt[data-art="folge"] > h2').forEach(function (h) {
+      nr += 1;
+      var t = h.textContent.trim();
+      var m = t.match(/^Folge\s+([A-Z])\b/);
+      var buchstabe = m ? m[1] : String(nr);
+      var rest = t.indexOf(':') >= 0 ? t.slice(t.indexOf(':') + 1).trim() : t;
+      var st = stationen.filter(function (s) { return s.id === h.id; })[0];
+      var zt = document.createElement('div');
+      zt.className = 'af-zwischentitel af-szene';
+      zt.innerHTML = '<span class="af-riesig" aria-hidden="true">' + buchstabe + '</span><div>'
+        + '<p class="af-kicker af-stueck">Folge ' + buchstabe + ' von ' + stationen.length + '</p>';
+      var inner = zt.lastChild;
+      h.innerHTML = '<span class="sr-only">Folge ' + buchstabe + ': </span>' + rest.replace(/</g, '&lt;');
+      h.classList.add('af-stueck');
+      if (h.id) { zt.id = h.id; h.removeAttribute('id'); }
+      h.parentNode.insertBefore(zt, h);
+      inner.appendChild(h);
+      if (st && st.satz) { var p = document.createElement('p'); p.className = 'af-satz af-stueck'; p.innerHTML = st.satz; inner.appendChild(p); }
+    });
+
+    // 3. „Frage nach Nr. …“ und „Hinweis:“ als Untertitel
+    folge.querySelectorAll('.af-abschnitt[data-art="folge"] > p').forEach(function (p) {
+      var em = p.firstElementChild;
+      if (em && em.tagName === 'EM' && p.firstChild === em && /^(Frage|Hinweis|Zusatz|Nachgefragt)/i.test(em.textContent)) {
+        em.textContent = em.textContent.replace(/:\s*$/, '');
+        p.classList.add('af-nachgefragt', 'af-stufe');
+      }
+    });
+
+    // 4. Tabellen → Aufgabenkarten mit verdeckter Lösung
+    folge.querySelectorAll('table').forEach(function (tab, ti) {
+      var abs = tab.closest('.af-abschnitt');
+      if (!abs || abs.dataset.art !== 'folge') return;
+      var kopf = Array.prototype.map.call(tab.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+      if (kopf.length < 3 || !/^Nr/i.test(kopf[0])) return;
+      var g = Math.max(1, Math.min(gegeben[ti] || 1, kopf.length - 2));
+      tab.classList.add('af-tabelle');
+      var spalten = ['2.6rem'];
+      for (var s = 1; s < kopf.length; s++) spalten.push(s <= g ? 'minmax(0,1.3fr)' : 'minmax(0,1fr)');
+      tab.style.setProperty('--spalten', spalten.join(' '));
+      tab.querySelectorAll('tbody tr').forEach(function (tr) {
+        var zellen = tr.children;
+        for (var i = 0; i < zellen.length; i++) {
+          var td = zellen[i];
+          if (i === 0) { td.classList.add('af-nr'); continue; }
+          var inhalt = document.createElement('span');
+          inhalt.className = 'af-inhalt';
+          while (td.firstChild) inhalt.appendChild(td.firstChild);
+          td.appendChild(inhalt);
+          if (i <= g) { td.classList.add('af-gegeben'); if (g > 1) td.dataset.label = kopf[i]; }
+          else { td.classList.add('af-loesung'); td.dataset.label = kopf[i]; }
+        }
+        tr.tabIndex = 0;
+        tr.setAttribute('role', 'button');
+        tr.setAttribute('aria-expanded', 'false');
+        tr.setAttribute('aria-label', 'Aufgabe ' + (zellen[0] ? zellen[0].textContent.trim() : '') + ' – antippen für die Lösung');
+        tr.classList.add('af-stufe');
+      });
+      var knopf = document.createElement('button');
+      knopf.type = 'button';
+      knopf.className = 'af-alle mu-nicht-drucken';
+      knopf.textContent = 'Alle Lösungen zeigen';
+      knopf.addEventListener('click', function () {
+        var zu = knopf.dataset.offen === '1';
+        tab.querySelectorAll('tbody tr').forEach(function (tr) { tr.classList.toggle('offen', !zu); tr.setAttribute('aria-expanded', String(!zu)); });
+        knopf.dataset.offen = zu ? '0' : '1';
+        knopf.textContent = zu ? 'Alle Lösungen zeigen' : 'Lösungen verdecken';
+      });
+      tab.parentNode.insertBefore(knopf, tab);
+    });
+    var oeffnen = function (tr) { tr.classList.add('offen'); tr.setAttribute('aria-expanded', 'true'); };
+    folge.addEventListener('click', function (e) {
+      var tr = e.target.closest && e.target.closest('table.af-tabelle tbody tr');
+      if (tr && !e.target.closest('a')) oeffnen(tr);
+    });
+    folge.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      var tr = e.target.closest && e.target.closest('table.af-tabelle tbody tr');
+      if (tr) { e.preventDefault(); oeffnen(tr); }
+    });
+
+    // 5. Reflexionsfragen laufen als Abspann einzeln auf
+    folge.querySelectorAll('.af-abschnitt[data-art="reflexion"] ol > li').forEach(function (el) { el.classList.add('af-stufe'); });
+
+    // 6. Kommentar zuklappen
+    var kom = folge.querySelector('.af-abschnitt[data-art="kommentar"]');
+    if (kom) {
+      var d = document.createElement('details');
+      d.className = 'af-kommentar';
+      d.innerHTML = '<summary><span class="af-i" aria-hidden="true">i</span><span><b>Didaktischer Kommentar</b><small>Nur für die Lehrkraft · Fehlvorstellungen · zum Weiterarbeiten</small></span></summary>';
+      folge.insertBefore(d, kom);
+      while (kom.nextSibling) d.appendChild(kom.nextSibling);
+      d.insertBefore(kom, d.children[1] || null);
+      window.addEventListener('beforeprint', function () { if (folge.getAttribute('data-mu-druck') === 'mit-kommentar') d.open = true; });
+    }
+
+    // 7. Drucken mit/ohne Kommentar
+    var haken = document.getElementById('mu-druck-kommentar');
+    if (haken) {
+      var setzen = function () { if (haken.checked) folge.setAttribute('data-mu-druck', 'mit-kommentar'); else folge.removeAttribute('data-mu-druck'); };
+      haken.addEventListener('change', setzen); setzen();
+    }
+
+    // 8. Schrittweise – ausgelöst durchs Scrollen, eins nach dem anderen
+    var ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var streifen = document.querySelector('.af-streifen-buehne');
+    var szenen = Array.prototype.slice.call(folge.querySelectorAll('.af-szene'));
+    if (ruhig || !('IntersectionObserver' in window)) {
+      if (streifen) streifen.classList.add('da');
+      szenen.forEach(function (z) { z.classList.add('da'); });
+    } else {
+      folge.classList.add('mu-af-schritte');
+      // Jede Ladung, die gemeinsam ins Bild kommt, erscheint gestaffelt –
+      // ohne Warteschlange, damit schnelles Scrollen keinen Rückstau baut.
+      var io = new IntersectionObserver(function (eintraege) {
+        var neu = eintraege.filter(function (e) { return e.isIntersecting; })
+          .sort(function (a, b) { return a.boundingClientRect.top - b.boundingClientRect.top; });
+        var n = 0;
+        neu.forEach(function (e) {
+          io.unobserve(e.target);
+          var el = e.target;
+          if (!el.classList.contains('af-stufe')) { el.classList.add('da'); return; }
+          var warte = Math.min(n++, 8) * 130;
+          if (warte) setTimeout(function () { el.classList.add('da'); }, warte); else el.classList.add('da');
+        });
+      }, { rootMargin: '0px 0px -10% 0px' });
+      folge.querySelectorAll('.af-stufe').forEach(function (el) { io.observe(el); });
+      szenen.forEach(function (z) { io.observe(z); });
+      if (streifen) io.observe(streifen);
+      window.addEventListener('beforeprint', function () { folge.querySelectorAll('.af-stufe, .af-szene').forEach(function (el) { el.classList.add('da'); }); });
+
+      // Der riesige Buchstabe folgt dem Scrollen: groß und blass → scharf und still
+      var plane = false;
+      var rechne = function () {
+        plane = false;
+        szenen.forEach(function (z) {
+          var r = z.getBoundingClientRect();
+          if (r.bottom < -200 || r.top > innerHeight + 200) return;
+          var p = Math.min(1, Math.max(0, (innerHeight - r.top) / (innerHeight + r.height * 0.5)));
+          z.style.setProperty('--p', p.toFixed(3));
+        });
+      };
+      addEventListener('scroll', function () { if (!plane) { plane = true; requestAnimationFrame(rechne); } }, { passive: true });
+      rechne();
+    }
+
+    // 9. Mitlaufende Leiste: in welcher Folge bin ich?
+    var leiste = document.querySelector('.af-leiste');
+    if (leiste) {
+      leiste.hidden = false;
+      var links = Array.prototype.slice.call(leiste.querySelectorAll('a'));
+      var ziele = links.map(function (a) { var h = document.getElementById(a.dataset.ziel); return h ? h.closest('.af-abschnitt') : null; });
+      var bereich = folge.querySelectorAll('.af-abschnitt[data-art="folge"]');
+      var aktualisieren = function () {
+        var jetzt = -1;
+        ziele.forEach(function (z, i) { if (z && z.getBoundingClientRect().top < innerHeight * 0.45) jetzt = i; });
+        var erste = bereich[0], letzte = bereich[bereich.length - 1];
+        var drin = erste && letzte && erste.getBoundingClientRect().top < innerHeight * 0.6 && letzte.getBoundingClientRect().bottom > innerHeight * 0.3;
+        leiste.classList.toggle('sichtbar', !!drin);
+        links.forEach(function (a, i) { a.classList.toggle('jetzt', i === jetzt); a.classList.toggle('fertig', i < jetzt); });
+      };
+      addEventListener('scroll', aktualisieren, { passive: true });
+      addEventListener('resize', aktualisieren);
+      aktualisieren();
+    }
   })();
 </script>
