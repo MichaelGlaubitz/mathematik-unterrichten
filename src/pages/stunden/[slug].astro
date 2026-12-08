@@ -82,26 +82,35 @@ const fliesstext = 'font-serif text-[1.02rem] leading-[1.75] text-ink-800 dark:t
   schlagwoerter={d.tags}
 >
   <!-- Kopf auf Nacht: Titel, Vorspann, Kernbild, Zeitleiste -->
-  <header class="mu-stundenkopf">
+  <!-- Der Kopf baut sich nacheinander auf (data-stufe): erst der Titel, dann je
+       Scrollen oder Tippen ein weiterer Teil, im Kernbild Schritt für Schritt
+       (data-schritt). Ohne Skript und bei „weniger Bewegung“ steht alles da. -->
+  <header class="mu-stundenkopf" data-stufen>
     <div class="container-wide pb-10 pt-14 md:pt-20">
-      <div class={`grid items-center gap-12 ${hatKernbild ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
+      <div class="mu-stufen-strecke">
+      <div class={`mu-stufen-halt grid items-center gap-12 ${hatKernbild ? 'lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]' : 'lg:grid-cols-[minmax(0,1fr)_auto]'}`}>
         <div class="min-w-0">
           <p class="mu-dachzeile !text-accent-300">
             Stundenverlauf · <a class="hover:underline" href={`/themen#thema-${themaSlug(d.thema)}`}>{d.thema}</a>
           </p>
           <h1 class="mt-4 font-display text-4xl font-extrabold leading-[1.02] tracking-tight md:text-[3.4rem]" set:html={mitFormelsatz(d.titel)} />
-          <p class="mt-6 max-w-xl font-serif text-lg leading-relaxed text-ink-200" set:html={mitFormelsatz(d.kurz)} />
-          <p class="mt-6 flex flex-wrap gap-x-3 gap-y-1 font-display text-sm font-semibold uppercase tracking-[0.12em] text-ink-400">
+          <p data-stufe class="mt-6 max-w-xl font-serif text-lg leading-relaxed text-ink-200" set:html={mitFormelsatz(d.kurz)} />
+          <p data-stufe class="mt-6 flex flex-wrap gap-x-3 gap-y-1 font-display text-sm font-semibold uppercase tracking-[0.12em] text-ink-400">
             {fakten.map((f, i) => <span>{i > 0 && <span class="mr-3 text-accent-400" aria-hidden="true">·</span>}{f}</span>)}
           </p>
+          <button type="button" class="mu-stufen-weiter" hidden>
+            <span class="mu-stufen-punkte" aria-hidden="true"></span>
+            <span>Weiter – scrollen oder tippen</span>
+          </button>
         </div>
         {hatKernbild
-          ? <div class="mx-auto w-full max-w-md lg:max-w-none"><Kernbild slug={stunde.slug} /></div>
-          : <Signet thema={d.thema} groesse={9} class="hidden rotate-3 lg:inline-grid" />}
+          ? <div class="mx-auto w-full max-w-md lg:max-w-none" data-stufe-bild><Kernbild slug={stunde.slug} /></div>
+          : <div data-stufe><Signet thema={d.thema} groesse={9} class="hidden rotate-3 lg:inline-grid" /></div>}
+      </div>
       </div>
 
       <!-- Zeitleiste: der Minutenplan als Bild -->
-      <nav class="mt-14" aria-label="Zeitleiste der Stunde">
+      <nav class="mt-14" aria-label="Zeitleiste der Stunde" data-stufe>
         <div class="flex gap-[3px]">
           {d.phasen.map((p, i) => (
             <a
@@ -324,6 +333,109 @@ const fliesstext = 'font-serif text-[1.02rem] leading-[1.75] text-ink-800 dark:t
   </article>
 
   <script is:inline>
+    // Der Kopf baut sich nacheinander auf, jeder Schritt als Folge einer Aktion:
+    // Scrollen (am breiten Schirm steht der Kopf dabei still) oder Tippen.
+    (function () {
+      var kopf = document.querySelector('[data-stufen]');
+      if (!kopf || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var halt = kopf.querySelector('.mu-stufen-halt'), strecke = kopf.querySelector('.mu-stufen-strecke');
+      var weiter = kopf.querySelector('.mu-stufen-weiter'), punkte = weiter.querySelector('.mu-stufen-punkte');
+
+      // Stufen in Reihenfolge: Text, dann das Kernbild Schritt für Schritt, Legende, Zeitleiste
+      var stufen = [];
+      halt.querySelectorAll('[data-stufe]').forEach(function (el) { stufen.push({ els: [el] }); });
+      var bild = halt.querySelector('[data-stufe-bild]');
+      if (bild) {
+        var teile = bild.querySelectorAll('[data-schritt]'), svg = bild.querySelector('svg'), ersteBild = stufen.length;
+        if (teile.length) {
+          var nummern = [];
+          teile.forEach(function (t) { var n = Number(t.getAttribute('data-schritt')); if (nummern.indexOf(n) < 0) nummern.push(n); });
+          nummern.sort(function (a, b) { return a - b; }).forEach(function (n, j) {
+            var els = [].filter.call(teile, function (t) { return Number(t.getAttribute('data-schritt')) === n; });
+            els.forEach(function (t) {
+              var kinder = t.children;
+              [].forEach.call(kinder, function (c, i) { c.style.transitionDelay = Math.round(i * Math.min(90, 700 / kinder.length)) + 'ms'; });
+            });
+            stufen.push({ els: els, bild: j });
+          });
+        } else if (svg) stufen.push({ els: [svg], bild: 0 });
+        // Die Zoomknöpfe kommen mit dem ersten Bildschritt
+        var zoomKnoepfe = bild.querySelector('.mu-kernbild-zoom');
+        if (zoomKnoepfe && stufen[ersteBild]) stufen[ersteBild].els.push(zoomKnoepfe);
+        var legende = bild.querySelector('figcaption');
+        if (legende) stufen.push({ els: [legende] });
+      }
+      var innen = stufen.length;
+      kopf.querySelectorAll('[data-stufe]').forEach(function (el) { if (!halt.contains(el)) stufen.push({ els: [el] }); });
+      if (!stufen.length) return;
+
+      kopf.classList.add('mu-stufen');
+      stufen.forEach(function (s) { s.els.forEach(function (el) { el.classList.add('mu-stufe'); }); });
+      stufen.forEach(function () { punkte.appendChild(document.createElement('i')); });
+      weiter.hidden = false;
+
+      var gezeigt = 0, mindest = 0, festhalten = false, SCHRITT = 0, basis = 0, zuletzt = 0;
+      var oben = function (el) { return el.getBoundingClientRect().top + window.scrollY; };
+      // Ab welcher Scrollhöhe Stufe k erscheint
+      function marke(k) {
+        var vh = window.innerHeight;
+        if (festhalten && k < innen) return basis + 40 + k * SCHRITT;
+        var s = stufen[k];
+        if (s.bild !== undefined) {
+          var fig = bild.getBoundingClientRect();
+          return Math.max(8, fig.top + window.scrollY - 0.85 * vh + (s.bild + 1) * fig.height * 0.3);
+        }
+        return Math.max(8, oben(s.els[0]) - 0.85 * vh);
+      }
+      function messen() {
+        strecke.style.height = ''; halt.style.position = ''; halt.style.top = '';
+        var leiste = document.querySelector('header.sticky');
+        var navH = leiste ? leiste.offsetHeight : 0, hH = halt.offsetHeight, vh = window.innerHeight;
+        festhalten = window.innerWidth >= 1024 && hH + navH + 32 <= vh;
+        if (festhalten) {
+          SCHRITT = Math.round(vh * 0.22);
+          var top = navH + Math.max(16, (vh - navH - hH) / 2);
+          strecke.style.height = (hH + innen * SCHRITT) + 'px';
+          halt.style.position = 'sticky'; halt.style.top = top + 'px';
+          basis = Math.max(0, oben(strecke) - top);
+        }
+      }
+      function zeige(k) {
+        stufen[k].els.forEach(function (el) { el.classList.add('da'); });
+        punkte.children[k].classList.add('an');
+        if (k === stufen.length - 1) weiter.classList.add('fertig');
+      }
+      function ziel() {
+        var n = 0;
+        while (n < stufen.length && window.scrollY >= marke(n)) n++;
+        return Math.max(n, mindest);
+      }
+      // Eine Stufe nach der anderen, auch wenn schnell gescrollt wird
+      function takt() {
+        var jetzt = performance.now();
+        if (gezeigt < ziel() && jetzt - zuletzt > 320) { zeige(gezeigt); gezeigt++; zuletzt = jetzt; }
+        if (gezeigt < stufen.length) requestAnimationFrame(takt);
+      }
+      function naechster() {
+        if (gezeigt >= stufen.length) return;
+        var k = Math.max(gezeigt, mindest);
+        mindest = Math.min(stufen.length, k + 1);
+        if (festhalten && k < innen) window.scrollTo({ top: marke(k) + 2, behavior: 'smooth' });
+      }
+      weiter.addEventListener('click', function (e) { e.stopPropagation(); naechster(); });
+      halt.addEventListener('click', function (e) {
+        if (e.target.closest('a, button, [data-zoom], input, select, textarea')) return;
+        naechster();
+      });
+
+      messen();
+      // Wer mitten in die Seite springt, bekommt den Kopf fertig
+      if (window.scrollY > oben(kopf) + kopf.offsetHeight - window.innerHeight * 0.2) mindest = stufen.length;
+      requestAnimationFrame(takt);
+      window.addEventListener('resize', messen);
+      if (document.fonts) document.fonts.ready.then(messen);
+    })();
+
     document.querySelectorAll('.mu-raten').forEach(function (k) {
       var knopf = k.querySelector('.mu-raten-alle');
       if (!knopf) return;

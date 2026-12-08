@@ -6,6 +6,9 @@
  * Steigungsdreiecke an derselben Geraden: Breite 3 (aus der Einstiegsfrage)
  * und Breite 1. Rechts die beiden Quotienten; nur das gemeinsame Ergebnis 2
  * trägt Farbe.
+ * data-schritt: Erst Karopapier und Achsen, dann die Gerade durch die zwei
+ * Punkte, dann das große und das kleine Dreieck mit ihren Quotienten, zuletzt
+ * die allgemeine Form.
  */
 const m = 2;
 const f = (x: number) => m * x;
@@ -44,51 +47,73 @@ const H = 400;
   <title id="kb-titel">Zwei Steigungsdreiecke an der Geraden y = 2x</title>
   <desc id="kb-text">Koordinatensystem auf Karopapier, x von 0 bis 5, y von 0 bis 10, beide Achsen im gleichen Maßstab. Eingezeichnet ist die Gerade durch die Punkte (1 | 2) und (4 | 8). An ihr liegen zwei Steigungsdreiecke: ein großes von (1 | 2) nach (4 | 8) mit 3 nach rechts und 6 nach oben und ein kleines von (4 | 8) nach (5 | 10) mit 1 nach rechts und 2 nach oben. Rechts daneben die Quotienten: 2 durch 1 gleich 2 und 6 durch 3 gleich 2. Darunter allgemein: Höhenänderung durch Rechtsänderung.</desc>
 
-  <!-- Karopapier -->
-  <g class="kb-raster">
-    {gitterX.map((x) => <line x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(10.5)} />)}
-    {gitterY.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(5.5)} y2={Y(y)} />)}
+  <!-- Schritt 1: Karopapier (die Achsen folgen weiter unten, ebenfalls Schritt 1) -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {gitterX.map((x) => <line x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(10.5)} />)}
+      {gitterY.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(5.5)} y2={Y(y)} />)}
+    </g>
   </g>
 
-  <!-- Steigungsdreiecke -->
-  {dreiecke.map((d) => <polygon class="kb-flaeche kb-hell" points={pkt(d)} />)}
+  <!-- Steigungsdreiecke: das große in Schritt 3, das kleine in Schritt 4 (liegen unter Achsen und Gerade) -->
+  {dreiecke.map((d, k) => <g data-schritt={k + 3}><polygon class="kb-flaeche kb-hell" points={pkt(d)} /></g>)}
 
-  <!-- Achsen -->
-  <line class="kb-linie" x1={X(-0.4)} y1={oy} x2={X(xMax)} y2={oy} />
-  <line class="kb-linie" x1={ox} y1={Y(-0.4)} x2={ox} y2={Y(yMax)} />
-  <polygon class="kb-pfeilspitze" points={`${X(xMax) + 2},${oy} ${X(xMax) - 9},${oy - 5} ${X(xMax) - 9},${oy + 5}`} />
-  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 2} ${ox - 5},${Y(yMax) + 9} ${ox + 5},${Y(yMax) + 9}`} />
-  <text class="kb-text kb-links" x={X(xMax) + 8} y={oy + 8}>x</text>
-  <text class="kb-text kb-links" x={ox + 12} y={Y(yMax) + 8}>y</text>
-  {[1, 2, 3, 4, 5].map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
-  {[1, 2, 3, 4, 5].map((x) => <text class="kb-schrift" x={X(x)} y={oy + 24}>{x}</text>)}
-  {gitterY.slice(1).map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
-  {[2, 4, 6, 8, 10].map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{y}</text>)}
-
-  <!-- Gerade y = 2x -->
-  <line class="kb-linie" x1={X(-0.2)} y1={Y(f(-0.2))} x2={X(5.3)} y2={Y(f(5.3))} />
-  <circle class="kb-punkt" cx={X(1)} cy={Y(2)} r="5" />
-  <circle class="kb-punkt" cx={X(4)} cy={Y(8)} r="5" />
-
-  <!-- Maße an den Katheten -->
-  <text class="kb-text kb-gerade" x={X(gross.x + gross.b / 2)} y={Y(gross.y) + 26}>{gross.b}</text>
-  <text class="kb-text kb-gerade kb-links" x={X(gross.x + gross.b) + 9} y={Y(gross.y + gross.h / 2) + 8}>{gross.h}</text>
-  <text class="kb-text kb-gerade" x={X(klein.x + klein.b / 2)} y={Y(klein.y) + 26}>{klein.b}</text>
-  <text class="kb-text kb-gerade kb-links" x={X(klein.x + klein.b) + 9} y={Y(klein.y + klein.h / 2) + 8}>{klein.h}</text>
-
-  <!-- Quotienten, auf Höhe ihres Dreiecks -->
-  {bruch.map((q) => (
+  <!-- Schritt 1: Achsen -->
+  <g data-schritt="1">
     <g>
-      <text class="kb-text kb-gerade" x={bx} y={q.yb - 8}>{q.z}</text>
-      <line class="kb-linie" x1={bx - 15} y1={q.yb} x2={bx + 15} y2={q.yb} />
-      <text class="kb-text kb-gerade" x={bx} y={q.yb + 25}>{q.n}</text>
+      <line class="kb-linie" x1={X(-0.4)} y1={oy} x2={X(xMax)} y2={oy} />
+      <line class="kb-linie" x1={ox} y1={Y(-0.4)} x2={ox} y2={Y(yMax)} />
+      <polygon class="kb-pfeilspitze" points={`${X(xMax) + 2},${oy} ${X(xMax) - 9},${oy - 5} ${X(xMax) - 9},${oy + 5}`} />
+      <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 2} ${ox - 5},${Y(yMax) + 9} ${ox + 5},${Y(yMax) + 9}`} />
+      <text class="kb-text kb-links" x={X(xMax) + 8} y={oy + 8}>x</text>
+      <text class="kb-text kb-links" x={ox + 12} y={Y(yMax) + 8}>y</text>
+    </g>
+    <g>
+      {[1, 2, 3, 4, 5].map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
+      {gitterY.slice(1).map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+    </g>
+    <g>
+      {[1, 2, 3, 4, 5].map((x) => <text class="kb-schrift" x={X(x)} y={oy + 24}>{x}</text>)}
+      {[2, 4, 6, 8, 10].map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{y}</text>)}
+    </g>
+  </g>
+
+  <!-- Schritt 2: die beiden Punkte der Einstiegsfrage und die Gerade y = 2x -->
+  <g data-schritt="2">
+    <line class="kb-linie" x1={X(-0.2)} y1={Y(f(-0.2))} x2={X(5.3)} y2={Y(f(5.3))} />
+    <circle class="kb-punkt" cx={X(1)} cy={Y(2)} r="5" />
+    <circle class="kb-punkt" cx={X(4)} cy={Y(8)} r="5" />
+  </g>
+
+  <!-- Maße an den Katheten: großes Dreieck Schritt 3, kleines Schritt 4 -->
+  <g data-schritt="3">
+    <text class="kb-text kb-gerade" x={X(gross.x + gross.b / 2)} y={Y(gross.y) + 26}>{gross.b}</text>
+    <text class="kb-text kb-gerade kb-links" x={X(gross.x + gross.b) + 9} y={Y(gross.y + gross.h / 2) + 8}>{gross.h}</text>
+  </g>
+  <g data-schritt="4">
+    <text class="kb-text kb-gerade" x={X(klein.x + klein.b / 2)} y={Y(klein.y) + 26}>{klein.b}</text>
+    <text class="kb-text kb-gerade kb-links" x={X(klein.x + klein.b) + 9} y={Y(klein.y + klein.h / 2) + 8}>{klein.h}</text>
+  </g>
+
+  <!-- Quotienten, auf Höhe ihres Dreiecks; bruch[0] gehört zum kleinen (Schritt 4), bruch[1] zum großen (Schritt 3) -->
+  {bruch.map((q, k) => (
+    <g data-schritt={4 - k}>
+      <g>
+        <text class="kb-text kb-gerade" x={bx} y={q.yb - 8}>{q.z}</text>
+        <line class="kb-linie" x1={bx - 15} y1={q.yb} x2={bx + 15} y2={q.yb} />
+        <text class="kb-text kb-gerade" x={bx} y={q.yb + 25}>{q.n}</text>
+      </g>
       <text class="kb-text kb-gerade kb-links" x={bx + 26} y={q.yb + 8}>= <tspan class="kb-text-rot">{q.z / q.n}</tspan></text>
     </g>
   ))}
-  <g>
-    <text class="kb-schrift" x={bx + 14} y={Y(1.4) - 9}>Höhenänderung</text>
-    <line class="kb-duenn" x1={bx - 50} y1={Y(1.4)} x2={bx + 78} y2={Y(1.4)} />
-    <text class="kb-schrift" x={bx + 14} y={Y(1.4) + 19}>Rechtsänderung</text>
+
+  <!-- Schritt 5: allgemein -->
+  <g data-schritt="5">
+    <g>
+      <text class="kb-schrift" x={bx + 14} y={Y(1.4) - 9}>Höhenänderung</text>
+      <line class="kb-duenn" x1={bx - 50} y1={Y(1.4)} x2={bx + 78} y2={Y(1.4)} />
+      <text class="kb-schrift" x={bx + 14} y={Y(1.4) + 19}>Rechtsänderung</text>
+    </g>
   </g>
 </svg>
 <figcaption class="mu-legende mt-4">

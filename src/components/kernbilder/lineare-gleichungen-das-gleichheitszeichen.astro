@@ -4,6 +4,8 @@
  * wirklich sagt“. Die Waage aus der Erarbeitung, 3x + 2 = x + 8, im
  * Gleichgewicht. Döschen = x, kleine Gewichte = 1. Rot ist der erste Schritt
  * des Tafelprotokolls, | −x: je ein Döschen, auf beiden Seiten.
+ * data-schritt: Erst die leere Waage, dann die linke und die rechte Schale,
+ * darunter die Gleichung, zuletzt das rote −x auf beiden Seiten.
  */
 const dose = { b: 30, h: 42 }; // ein Döschen x
 const g = 18; // ein Einergewicht
@@ -37,40 +39,58 @@ const rot = { l: dosenLinks[2], r: rx0 }; // die beiden Döschen, die weggenomme
   <title id="kb-titel">Waage zu 3x + 2 = x + 8</title>
   <desc id="kb-text">Eine Balkenwaage im Gleichgewicht. Auf der linken Schale stehen drei Döschen x und zwei Einergewichte, darunter steht 3x + 2. Auf der rechten Schale stehen ein Döschen x und acht Einergewichte, darunter steht x + 8. Je ein Döschen links und rechts ist rot hervorgehoben und mit −x beschriftet: Es wird auf beiden Seiten weggenommen.</desc>
 
-  <!-- Gestell -->
-  <line class="kb-linie" x1={mitte - 60} y1={208} x2={mitte + 60} y2={208} />
-  <polygon class="kb-linie" points={`${mitte},${balkenY} ${mitte - 34},208 ${mitte + 34},208`} />
-  <line class="kb-linie" x1={links.m} y1={balkenY} x2={rechts.m} y2={balkenY} />
-  <line class="kb-linie" x1={links.m} y1={balkenY} x2={links.m} y2={tellerY} />
-  <line class="kb-linie" x1={rechts.m} y1={balkenY} x2={rechts.m} y2={tellerY} />
-  <circle class="kb-punkt" cx={mitte} cy={balkenY} r="5" />
+  <!-- Schritt 1: Gestell und Teller -->
+  <g data-schritt="1">
+    <line class="kb-linie" x1={mitte - 60} y1={208} x2={mitte + 60} y2={208} />
+    <polygon class="kb-linie" points={`${mitte},${balkenY} ${mitte - 34},208 ${mitte + 34},208`} />
+    <line class="kb-linie" x1={links.m} y1={balkenY} x2={rechts.m} y2={balkenY} />
+    <g>
+      <line class="kb-linie" x1={links.m} y1={balkenY} x2={links.m} y2={tellerY} />
+      <line class="kb-linie" x1={rechts.m} y1={balkenY} x2={rechts.m} y2={tellerY} />
+    </g>
+    <circle class="kb-punkt" cx={mitte} cy={balkenY} r="5" />
+    <g>
+      <line class="kb-linie" x1={links.m - tellerB / 2} y1={tellerY} x2={links.m + tellerB / 2} y2={tellerY} />
+      <line class="kb-linie" x1={rechts.m - tellerB / 2} y1={tellerY} x2={rechts.m + tellerB / 2} y2={tellerY} />
+    </g>
+  </g>
 
-  <!-- Teller -->
-  <line class="kb-linie" x1={links.m - tellerB / 2} y1={tellerY} x2={links.m + tellerB / 2} y2={tellerY} />
-  <line class="kb-linie" x1={rechts.m - tellerB / 2} y1={tellerY} x2={rechts.m + tellerB / 2} y2={tellerY} />
+  <!-- Schritt 2: linke Schale, Döschen für Döschen, dann die Einer -->
+  <g data-schritt="2">
+    {dosenLinks.map((x) => (
+      <g>
+        <rect class={x === rot.l ? 'kb-flaeche kb-rot' : 'kb-flaeche'} x={x} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
+        <text class={x === rot.l ? 'kb-text kb-auf-rot' : 'kb-text'} x={x + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
+      </g>
+    ))}
+    <g>
+      {einerLinks.map((x) => <rect class="kb-flaeche-grau" x={x} y={tellerY - g} width={g} height={g} />)}
+    </g>
+  </g>
 
-  <!-- linke Schale -->
-  {dosenLinks.map((x) => (
-    <rect class={x === rot.l ? 'kb-flaeche kb-rot' : 'kb-flaeche'} x={x} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
-  ))}
-  {dosenLinks.map((x) => (
-    <text class={x === rot.l ? 'kb-text kb-auf-rot' : 'kb-text'} x={x + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
-  ))}
-  {einerLinks.map((x) => <rect class="kb-flaeche-grau" x={x} y={tellerY - g} width={g} height={g} />)}
+  <!-- Schritt 3: rechte Schale -->
+  <g data-schritt="3">
+    <g>
+      <rect class="kb-flaeche kb-rot" x={rot.r} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
+      <text class="kb-text kb-auf-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
+    </g>
+    <g>
+      {einerRechts.map((e) => <rect class="kb-flaeche-grau" x={e.x} y={e.y} width={g} height={g} />)}
+    </g>
+  </g>
 
-  <!-- rechte Schale -->
-  <rect class="kb-flaeche kb-rot" x={rot.r} y={tellerY - dose.h} width={dose.b} height={dose.h} rx="4" />
-  <text class="kb-text kb-auf-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h / 2 + 7}>x</text>
-  {einerRechts.map((e) => <rect class="kb-flaeche-grau" x={e.x} y={e.y} width={g} height={g} />)}
+  <!-- Schritt 4: die Gleichung unter der Waage -->
+  <g data-schritt="4">
+    <text class="kb-text" x={links.m} y={254}>3x + 2</text>
+    <text class="kb-text kb-gerade" x={mitte} y={254}>=</text>
+    <text class="kb-text" x={rechts.m} y={254}>x + 8</text>
+  </g>
 
-  <!-- Protokoll: dasselbe auf beiden Seiten -->
-  <text class="kb-text kb-text-rot" x={rot.l + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
-  <text class="kb-text kb-text-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
-
-  <!-- die Gleichung unter der Waage -->
-  <text class="kb-text" x={links.m} y={254}>3x + 2</text>
-  <text class="kb-text kb-gerade" x={mitte} y={254}>=</text>
-  <text class="kb-text" x={rechts.m} y={254}>x + 8</text>
+  <!-- Schritt 5: Protokoll, dasselbe auf beiden Seiten -->
+  <g data-schritt="5">
+    <text class="kb-text kb-text-rot" x={rot.l + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
+    <text class="kb-text kb-text-rot" x={rot.r + dose.b / 2} y={tellerY - dose.h - 14}>−x</text>
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Auf beiden Seiten, sonst kippt sie.</b> Das Gleichheitszeichen sagt: Beide Schalen wiegen gleich viel. Nimmt

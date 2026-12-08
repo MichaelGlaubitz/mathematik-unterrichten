@@ -5,6 +5,8 @@
  * Geschichte 3 – (0|0) → (20|4) → (40|12) –, links mit „Weg“, rechts mit
  * „Höhe“ an der senkrechten Achse. Farbe trägt nur die Beschriftung dieser
  * Achse, denn sie ist das Einzige, was sich ändert.
+ * data-schritt: Erst die beiden leeren Achsenkreuze, dann zweimal derselbe
+ * Graph, danach links „Weg“ mit der Radtour, zuletzt rechts „Höhe“.
  */
 const knick = [
   { t: 0, s: 0 },
@@ -38,32 +40,40 @@ const H = 340;
   <title id="kb-titel">Derselbe Graph mit zwei verschiedenen Achsenbeschriftungen</title>
   <desc id="kb-text">Zwei gleiche Diagramme nebeneinander. Waagerecht jeweils die Zeit t in Minuten von 0 bis 40. Der Graph steigt von (0 | 0) flach bis (20 | 4) und danach doppelt so steil bis (40 | 12). Links ist die senkrechte Achse mit s, Weg in km, beschriftet: Dann erzählt der Graph eine Radtour, erst langsam, dann doppelt so schnell. Rechts ist dieselbe Achse mit h, Höhe in m, beschriftet: Dann erzählt derselbe Graph ein Höhenprofil, erst flach, dann steiler bergauf. Hervorgehoben sind nur die beiden Achsenbeschriftungen.</desc>
 
-  {panele.map((p) => (
+  {panele.map((p, i) => (
     <g>
-      <!-- Raster -->
-      <g class="kb-raster">
-        {[0, ...tTicks].map((t) => <line x1={p.X(t)} y1={p.Y(0)} x2={p.X(t)} y2={p.Y(12.6)} />)}
-        {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(42)} y2={p.Y(y)} />)}
+      <!-- Schritt 1: Raster und Achsen, noch ohne Beschriftung der senkrechten Achse -->
+      <g data-schritt="1">
+        <g class="kb-raster">
+          {[0, ...tTicks].map((t) => <line x1={p.X(t)} y1={p.Y(0)} x2={p.X(t)} y2={p.Y(12.6)} />)}
+          {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(42)} y2={p.Y(y)} />)}
+        </g>
+        <g>
+          <line class="kb-linie" x1={p.X(-1.5)} y1={oy} x2={p.X(tMax)} y2={oy} />
+          <line class="kb-linie" x1={p.ox} y1={p.Y(-0.5)} x2={p.ox} y2={p.Y(yMax)} />
+          <polygon class="kb-pfeilspitze" points={`${p.X(tMax) + 2},${oy} ${p.X(tMax) - 9},${oy - 5} ${p.X(tMax) - 9},${oy + 5}`} />
+          <polygon class="kb-pfeilspitze" points={`${p.ox},${p.Y(yMax) - 2} ${p.ox - 5},${p.Y(yMax) + 9} ${p.ox + 5},${p.Y(yMax) + 9}`} />
+        </g>
+        <g>
+          {tTicks.map((t) => <line class="kb-duenn" x1={p.X(t)} y1={oy - 5} x2={p.X(t)} y2={oy + 5} />)}
+          {tTicks.map((t) => <text class="kb-schrift" x={p.X(t)} y={oy + 22}>{t}</text>)}
+          {yTicks.map((y) => <line class="kb-duenn" x1={p.ox - 5} y1={p.Y(y)} x2={p.ox + 5} y2={p.Y(y)} />)}
+          {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={p.ox - 10} y={p.Y(y) + 5}>{y}</text>)}
+        </g>
+        <text class="kb-text kb-rechts" x={p.X(tMax) + 2} y={oy + 46}>t<tspan class="kb-schrift"> in min</tspan></text>
       </g>
 
-      <!-- Achsen -->
-      <line class="kb-linie" x1={p.X(-1.5)} y1={oy} x2={p.X(tMax)} y2={oy} />
-      <line class="kb-linie" x1={p.ox} y1={p.Y(-0.5)} x2={p.ox} y2={p.Y(yMax)} />
-      <polygon class="kb-pfeilspitze" points={`${p.X(tMax) + 2},${oy} ${p.X(tMax) - 9},${oy - 5} ${p.X(tMax) - 9},${oy + 5}`} />
-      <polygon class="kb-pfeilspitze" points={`${p.ox},${p.Y(yMax) - 2} ${p.ox - 5},${p.Y(yMax) + 9} ${p.ox + 5},${p.Y(yMax) + 9}`} />
-      {tTicks.map((t) => <line class="kb-duenn" x1={p.X(t)} y1={oy - 5} x2={p.X(t)} y2={oy + 5} />)}
-      {tTicks.map((t) => <text class="kb-schrift" x={p.X(t)} y={oy + 22}>{t}</text>)}
-      {yTicks.map((y) => <line class="kb-duenn" x1={p.ox - 5} y1={p.Y(y)} x2={p.ox + 5} y2={p.Y(y)} />)}
-      {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={p.ox - 10} y={p.Y(y) + 5}>{y}</text>)}
-      <text class="kb-text kb-rechts" x={p.X(tMax) + 2} y={oy + 46}>t<tspan class="kb-schrift"> in min</tspan></text>
-      <text class="kb-text kb-links kb-text-rot" x={p.ox + 12} y={p.Y(yMax) + 10}>{p.achse}<tspan class="kb-schrift kb-fett kb-text-rot"> {p.einheit}</tspan></text>
+      <!-- Schritt 2: derselbe Graph in beiden Diagrammen -->
+      <g data-schritt="2">
+        <polyline class="kb-linie" points={p.punkte} />
+      </g>
 
-      <!-- derselbe Graph -->
-      <polyline class="kb-linie" points={p.punkte} />
-
-      <!-- Geschichte -->
-      <text class="kb-schrift" x={p.mitte} y={oy + 76}>{p.zeile1}</text>
-      <text class="kb-schrift" x={p.mitte} y={oy + 96}>{p.zeile2}</text>
+      <!-- Schritt 3 (links) und 4 (rechts): Beschriftung der senkrechten Achse, dann die Geschichte -->
+      <g data-schritt={i + 3}>
+        <text class="kb-text kb-links kb-text-rot" x={p.ox + 12} y={p.Y(yMax) + 10}>{p.achse}<tspan class="kb-schrift kb-fett kb-text-rot"> {p.einheit}</tspan></text>
+        <text class="kb-schrift" x={p.mitte} y={oy + 76}>{p.zeile1}</text>
+        <text class="kb-schrift" x={p.mitte} y={oy + 96}>{p.zeile2}</text>
+      </g>
     </g>
   ))}
 </svg>

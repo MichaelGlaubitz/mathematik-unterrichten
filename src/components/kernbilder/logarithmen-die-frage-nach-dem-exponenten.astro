@@ -6,6 +6,8 @@
  * hinunter – dort steht der gesuchte Exponent, log₂(100) ≈ 6,64.
  * Eingeschachtelt zwischen 2⁶ = 64 und 2⁷ = 128. Rot ist allein dieser
  * Weg von der 100 zum Exponenten. x-Achse: 1 = ux, y-Achse: 1 = uy.
+ * data-schritt: Erst Raster und Achsen, dann die Kurve y = 2^x, die
+ * Einschachtelung bei 64 und 128, zuletzt der rote Weg von der 100 zu x ≈ 6,64.
  */
 const ux = 46;
 const uy = 1.8;
@@ -35,44 +37,64 @@ const yTicks = [20, 40, 60, 80, 100, 120, 140, 160];
   <title id="kb-titel">2 hoch x = 100 am Graphen von y = 2 hoch x</title>
   <desc id="kb-text">Der Graph von y = 2 hoch x für x von 0 bis etwa 7,3; die x-Achse reicht bis 7, die y-Achse bis 160. Markiert sind die Punkte (6|64) und (7|128), von denen gestrichelte Linien zur x-Achse führen. Rot hervorgehoben: eine waagerechte Linie bei y = 100 von der y-Achse bis zur Kurve und von dort eine senkrechte Linie hinunter zur x-Achse, die zwischen 6 und 7 bei etwa 6,64 ankommt.</desc>
 
-  <!-- Raster -->
-  <g class="kb-raster">
-    {xTicks.map((x) => <line x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(yMax)} />)}
-    {yTicks.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(xMax)} y2={Y(y)} />)}
+  <!-- Schritt 1: Raster und Achsen -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {xTicks.map((x) => <line x1={X(x)} y1={Y(0)} x2={X(x)} y2={Y(yMax)} />)}
+      {yTicks.map((y) => <line x1={X(0)} y1={Y(y)} x2={X(xMax)} y2={Y(y)} />)}
+    </g>
+    <g>
+      <line class="kb-linie" x1={X(0)} y1={oy} x2={X(xMax) + 6} y2={oy} />
+      <polygon class="kb-pfeilspitze" points={`${X(xMax) + 16},${oy} ${X(xMax) + 4},${oy - 6} ${X(xMax) + 4},${oy + 6}`} />
+      <line class="kb-linie" x1={ox} y1={oy} x2={ox} y2={Y(yMax) - 14} />
+      <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 24} ${ox - 6},${Y(yMax) - 12} ${ox + 6},${Y(yMax) - 12}`} />
+      <text class="kb-text" x={X(xMax) + 14} y={oy + 26}>x</text>
+      <text class="kb-text" x={ox + 18} y={Y(yMax) - 10}>y</text>
+    </g>
+    <g>
+      {xTicks.map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
+      {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+      <text class="kb-schrift" x={ox - 4} y={oy + 20}>0</text>
+      {xTicks.map((x) => <text class="kb-schrift" x={X(x)} y={oy + 20}>{x}</text>)}
+      {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{y}</text>)}
+    </g>
   </g>
 
-  <!-- Achsen -->
-  <line class="kb-linie" x1={X(0)} y1={oy} x2={X(xMax) + 6} y2={oy} />
-  <polygon class="kb-pfeilspitze" points={`${X(xMax) + 16},${oy} ${X(xMax) + 4},${oy - 6} ${X(xMax) + 4},${oy + 6}`} />
-  <line class="kb-linie" x1={ox} y1={oy} x2={ox} y2={Y(yMax) - 14} />
-  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 24} ${ox - 6},${Y(yMax) - 12} ${ox + 6},${Y(yMax) - 12}`} />
-  <text class="kb-text" x={X(xMax) + 14} y={oy + 26}>x</text>
-  <text class="kb-text" x={ox + 18} y={Y(yMax) - 10}>y</text>
-  {xTicks.map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
-  {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
-  <text class="kb-schrift" x={ox - 4} y={oy + 20}>0</text>
-  {xTicks.map((x) => <text class="kb-schrift" x={X(x)} y={oy + 20}>{x}</text>)}
-  {yTicks.map((y) => <text class="kb-schrift kb-rechts" x={ox - 10} y={Y(y) + 5}>{y}</text>)}
+  <!-- Schritt 3: Einschachtelung zwischen 2⁶ und 2⁷ (die Striche liegen unter der Kurve) -->
+  <g data-schritt="3">
+    <line class="kb-duenn kb-gestrichelt" x1={X(6)} y1={Y(64)} x2={X(6)} y2={oy} />
+    <line class="kb-duenn kb-gestrichelt" x1={X(7)} y1={Y(128)} x2={X(7)} y2={oy} />
+  </g>
 
-  <!-- Einschachtelung zwischen 2⁶ und 2⁷ -->
-  <line class="kb-duenn kb-gestrichelt" x1={X(6)} y1={Y(64)} x2={X(6)} y2={oy} />
-  <line class="kb-duenn kb-gestrichelt" x1={X(7)} y1={Y(128)} x2={X(7)} y2={oy} />
+  <!-- Schritt 2: y = 2^x -->
+  <g data-schritt="2">
+    <path class="kb-linie" d={kurve} />
+    <text class="kb-text kb-rechts" x={X(Math.log2(150)) - 14} y={Y(150) + 2}>y = 2<tspan class="kb-text kb-klein" dy="-11">x</tspan></text>
+  </g>
 
-  <!-- y = 2^x -->
-  <path class="kb-linie" d={kurve} />
-  <circle class="kb-punkt" cx={X(6)} cy={Y(64)} r="4.5" />
-  <circle class="kb-punkt" cx={X(7)} cy={Y(128)} r="4.5" />
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={X(6) - 12} y={Y(64) - 4}>2<tspan class="kb-hoch" dy="-8">6</tspan><tspan dy="8"> = 64</tspan></text>
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={X(7) - 12} y={Y(128) - 4}>2<tspan class="kb-hoch" dy="-8">7</tspan><tspan dy="8"> = 128</tspan></text>
-  <text class="kb-text kb-rechts" x={X(Math.log2(150)) - 14} y={Y(150) + 2}>y = 2<tspan class="kb-text kb-klein" dy="-11">x</tspan></text>
+  <!-- Schritt 3: die Punkte 2⁶ = 64 und 2⁷ = 128 auf der Kurve -->
+  <g data-schritt="3">
+    <g>
+      <circle class="kb-punkt" cx={X(6)} cy={Y(64)} r="4.5" />
+      <text class="kb-text kb-klein kb-gerade kb-rechts" x={X(6) - 12} y={Y(64) - 4}>2<tspan class="kb-hoch" dy="-8">6</tspan><tspan dy="8"> = 64</tspan></text>
+    </g>
+    <g>
+      <circle class="kb-punkt" cx={X(7)} cy={Y(128)} r="4.5" />
+      <text class="kb-text kb-klein kb-gerade kb-rechts" x={X(7) - 12} y={Y(128) - 4}>2<tspan class="kb-hoch" dy="-8">7</tspan><tspan dy="8"> = 128</tspan></text>
+    </g>
+  </g>
 
-  <!-- die Frage: Mit welchem Exponenten wird 2 zu 100? -->
-  <line class="kb-linie-rot" x1={ox} y1={Y(ziel)} x2={X(loesung)} y2={Y(ziel)} />
-  <line class="kb-linie-rot" x1={X(loesung)} y1={Y(ziel)} x2={X(loesung)} y2={oy - 12} />
-  <polygon class="kb-pfeilspitze-rot" points={`${X(loesung)},${oy} ${X(loesung) - 6},${oy - 13} ${X(loesung) + 6},${oy - 13}`} />
-  <circle class="kb-punkt-rot" cx={X(loesung)} cy={Y(ziel)} r="5.5" />
-  <text class="kb-text kb-gerade kb-links kb-text-rot" x={ox + 12} y={Y(ziel) - 11}>2<tspan class="kb-text kb-klein kb-text-rot" dy="-10">x</tspan><tspan dy="10"> = 100</tspan></text>
-  <text class="kb-text kb-klein kb-text-rot" x={X(loesung)} y={oy + 44}>x ≈ 6,64</text>
+  <!-- Schritt 4: die Frage: Mit welchem Exponenten wird 2 zu 100? Von der 100 zur Kurve und hinunter -->
+  <g data-schritt="4">
+    <text class="kb-text kb-gerade kb-links kb-text-rot" x={ox + 12} y={Y(ziel) - 11}>2<tspan class="kb-text kb-klein kb-text-rot" dy="-10">x</tspan><tspan dy="10"> = 100</tspan></text>
+    <line class="kb-linie-rot" x1={ox} y1={Y(ziel)} x2={X(loesung)} y2={Y(ziel)} />
+    <g>
+      <line class="kb-linie-rot" x1={X(loesung)} y1={Y(ziel)} x2={X(loesung)} y2={oy - 12} />
+      <polygon class="kb-pfeilspitze-rot" points={`${X(loesung)},${oy} ${X(loesung) - 6},${oy - 13} ${X(loesung) + 6},${oy - 13}`} />
+      <circle class="kb-punkt-rot" cx={X(loesung)} cy={Y(ziel)} r="5.5" />
+    </g>
+    <text class="kb-text kb-klein kb-text-rot" x={X(loesung)} y={oy + 44}>x ≈ 6,64</text>
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Gesucht ist ein Exponent.</b> Von der 100 waagerecht bis zur Kurve, dann senkrecht hinunter: Dort steht

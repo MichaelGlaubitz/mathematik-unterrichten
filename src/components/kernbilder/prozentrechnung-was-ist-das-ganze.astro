@@ -7,6 +7,8 @@
  * und „20 % mehr Inhalt“ (500 g → 600 g, aus der Differenzierung).
  * Farbe trägt nur die 100-%-Stelle: Sie steht immer beim Ganzen – beim
  * dritten Angebot mitten im Streifen.
+ * data-schritt: Ein Streifen je Schritt, in der Reihenfolge der Stunde; in jedem
+ * erst der Streifen, dann die Marken, die rote 100-%-Linie, zuletzt die Zahlen.
  */
 const x0 = 30; // Stelle von 0 %
 const s = 3.8; // Einheiten je Prozent
@@ -78,16 +80,25 @@ const x100 = xp(100);
   <title id="kb-titel">Drei Prozentstreifen, eine Frage</title>
   <desc id="kb-text">Drei Prozentstreifen im selben Maßstab untereinander, oben die Größe, unten der Prozentsatz. Erstens der Pullover: 80 € sind 100 %, der neue Preis 60 € sind 75 %, der Rabatt von 20 € ist grau. Zweitens „19,99 € statt 24,99 €“: 24,99 € sind 100 %, 19,99 € etwa 80 %, die Differenz von 5 € ist grau. Drittens „20 % mehr Inhalt“: der alte Inhalt 500 g ist 100 %, der neue Inhalt 600 g liegt rechts davon bei 120 %, die zusätzlichen 100 g sind grau. Hervorgehoben ist in allen drei Streifen die Stelle 100 %, die immer beim Ganzen steht; beim dritten Streifen liegt sie mitten im Streifen.</desc>
 
-  {zeilen.map((z) => (
-    <g>
+  <!-- Schritt 1 bis 3: je Angebot ein Streifen -->
+  {zeilen.map((z, i) => (
+    <g data-schritt={i + 1}>
       <text class="kb-schrift kb-links" x={x0} y={z.yName}>{z.name}</text>
-      {z.teile.map((t) => <rect class={t.grau ? 'kb-flaeche-grau' : 'kb-flaeche kb-hell'} x={t.x} y={z.y} width={t.w} height={h} />)}
-      <rect class="kb-flaeche" x={x0} y={z.y} width={z.breite} height={h} />
-      {z.marken.map((m) => <line class="kb-linie" x1={m.x} y1={z.y - 5} x2={m.x} y2={z.y + h + 5} />)}
+      <g>
+        {z.teile.map((t) => <rect class={t.grau ? 'kb-flaeche-grau' : 'kb-flaeche kb-hell'} x={t.x} y={z.y} width={t.w} height={h} />)}
+        <rect class="kb-flaeche" x={x0} y={z.y} width={z.breite} height={h} />
+      </g>
+      <g>
+        {z.marken.map((m) => <line class="kb-linie" x1={m.x} y1={z.y - 5} x2={m.x} y2={z.y + h + 5} />)}
+      </g>
       <line class="kb-linie-rot" x1={x100} y1={z.y - 6} x2={x100} y2={z.y + h + 6} />
+      <g>
+        {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'kb-text kb-klein'} x={m.x} y={z.yUnten}>{m.unten}</text>)}
+      </g>
+      <g>
+        {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'links' in m ? 'kb-text kb-klein kb-rechts' : 'kb-text kb-klein'} x={m.xOben} y={z.yOben}>{m.oben}</text>)}
+      </g>
       <text class="kb-text kb-klein" x={z.xInnen} y={z.yInnen}>{z.innen.text}</text>
-      {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'links' in m ? 'kb-text kb-klein kb-rechts' : 'kb-text kb-klein'} x={m.xOben} y={z.yOben}>{m.oben}</text>)}
-      {z.marken.map((m) => <text class={m.rot ? 'kb-text kb-klein kb-text-rot' : 'kb-text kb-klein'} x={m.x} y={z.yUnten}>{m.unten}</text>)}
     </g>
   ))}
 </svg>

@@ -6,6 +6,8 @@
  * von der Null im Abstand 7), −(−7) (−7 an der Null gespiegelt) und
  * 7 − (−3) (drei Schritte nach rechts). Farbe trägt nur die letzte Zeile,
  * der Ertrag der Stunde.
+ * data-schritt: Erst Raster und Zahlengerade, dann die vier Zeilen in der
+ * Reihenfolge der Stunde, zuletzt 7 − (−3).
  */
 const u = 24; // eine Einheit
 const xv = (v: number) => 20 + (v + 8) * u; // Achse von −8 bis 11
@@ -54,46 +56,58 @@ const xAchsenEnde = xv(vMax) + 4;
   <title id="kb-titel">Drei Bedeutungen des Minus am Zahlenstrahl</title>
   <desc id="kb-text">Vier Zeilen über einer gemeinsamen Zahlengeraden von −8 bis 11, beschriftet bei −7, 0, 4, 7 und 10. Erste Zeile, 7 − 3, Rechenzeichen: ein Pfeil von 7 drei Schritte nach links bis 4. Zweite Zeile, −7, Vorzeichen: ein Punkt bei −7, im Abstand 7 links von der Null. Dritte Zeile, −(−7), Umkehrzeichen: ein Bogen von −7 über die Null nach 7, die Zahl wird an der Null gespiegelt. Vierte Zeile, hervorgehoben, 7 − (−3), Rechenzeichen und Vorzeichen: ein Pfeil von 7 drei Schritte nach rechts bis 10.</desc>
 
-  <!-- Raster der ganzen Zahlen, die Null gestrichelt -->
-  <g class="kb-raster">
-    {raster.filter((s) => !s.istNull).map((s) => <line x1={s.x} y1={s.y1} x2={s.x} y2={s.y2} />)}
+  <!-- Schritt 1: Raster der ganzen Zahlen (die Null gestrichelt) und gemeinsame Zahlengerade -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {raster.filter((s) => !s.istNull).map((s) => <line x1={s.x} y1={s.y1} x2={s.x} y2={s.y2} />)}
+    </g>
+    {raster.filter((s) => s.istNull).map((s) => <line class="kb-duenn kb-gestrichelt" x1={s.x} y1={s.y1} x2={s.x} y2={s.y2} />)}
+    <g>
+      <line class="kb-linie" x1={xv(vMin)} y1={yAchse} x2={xAchsenEnde} y2={yAchse} />
+      <polygon class="kb-pfeilspitze" points={`${xAchsenEnde + 14},${yAchse} ${xAchsenEnde},${yAchse - 6} ${xAchsenEnde},${yAchse + 6}`} />
+      {ganze.map((v) => <line class="kb-linie" x1={xv(v)} y1={yAchse - (v === 0 ? 10 : 6)} x2={xv(v)} y2={yAchse + (v === 0 ? 10 : 6)} />)}
+    </g>
+    <g>
+      {beschriftet.map((v) => <text class="kb-text kb-klein" x={xv(v)} y={yAchse + 32}>{zahl(v)}</text>)}
+    </g>
   </g>
-  {raster.filter((s) => s.istNull).map((s) => <line class="kb-duenn kb-gestrichelt" x1={s.x} y1={s.y1} x2={s.x} y2={s.y2} />)}
 
-  <!-- 1: Rechenzeichen -->
-  <text class="kb-text kb-links" x="16" y={r1 - 2}>7 − 3</text>
-  <text class="kb-schrift kb-links" x="16" y={r1 + 20}>Rechenzeichen</text>
-  <line class="kb-linie" x1={x7} y1={r1} x2={x4 + 12} y2={r1} />
-  <polygon class="kb-pfeilspitze" points={`${x4},${r1} ${x4 + 14},${r1 - 7} ${x4 + 14},${r1 + 7}`} />
-  <circle class="kb-punkt" cx={x7} cy={r1} r="5" />
+  <!-- Schritt 2: Rechenzeichen -->
+  <g data-schritt="2">
+    <text class="kb-text kb-links" x="16" y={r1 - 2}>7 − 3</text>
+    <line class="kb-linie" x1={x7} y1={r1} x2={x4 + 12} y2={r1} />
+    <polygon class="kb-pfeilspitze" points={`${x4},${r1} ${x4 + 14},${r1 - 7} ${x4 + 14},${r1 + 7}`} />
+    <circle class="kb-punkt" cx={x7} cy={r1} r="5" />
+    <text class="kb-schrift kb-links" x="16" y={r1 + 20}>Rechenzeichen</text>
+  </g>
 
-  <!-- 2: Vorzeichen -->
-  <text class="kb-text kb-rechts" x="500" y={r2 - 2}>−7</text>
-  <text class="kb-schrift kb-rechts" x="500" y={r2 + 20}>Vorzeichen</text>
-  <line class="kb-duenn" x1={x0} y1={r2} x2={xm7} y2={r2} />
-  <line class="kb-duenn" x1={x0} y1={r2 - 7} x2={x0} y2={r2 + 7} />
-  <circle class="kb-punkt" cx={xm7} cy={r2} r="6" />
+  <!-- Schritt 3: Vorzeichen -->
+  <g data-schritt="3">
+    <text class="kb-text kb-rechts" x="500" y={r2 - 2}>−7</text>
+    <line class="kb-duenn" x1={x0} y1={r2} x2={xm7} y2={r2} />
+    <line class="kb-duenn" x1={x0} y1={r2 - 7} x2={x0} y2={r2 + 7} />
+    <circle class="kb-punkt" cx={xm7} cy={r2} r="6" />
+    <text class="kb-schrift kb-rechts" x="500" y={r2 + 20}>Vorzeichen</text>
+  </g>
 
-  <!-- 3: Umkehrzeichen -->
-  <text class="kb-text kb-rechts" x="500" y={r3 - 2}>−(−7)</text>
-  <text class="kb-schrift kb-rechts" x="500" y={r3 + 20}>Umkehrzeichen</text>
-  <path class="kb-linie" d={bogen} />
-  <polygon class="kb-pfeilspitze" points={`${x7},${r3 - 7} ${x7 - 7},${r3 - 22} ${x7 + 7},${r3 - 22}`} />
-  <circle class="kb-punkt" cx={xm7} cy={r3} r="5" />
-  <circle class="kb-punkt" cx={x7} cy={r3} r="5" />
+  <!-- Schritt 4: Umkehrzeichen -->
+  <g data-schritt="4">
+    <text class="kb-text kb-rechts" x="500" y={r3 - 2}>−(−7)</text>
+    <path class="kb-linie" d={bogen} />
+    <polygon class="kb-pfeilspitze" points={`${x7},${r3 - 7} ${x7 - 7},${r3 - 22} ${x7 + 7},${r3 - 22}`} />
+    <circle class="kb-punkt" cx={xm7} cy={r3} r="5" />
+    <circle class="kb-punkt" cx={x7} cy={r3} r="5" />
+    <text class="kb-schrift kb-rechts" x="500" y={r3 + 20}>Umkehrzeichen</text>
+  </g>
 
-  <!-- 4: Rechenzeichen und Vorzeichen, der Ertrag -->
-  <text class="kb-text kb-links kb-text-rot" x="16" y={r4 - 2}>7 − (−3)</text>
-  <text class="kb-schrift kb-links" x="16" y={r4 + 20}>Rechen- und Vorzeichen</text>
-  <line class="kb-linie-rot" x1={x7} y1={r4} x2={x10 - 12} y2={r4} />
-  <polygon class="kb-pfeilspitze-rot" points={`${x10},${r4} ${x10 - 14},${r4 - 7} ${x10 - 14},${r4 + 7}`} />
-  <circle class="kb-punkt" cx={x7} cy={r4} r="5" />
-
-  <!-- gemeinsame Zahlengerade -->
-  <line class="kb-linie" x1={xv(vMin)} y1={yAchse} x2={xAchsenEnde} y2={yAchse} />
-  <polygon class="kb-pfeilspitze" points={`${xAchsenEnde + 14},${yAchse} ${xAchsenEnde},${yAchse - 6} ${xAchsenEnde},${yAchse + 6}`} />
-  {ganze.map((v) => <line class="kb-linie" x1={xv(v)} y1={yAchse - (v === 0 ? 10 : 6)} x2={xv(v)} y2={yAchse + (v === 0 ? 10 : 6)} />)}
-  {beschriftet.map((v) => <text class="kb-text kb-klein" x={xv(v)} y={yAchse + 32}>{zahl(v)}</text>)}
+  <!-- Schritt 5: Rechenzeichen und Vorzeichen, der Ertrag -->
+  <g data-schritt="5">
+    <text class="kb-text kb-links kb-text-rot" x="16" y={r4 - 2}>7 − (−3)</text>
+    <line class="kb-linie-rot" x1={x7} y1={r4} x2={x10 - 12} y2={r4} />
+    <polygon class="kb-pfeilspitze-rot" points={`${x10},${r4} ${x10 - 14},${r4 - 7} ${x10 - 14},${r4 + 7}`} />
+    <circle class="kb-punkt" cx={x7} cy={r4} r="5" />
+    <text class="kb-schrift kb-links" x="16" y={r4 + 20}>Rechen- und Vorzeichen</text>
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Ein Zeichen, drei Bedeutungen.</b> Rechenzeichen: gehe nach links. Vorzeichen: die Zahl links der Null.

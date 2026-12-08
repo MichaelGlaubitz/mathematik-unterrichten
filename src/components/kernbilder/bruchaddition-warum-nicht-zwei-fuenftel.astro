@@ -6,6 +6,8 @@
  * Alle Streifen gleich lang (Länge 1 = 360 Einheiten), Teilungen exakt.
  * Farbe trägt nur der Irrweg: 2/5 liegt links von der Hälfte – also
  * schon unter dem ersten Summanden allein.
+ * data-schritt: Erst der halbierte, dann der gedrittelte Streifen, dann die
+ * Sechstel, darunter 3/6 + 2/6, dann die Summe 5/6, zuletzt der Irrweg 2/5.
  */
 const x0 = 100; // linkes Streifenende
 const L = 360; // Streifenlänge = 1 Ganzes
@@ -42,44 +44,70 @@ const drittelL = L / 3;
   <title id="kb-titel">Streifenbild zu 1/2 + 1/3</title>
   <desc id="kb-text">Drei gleich lange Streifen untereinander. Der erste ist halbiert, eine Hälfte ist hell gefüllt: 1/2. Der zweite ist gedrittelt, ein Drittel ist grau gefüllt: 1/3. Der dritte ist in Sechstel geteilt; drei Sechstel sind hell, zwei Sechstel grau gefüllt, zusammen 5/6, darunter 3/6 + 2/6. Gestrichelte Linien zeigen, dass die Sechstelteilung sowohl die Hälfte als auch das Drittel genau trifft. Eine hervorgehobene gestrichelte Linie markiert 2/5: Sie liegt links von der Hälfte, also ist 2/5 kleiner als schon 1/2 allein.</desc>
 
-  <!-- Sechstelteilung, über alle Streifen durchgezogen -->
-  {sechstel.map((xs) => <line class="kb-duenn kb-gestrichelt" x1={xs} y1={r1} x2={xs} y2={r3 + h} />)}
-
-  <!-- Streifen eins: Hälfte -->
-  <rect class="kb-flaeche kb-hell" x={x0} y={r1} width={halbL} height={h} />
-  <rect class="kb-flaeche" x={x0} y={r1} width={L} height={h} />
-  <line class="kb-linie" x1={xHalb} y1={r1} x2={xHalb} y2={r1 + h} />
-
-  <!-- Streifen zwei: Drittel -->
-  <rect class="kb-flaeche-grau" x={x0} y={r2} width={drittelL} height={h} />
-  <rect class="kb-flaeche" x={x0} y={r2} width={L} height={h} />
-  {drittel.map((xs) => <line class="kb-linie" x1={xs} y1={r2} x2={xs} y2={r2 + h} />)}
-
-  <!-- Streifen drei: Sechstel -->
-  <rect class="kb-flaeche kb-hell" x={x0} y={r3} width={halbL} height={h} />
-  <rect class="kb-flaeche-grau" x={xHalb} y={r3} width={drittelL} height={h} />
-  <rect class="kb-flaeche" x={x0} y={r3} width={L} height={h} />
-  {sechstel.map((xs) => <line class="kb-linie" x1={xs} y1={r3} x2={xs} y2={r3 + h} />)}
-
-  <!-- Klammern unter drei und zwei Sechsteln -->
-  <g class="kb-mass">
-    {klammern.map(([a, b]) => <line x1={a} y1={yBrace} x2={b} y2={yBrace} />)}
-    {klammerEnden.map((xs) => <line x1={xs} y1={yBrace - 7} x2={xs} y2={yBrace} />)}
-  </g>
-  <text class="kb-text" x={xHalb} y={yBrace + 38}>+</text>
-
-  <!-- der Irrweg: zwei Fünftel -->
-  <line class="kb-linie-rot kb-gestrichelt" x1={zweiFuenftel} y1={r1 - 10} x2={zweiFuenftel} y2={r3 + h + 6} />
-  <text class="kb-text kb-text-rot" x={zweiFuenftel} y={r1 - 42}>2</text>
-  <rect class="kb-punkt-rot" x={zweiFuenftel - 9} y={r1 - 37} width="18" height="2.2" />
-  <text class="kb-text kb-text-rot" x={zweiFuenftel} y={r1 - 14}>5</text>
-
-  <!-- Brüche links und unten -->
-  {brueche.map((b) => (
+  <!-- Schritt 3: Sechstelteilung, über alle Streifen durchgezogen (liegt unter den Streifen) -->
+  <g data-schritt="3">
     <g>
-      <text class="kb-text" x={b.x} y={b.yz}>{b.z}</text>
-      <rect class="kb-punkt" x={b.xs} y={b.ys} width="18" height="2.2" />
-      <text class="kb-text" x={b.x} y={b.yn}>{b.n}</text>
+      {sechstel.map((xs) => <line class="kb-duenn kb-gestrichelt" x1={xs} y1={r1} x2={xs} y2={r3 + h} />)}
+    </g>
+  </g>
+
+  <!-- Schritt 1: Streifen eins, Hälfte -->
+  <g data-schritt="1">
+    <g>
+      <rect class="kb-flaeche kb-hell" x={x0} y={r1} width={halbL} height={h} />
+      <rect class="kb-flaeche" x={x0} y={r1} width={L} height={h} />
+      <line class="kb-linie" x1={xHalb} y1={r1} x2={xHalb} y2={r1 + h} />
+    </g>
+  </g>
+
+  <!-- Schritt 2: Streifen zwei, Drittel -->
+  <g data-schritt="2">
+    <g>
+      <rect class="kb-flaeche-grau" x={x0} y={r2} width={drittelL} height={h} />
+      <rect class="kb-flaeche" x={x0} y={r2} width={L} height={h} />
+      {drittel.map((xs) => <line class="kb-linie" x1={xs} y1={r2} x2={xs} y2={r2 + h} />)}
+    </g>
+  </g>
+
+  <!-- Schritt 3: Streifen drei, Sechstel -->
+  <g data-schritt="3">
+    <g>
+      <rect class="kb-flaeche kb-hell" x={x0} y={r3} width={halbL} height={h} />
+      <rect class="kb-flaeche-grau" x={xHalb} y={r3} width={drittelL} height={h} />
+      <rect class="kb-flaeche" x={x0} y={r3} width={L} height={h} />
+      {sechstel.map((xs) => <line class="kb-linie" x1={xs} y1={r3} x2={xs} y2={r3 + h} />)}
+    </g>
+  </g>
+
+  <!-- Schritt 4: Klammern unter drei und zwei Sechsteln -->
+  <g data-schritt="4">
+    <g>
+      <g class="kb-mass">
+        {klammern.map(([a, b]) => <line x1={a} y1={yBrace} x2={b} y2={yBrace} />)}
+        {klammerEnden.map((xs) => <line x1={xs} y1={yBrace - 7} x2={xs} y2={yBrace} />)}
+      </g>
+      <text class="kb-text" x={xHalb} y={yBrace + 38}>+</text>
+    </g>
+  </g>
+
+  <!-- Schritt 6: der Irrweg, zwei Fünftel -->
+  <g data-schritt="6">
+    <line class="kb-linie-rot kb-gestrichelt" x1={zweiFuenftel} y1={r1 - 10} x2={zweiFuenftel} y2={r3 + h + 6} />
+    <g>
+      <text class="kb-text kb-text-rot" x={zweiFuenftel} y={r1 - 42}>2</text>
+      <rect class="kb-punkt-rot" x={zweiFuenftel - 9} y={r1 - 37} width="18" height="2.2" />
+      <text class="kb-text kb-text-rot" x={zweiFuenftel} y={r1 - 14}>5</text>
+    </g>
+  </g>
+
+  <!-- Brüche links und unten: 1/2 in Schritt 1, 1/3 in Schritt 2, 3/6 und 2/6 in Schritt 4, die Summe 5/6 in Schritt 5 -->
+  {brueche.map((b, k) => (
+    <g data-schritt={[1, 2, 5, 4, 4][k]}>
+      <g>
+        <text class="kb-text" x={b.x} y={b.yz}>{b.z}</text>
+        <rect class="kb-punkt" x={b.xs} y={b.ys} width="18" height="2.2" />
+        <text class="kb-text" x={b.x} y={b.yn}>{b.n}</text>
+      </g>
     </g>
   ))}
 </svg>

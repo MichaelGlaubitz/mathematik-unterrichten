@@ -5,6 +5,9 @@
  * Zeilen wie im Tafelbild: Klammer zuerst ausrechnen, richtig aufgelöst,
  * falsch aufgelöst. Ein Kästchen = 1, u Einheiten breit. Rot ist allein der
  * Sprung +3 – die 3, die zurückgegeben wird, weil das Minus auch sie trifft.
+ * data-schritt: Auf der Stundenseite erst der Zahlenstrahl, dann die Zeilen in
+ * der Reihenfolge des Tafelbilds – mit Klammer, falsch aufgelöst (unten, grau),
+ * zuletzt richtig aufgelöst mit dem roten Rücksprung (Mitte).
  */
 const u = 28; // eine Einheit auf dem Zahlenstrahl
 const z = 40; // x-Lage der 0
@@ -33,47 +36,67 @@ const winkel = (x: number, y: number, r: number) =>
   <title id="kb-titel">12 − (5 − 3) auf dem Zahlenstrahl</title>
   <desc id="kb-text">Ein Zahlenstrahl von 0 bis 12, darüber drei Zeilen, die alle bei 12 beginnen. Erste Zeile, 12 − (5 − 3): ein Sprung um 2 nach links, Ergebnis 10. Zweite Zeile, 12 − 5 + 3: ein Sprung um 5 nach links bis 7, dann ein rot hervorgehobener Sprung um 3 nach rechts zurück bis 10, Ergebnis 10. Dritte Zeile, grau, 12 − 5 − 3: ein Sprung um 5 nach links bis 7 und noch einer um 3 nach links bis 4, Ergebnis 4.</desc>
 
-  <!-- leichtes Raster zum Ablesen -->
-  <g class="kb-raster">
-    {raster.map((n) => <line x1={X(n)} y1={24} x2={X(n)} y2={achseY} />)}
+  <!-- Schritt 1: Raster und Zahlenstrahl -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {raster.map((n) => <line x1={X(n)} y1={24} x2={X(n)} y2={achseY} />)}
+    </g>
+    <g>
+      <line class="kb-linie" x1={X(0) - 12} y1={achseY} x2={X(12) + 20} y2={achseY} />
+      <polygon class="kb-pfeilspitze" points={spitze(X(12) + 30, achseY, 1)} />
+      {zahlen.map((n) => <line class="kb-linie" x1={X(n)} y1={achseY - 6} x2={X(n)} y2={achseY + 6} />)}
+    </g>
+    <g>
+      {zahlen.map((n) => <text class="kb-schrift" x={X(n)} y={achseY + 26}>{n}</text>)}
+    </g>
   </g>
 
-  <!-- Zahlenstrahl -->
-  <line class="kb-linie" x1={X(0) - 12} y1={achseY} x2={X(12) + 20} y2={achseY} />
-  <polygon class="kb-pfeilspitze" points={spitze(X(12) + 30, achseY, 1)} />
-  {zahlen.map((n) => <line class="kb-linie" x1={X(n)} y1={achseY - 6} x2={X(n)} y2={achseY + 6} />)}
-  {zahlen.map((n) => <text class="kb-schrift" x={X(n)} y={achseY + 26}>{n}</text>)}
+  <!-- Schritt 2 – Zeile 1: Klammer zuerst ausrechnen -->
+  <g data-schritt="2">
+    <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r1 + 7}>12 − (5 − 3)</text>
+    <g>
+      <line class="kb-linie" x1={X(12)} y1={r1} x2={X(10) + 8} y2={r1} />
+      <polygon class="kb-pfeilspitze" points={spitze(X(10), r1, -1)} />
+      <text class="kb-text kb-klein kb-gerade" x={X(11)} y={r1 - 12}>−2</text>
+      <circle class="kb-punkt" cx={X(12)} cy={r1} r="4" />
+    </g>
+    <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r1 + 7}>= 10</text>
+  </g>
 
-  <!-- Zeile 1: Klammer zuerst ausrechnen -->
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r1 + 7}>12 − (5 − 3)</text>
-  <line class="kb-linie" x1={X(12)} y1={r1} x2={X(10) + 8} y2={r1} />
-  <polygon class="kb-pfeilspitze" points={spitze(X(10), r1, -1)} />
-  <text class="kb-text kb-klein kb-gerade" x={X(11)} y={r1 - 12}>−2</text>
-  <circle class="kb-punkt" cx={X(12)} cy={r1} r="4" />
-  <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r1 + 7}>= 10</text>
+  <!-- Schritt 4 – Zeile 2: richtig aufgelöst; der Rücksprung +3 ist rot -->
+  <g data-schritt="4">
+    <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r2 + 7}>12 − 5 + 3</text>
+    <g>
+      <line class="kb-linie" x1={X(12)} y1={r2 - 8} x2={X(7) + 8} y2={r2 - 8} />
+      <polygon class="kb-pfeilspitze" points={spitze(X(7), r2 - 8, -1)} />
+      <text class="kb-text kb-klein kb-gerade" x={X(9.5)} y={r2 - 20}>−5</text>
+      <circle class="kb-punkt" cx={X(12)} cy={r2 - 8} r="4" />
+    </g>
+    <g>
+      <line class="kb-linie-rot" x1={X(7)} y1={r2 + 8} x2={X(10) - 9} y2={r2 + 8} />
+      <polygon class="kb-pfeilspitze-rot" points={spitze(X(10) + 1, r2 + 8, 1)} />
+      <text class="kb-text kb-klein kb-gerade kb-text-rot" x={X(8.5)} y={r2 + 32}>+3</text>
+      <line class="kb-duenn" x1={X(7)} y1={r2 - 8} x2={X(7)} y2={r2 + 8} />
+    </g>
+    <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r2 + 7}>= 10</text>
+  </g>
 
-  <!-- Zeile 2: richtig aufgelöst; der Rücksprung +3 ist rot -->
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r2 + 7}>12 − 5 + 3</text>
-  <line class="kb-linie" x1={X(12)} y1={r2 - 8} x2={X(7) + 8} y2={r2 - 8} />
-  <polygon class="kb-pfeilspitze" points={spitze(X(7), r2 - 8, -1)} />
-  <text class="kb-text kb-klein kb-gerade" x={X(9.5)} y={r2 - 20}>−5</text>
-  <line class="kb-linie-rot" x1={X(7)} y1={r2 + 8} x2={X(10) - 9} y2={r2 + 8} />
-  <polygon class="kb-pfeilspitze-rot" points={spitze(X(10) + 1, r2 + 8, 1)} />
-  <text class="kb-text kb-klein kb-gerade kb-text-rot" x={X(8.5)} y={r2 + 32}>+3</text>
-  <line class="kb-duenn" x1={X(7)} y1={r2 - 8} x2={X(7)} y2={r2 + 8} />
-  <circle class="kb-punkt" cx={X(12)} cy={r2 - 8} r="4" />
-  <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r2 + 7}>= 10</text>
-
-  <!-- Zeile 3: falsch aufgelöst (Klammer einfach weggelassen), grau -->
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r3 + 7}>12 − 5 − 3</text>
-  <line class="kb-linie-grau kb-gestrichelt" x1={X(12)} y1={r3} x2={X(7) + 2} y2={r3} />
-  <polyline class="kb-linie-grau" points={winkel(X(7) + 1, r3, -1)} />
-  <line class="kb-linie-grau kb-gestrichelt" x1={X(7)} y1={r3} x2={X(4) + 2} y2={r3} />
-  <polyline class="kb-linie-grau" points={winkel(X(4) + 1, r3, -1)} />
-  <text class="kb-text kb-klein kb-gerade" x={X(9.5)} y={r3 - 12}>−5</text>
-  <text class="kb-text kb-klein kb-gerade" x={X(5.5)} y={r3 - 12}>−3</text>
-  <circle class="kb-punkt" cx={X(12)} cy={r3} r="4" />
-  <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r3 + 7}>= 4</text>
+  <!-- Schritt 3 – Zeile 3: falsch aufgelöst (Klammer einfach weggelassen), grau -->
+  <g data-schritt="3">
+    <text class="kb-text kb-klein kb-gerade kb-rechts" x={termX} y={r3 + 7}>12 − 5 − 3</text>
+    <g>
+      <line class="kb-linie-grau kb-gestrichelt" x1={X(12)} y1={r3} x2={X(7) + 2} y2={r3} />
+      <polyline class="kb-linie-grau" points={winkel(X(7) + 1, r3, -1)} />
+      <text class="kb-text kb-klein kb-gerade" x={X(9.5)} y={r3 - 12}>−5</text>
+      <circle class="kb-punkt" cx={X(12)} cy={r3} r="4" />
+    </g>
+    <g>
+      <line class="kb-linie-grau kb-gestrichelt" x1={X(7)} y1={r3} x2={X(4) + 2} y2={r3} />
+      <polyline class="kb-linie-grau" points={winkel(X(4) + 1, r3, -1)} />
+      <text class="kb-text kb-klein kb-gerade" x={X(5.5)} y={r3 - 12}>−3</text>
+    </g>
+    <text class="kb-text kb-klein kb-gerade kb-links" x={ergX} y={r3 + 7}>= 4</text>
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Die 3 kommt zurück.</b> Wer 5&nbsp;−&nbsp;3 abzieht, nimmt 5 weg und gibt 3 zurück – deshalb wird aus

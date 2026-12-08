@@ -6,6 +6,8 @@
  * Links die Zahl, wie sie auf der Karte steht – rechtsbündig, sodass die
  * längste Schreibweise am weitesten herausragt. Farbe trägt nur 0,308:
  * die längste Zahl mit der kürzesten Strecke.
+ * data-schritt: Erst die Zahlengerade, dann die vier Zahlen, wie sie auf den
+ * Karten stehen, dann die Strecken zu 0,45, 0,7 und 0,5, zuletzt die zu 0,308.
  */
 const x0 = 96; // Stelle der 0
 const L = 360; // Länge von 0 bis 1
@@ -32,24 +34,41 @@ const xEnde = xv(1);
   <title id="kb-titel">Vier Dezimalzahlen als Strecken</title>
   <desc id="kb-text">Eine Zahlengerade von 0 bis 1 mit Zehntelstrichen, beschriftet mit 0; 0,1; 0,2 bis 1. Darüber vier Balken, die alle bei 0 beginnen und so lang sind wie die Zahl: 0,45 reicht bis zur Mitte zwischen 0,4 und 0,5, 0,7 bis 0,7, 0,308 knapp über 0,3 und 0,5 bis zur Mitte. Hervorgehoben ist 0,308: die Zahl mit den meisten Ziffern hat den kürzesten Balken, weniger als halb so lang wie der von 0,7.</desc>
 
-  <!-- Zehntel als Raster -->
-  <g class="kb-raster">
-    {zehntel.map((t) => <line x1={t.x} y1={oben - 12} x2={t.x} y2={yAchse} />)}
+  <!-- Schritt 1: Zahlengerade mit Zehnteln, die Zehntel als Raster nach oben -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {zehntel.map((t) => <line x1={t.x} y1={oben - 12} x2={t.x} y2={yAchse} />)}
+    </g>
+    <line class="kb-linie" x1={x0} y1={yAchse} x2={xEnde + 22} y2={yAchse} />
+    <polygon class="kb-pfeilspitze" points={`${xEnde + 32},${yAchse} ${xEnde + 18},${yAchse - 6} ${xEnde + 18},${yAchse + 6}`} />
+    <g>
+      {zehntel.map((t) => <line class="kb-linie" x1={t.x} y1={yAchse - t.h} x2={t.x} y2={yAchse + t.h} />)}
+    </g>
+    <g>
+      {zehntel.map((t) => <text class="kb-text kb-klein" x={t.x} y={yAchse + 30}>{t.text}</text>)}
+    </g>
   </g>
 
-  <!-- vier Strecken ab 0 -->
-  {zahlen.map((z) => (
-    <g>
-      <rect class={z.rot ? 'kb-flaeche kb-rot' : 'kb-flaeche kb-hell'} x={x0} y={z.y} width={z.w} height={hBalken} />
+  <!-- Schritt 2: die vier Zahlen, wie sie auf den Karten stehen -->
+  <g data-schritt="2">
+    {zahlen.map((z) => (
       <text class={z.rot ? 'kb-text kb-rechts kb-text-rot' : 'kb-text kb-rechts'} x={x0 - 14} y={z.yText}>{z.text}</text>
-    </g>
-  ))}
+    ))}
+  </g>
 
-  <!-- Zahlengerade -->
-  <line class="kb-linie" x1={x0} y1={yAchse} x2={xEnde + 22} y2={yAchse} />
-  <polygon class="kb-pfeilspitze" points={`${xEnde + 32},${yAchse} ${xEnde + 18},${yAchse - 6} ${xEnde + 18},${yAchse + 6}`} />
-  {zehntel.map((t) => <line class="kb-linie" x1={t.x} y1={yAchse - t.h} x2={t.x} y2={yAchse + t.h} />)}
-  {zehntel.map((t) => <text class="kb-text kb-klein" x={t.x} y={yAchse + 30}>{t.text}</text>)}
+  <!-- Schritt 3: die Strecken ab 0 zu 0,45, 0,7 und 0,5 -->
+  <g data-schritt="3">
+    {zahlen.filter((z) => !z.rot).map((z) => (
+      <rect class="kb-flaeche kb-hell" x={x0} y={z.y} width={z.w} height={hBalken} />
+    ))}
+  </g>
+
+  <!-- Schritt 4: zuletzt die Strecke zu 0,308 -->
+  <g data-schritt="4">
+    {zahlen.filter((z) => z.rot).map((z) => (
+      <rect class="kb-flaeche kb-rot" x={x0} y={z.y} width={z.w} height={hBalken} />
+    ))}
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Die längste Zahl ist die kleinste.</b> 0,308 hat die meisten Ziffern und reicht nur knapp über 3 Zehntel;

@@ -7,6 +7,8 @@
  * auseinander und treffen sich nie. Rot ist allein die Stelle x = 2, die
  * die Rechnung liefert und an der keine der beiden Seiten existiert.
  * Ein Kästchen = 1 auf beiden Achsen.
+ * data-schritt: Erst Raster und Achsen, dann die linke Seite, die rechte
+ * Seite, der Abstand 1 zwischen ihnen und zuletzt die rote Stelle x = 2.
  */
 const u = 34;
 const xMin = -2;
@@ -58,44 +60,56 @@ const legende = [
   <title id="kb-titel">Beide Seiten von x/(x−2) = 2/(x−2) als Graphen</title>
   <desc id="kb-text">Ein Koordinatensystem mit x von −2 bis 7 und y von −4 bis 5. Die linke Seite x/(x−2) ist als helle Kurve gezeichnet, die rechte Seite 2/(x−2) als graue Kurve. Beide sind Hyperbeln mit derselben senkrechten Lücke bei x = 2, die rot gestrichelt markiert ist. Die helle Kurve liegt überall genau 1 über der grauen, bei x = 5,5 ist dieser Abstand eingezeichnet. Die Kurven schneiden sich nirgends.</desc>
 
-  <!-- Raster -->
-  <g class="kb-raster">
-    {xTicks.map((x) => <line x1={X(x)} y1={Y(yMin)} x2={X(x)} y2={Y(yMax)} />)}
-    {yTicks.map((y) => <line x1={X(xMin)} y1={Y(y)} x2={X(xMax)} y2={Y(y)} />)}
+  <!-- Schritt 1: Raster und Achsen -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {xTicks.map((x) => <line x1={X(x)} y1={Y(yMin)} x2={X(x)} y2={Y(yMax)} />)}
+      {yTicks.map((y) => <line x1={X(xMin)} y1={Y(y)} x2={X(xMax)} y2={Y(y)} />)}
+    </g>
+    <g>
+      <line class="kb-linie" x1={X(xMin)} y1={oy} x2={X(xMax) + 14} y2={oy} />
+      <polygon class="kb-pfeilspitze" points={`${X(xMax) + 24},${oy} ${X(xMax) + 12},${oy - 6} ${X(xMax) + 12},${oy + 6}`} />
+      <line class="kb-linie" x1={ox} y1={Y(yMin)} x2={ox} y2={Y(yMax) - 14} />
+      <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 24} ${ox - 6},${Y(yMax) - 12} ${ox + 6},${Y(yMax) - 12}`} />
+      <text class="kb-text" x={X(xMax) + 22} y={oy + 26}>x</text>
+      <text class="kb-text" x={ox + 18} y={Y(yMax) - 12}>y</text>
+    </g>
+    <g>
+      {xTicks.map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
+      {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
+      {xZahlen.map((x) => <text class="kb-schrift" x={X(x)} y={oy + 20}>{x}</text>)}
+      {yZahlen.map((y) => <text class="kb-schrift kb-rechts" x={ox - 9} y={Y(y) + 5}>{String(y).replace('-', '−')}</text>)}
+    </g>
   </g>
 
-  <!-- Achsen -->
-  <line class="kb-linie" x1={X(xMin)} y1={oy} x2={X(xMax) + 14} y2={oy} />
-  <polygon class="kb-pfeilspitze" points={`${X(xMax) + 24},${oy} ${X(xMax) + 12},${oy - 6} ${X(xMax) + 12},${oy + 6}`} />
-  <line class="kb-linie" x1={ox} y1={Y(yMin)} x2={ox} y2={Y(yMax) - 14} />
-  <polygon class="kb-pfeilspitze" points={`${ox},${Y(yMax) - 24} ${ox - 6},${Y(yMax) - 12} ${ox + 6},${Y(yMax) - 12}`} />
-  <text class="kb-text" x={X(xMax) + 22} y={oy + 26}>x</text>
-  <text class="kb-text" x={ox + 18} y={Y(yMax) - 12}>y</text>
-  {xTicks.map((x) => <line class="kb-duenn" x1={X(x)} y1={oy - 5} x2={X(x)} y2={oy + 5} />)}
-  {yTicks.map((y) => <line class="kb-duenn" x1={ox - 5} y1={Y(y)} x2={ox + 5} y2={Y(y)} />)}
-  {xZahlen.map((x) => <text class="kb-schrift" x={X(x)} y={oy + 20}>{x}</text>)}
-  {yZahlen.map((y) => <text class="kb-schrift kb-rechts" x={ox - 9} y={Y(y) + 5}>{String(y).replace('-', '−')}</text>)}
+  <!-- Schritt 5: die Stelle, die die Rechnung liefert (steht hier, damit die Kurven darüber liegen) -->
+  <g data-schritt="5">
+    <line class="kb-linie-rot kb-gestrichelt" x1={X(2)} y1={Y(yMax)} x2={X(2)} y2={Y(yMin)} />
+  </g>
 
-  <!-- die Stelle, die die Rechnung liefert -->
-  <line class="kb-linie-rot kb-gestrichelt" x1={X(2)} y1={Y(yMax)} x2={X(2)} y2={Y(yMin)} />
+  <!-- Schritt 3: rechte Seite (grau); Schritt 2: linke Seite (hell), sie liegt darüber -->
+  <g data-schritt="3">
+    <path class="kb-linie-grau" d={astLinks.g} />
+    <path class="kb-linie-grau" d={astRechts.g} />
+  </g>
+  <g data-schritt="2">
+    <path class="kb-linie" d={astLinks.f} />
+    <path class="kb-linie" d={astRechts.f} />
+  </g>
 
-  <!-- linke Seite (hell) und rechte Seite (grau) -->
-  <path class="kb-linie-grau" d={astLinks.g} />
-  <path class="kb-linie-grau" d={astRechts.g} />
-  <path class="kb-linie" d={astLinks.f} />
-  <path class="kb-linie" d={astRechts.f} />
+  <!-- Schritt 4: Abstand 1 zwischen den Kurven -->
+  <g data-schritt="4">
+    <line class="kb-duenn" x1={X(abstandX)} y1={Y(rechts(abstandX))} x2={X(abstandX)} y2={Y(links(abstandX))} />
+    {[rechts(abstandX), links(abstandX)].map((y) => <line class="kb-duenn" x1={X(abstandX) - 5} y1={Y(y)} x2={X(abstandX) + 5} y2={Y(y)} />)}
+    <text class="kb-schrift" x={X(abstandX) + 11} y={Y((links(abstandX) + rechts(abstandX)) / 2) + 5}>1</text>
+  </g>
 
-  <!-- Abstand 1 zwischen den Kurven -->
-  <line class="kb-duenn" x1={X(abstandX)} y1={Y(rechts(abstandX))} x2={X(abstandX)} y2={Y(links(abstandX))} />
-  {[rechts(abstandX), links(abstandX)].map((y) => <line class="kb-duenn" x1={X(abstandX) - 5} y1={Y(y)} x2={X(abstandX) + 5} y2={Y(y)} />)}
-  <text class="kb-schrift" x={X(abstandX) + 11} y={Y((links(abstandX) + rechts(abstandX)) / 2) + 5}>1</text>
-
-  <!-- Legende im leeren Feld rechts unten -->
-  {legende.map((l) => (
-    <line class={l.klasse} x1={X(2.9)} y1={Y(l.y)} x2={X(3.8)} y2={Y(l.y)} />
-  ))}
-  {legende.map((l) => (
-    <text class={l.rot ? 'kb-text kb-klein kb-links kb-text-rot' : 'kb-text kb-klein kb-links'} x={X(4.05)} y={Y(l.y) + 6}>{l.text}</text>
+  <!-- Legende im leeren Feld rechts unten: jeder Eintrag erscheint mit seiner Linie (Schritt 2, 3, 5) -->
+  {legende.map((l, i) => (
+    <g data-schritt={[2, 3, 5][i]}>
+      <line class={l.klasse} x1={X(2.9)} y1={Y(l.y)} x2={X(3.8)} y2={Y(l.y)} />
+      <text class={l.rot ? 'kb-text kb-klein kb-links kb-text-rot' : 'kb-text kb-klein kb-links'} x={X(4.05)} y={Y(l.y) + 6}>{l.text}</text>
+    </g>
   ))}
 </svg>
 <figcaption class="mu-legende mt-4">

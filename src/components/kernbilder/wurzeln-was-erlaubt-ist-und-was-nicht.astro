@@ -6,6 +6,8 @@
  * nebeneinandergelegt aber die Breite 3 + 4 = 7; das Quadrat 25 hat die
  * Seite 5. Maßstäblich, ein Kästchen = k Einheiten. Rot ist allein die
  * falsche Seitenlänge √9 + √16 = 7.
+ * data-schritt: Erst die Quadrate 9 und 16, dann das Quadrat 25, dann seine
+ * Seite 5, zuletzt die Seiten 3 + 4 = 7 der beiden kleinen Quadrate.
  */
 const k = 26; // ein Kästchen
 const x0 = 28;
@@ -31,35 +33,46 @@ const mitteRechts = x25 + s25 / 2;
   <title id="kb-titel">√(9 + 16) und √9 + √16 als Quadrate</title>
   <desc id="kb-text">Links zwei Quadrate nebeneinander mit den Flächen 9 und 16 Kästchen und den Seiten 3 und 4; zusammen sind sie 7 Kästchen breit, diese Breite ist rot markiert. Rechts ein Quadrat mit der Fläche 25 Kästchen, also 9 + 16, und der Seite 5. Darunter steht links √9 + √16 = 7 und rechts √(9 + 16) = 5.</desc>
 
-  <!-- Kästchen in den Quadraten -->
-  <g class="kb-raster">
-    {quadrate.map((q) =>
-      Array.from({ length: q.n - 1 }, (_, i) => (i + 1) * k).map((d) => (
-        <>
-          <line x1={q.x + d} y1={yb - q.s} x2={q.x + d} y2={yb} />
-          <line x1={q.x} y1={yb - q.s + d} x2={q.x + q.s} y2={yb - q.s + d} />
-        </>
-      ))
-    )}
+  <!-- Schritt 1 und 2: erst die Quadrate 9 und 16, dann das Quadrat 25 – je Quadrat Kästchen, Rand und Fläche -->
+  {[quadrate.slice(0, 2), quadrate.slice(2)].map((gruppe, j) => (
+    <g data-schritt={j + 1}>
+      {gruppe.map((q) => (
+        <g>
+          <g class="kb-raster">
+            {Array.from({ length: q.n - 1 }, (_, i) => (i + 1) * k).map((d) => (
+              <>
+                <line x1={q.x + d} y1={yb - q.s} x2={q.x + d} y2={yb} />
+                <line x1={q.x} y1={yb - q.s + d} x2={q.x + q.s} y2={yb - q.s + d} />
+              </>
+            ))}
+          </g>
+          <rect class={q.klasse} x={q.x} y={yb - q.s} width={q.s} height={q.s} />
+          <text class="kb-text kb-gross kb-gerade" x={q.x + q.s / 2} y={yb - q.s / 2 + 13}>{q.wert}</text>
+        </g>
+      ))}
+    </g>
+  ))}
+
+  <!-- Schritt 3: rechts die Seite 5 und √(9 + 16) = 5 -->
+  <g data-schritt="3">
+    <line class="kb-duenn" x1={x25} y1={massY} x2={x25 + s25} y2={massY} />
+    <g>
+      {[x25, x25 + s25].map((x) => <line class="kb-duenn" x1={x} y1={massY - 7} x2={x} y2={massY + 7} />)}
+    </g>
+    <text class="kb-text kb-gerade" x={mitteRechts} y={massY + 26}>5</text>
+    <text class="kb-text kb-gerade" x={mitteRechts} y={270}>√(9 + 16) = 5</text>
   </g>
 
-  <!-- die drei Quadrate -->
-  {quadrate.map((q) => <rect class={q.klasse} x={q.x} y={yb - q.s} width={q.s} height={q.s} />)}
-  {quadrate.map((q) => <text class="kb-text kb-gross kb-gerade" x={q.x + q.s / 2} y={yb - q.s / 2 + 13}>{q.wert}</text>)}
-
-  <!-- Seitenlängen: links 3 + 4 = 7 (rot), rechts 5 -->
-  <line class="kb-linie-rot" x1={x0} y1={massY} x2={x16 + s16} y2={massY} />
-  {[x0, x16, x16 + s16].map((x) => <line class="kb-linie-rot" x1={x} y1={massY - 7} x2={x} y2={massY + 7} />)}
-  <text class="kb-text kb-gerade" x={x0 + s9 / 2} y={massY + 26}>3</text>
-  <text class="kb-text kb-gerade" x={x16 + s16 / 2} y={massY + 26}>4</text>
-
-  <line class="kb-duenn" x1={x25} y1={massY} x2={x25 + s25} y2={massY} />
-  {[x25, x25 + s25].map((x) => <line class="kb-duenn" x1={x} y1={massY - 7} x2={x} y2={massY + 7} />)}
-  <text class="kb-text kb-gerade" x={mitteRechts} y={massY + 26}>5</text>
-
-  <!-- die beiden Rechnungen -->
-  <text class="kb-text kb-gerade kb-text-rot" x={mitteLinks} y={270}>√9 + √16 = 7</text>
-  <text class="kb-text kb-gerade" x={mitteRechts} y={270}>√(9 + 16) = 5</text>
+  <!-- Schritt 4: links die Seiten 3 + 4 = 7 (rot) und √9 + √16 = 7 -->
+  <g data-schritt="4">
+    <line class="kb-linie-rot" x1={x0} y1={massY} x2={x16 + s16} y2={massY} />
+    <g>
+      {[x0, x16, x16 + s16].map((x) => <line class="kb-linie-rot" x1={x} y1={massY - 7} x2={x} y2={massY + 7} />)}
+    </g>
+    <text class="kb-text kb-gerade" x={x0 + s9 / 2} y={massY + 26}>3</text>
+    <text class="kb-text kb-gerade" x={x16 + s16 / 2} y={massY + 26}>4</text>
+    <text class="kb-text kb-gerade kb-text-rot" x={mitteLinks} y={270}>√9 + √16 = 7</text>
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Die Flächen addieren sich, die Seiten nicht.</b> Die Wurzel ist die Seitenlänge eines Quadrats. Die

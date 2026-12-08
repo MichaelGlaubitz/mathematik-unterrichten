@@ -8,6 +8,9 @@
  * π · d – die Abweichung (25,0 statt 25,13 bzw. 78,0 statt 77,91) liegt unter
  * einer Einheit und ist im Bild nicht sichtbar. Darunter ist der Durchmesser
  * dreimal abgetragen: Es bleibt bei beiden Gegenständen ein kleines Stück übrig.
+ * data-schritt: Erst die beiden Kreise mit Durchmesser, dann der abgerollte
+ * Umfang, dann dreimal der Durchmesser, zuletzt der Quotient U : d – je Schritt
+ * erst die Rolle, dann der Teller.
  */
 const k = 5.2;
 const x0 = 82; // Berührpunkt beider Kreise = Anfang der abgerollten Strecke
@@ -26,31 +29,49 @@ const r1 = (v: number) => v.toFixed(1);
   <title id="kb-titel">Abgerollter Umfang, gemessen in Durchmessern</title>
   <desc id="kb-text">Zwei Kreise im selben Maßstab, jeder steht auf seinem abgerollten Umfang. Oben die Klebebandrolle mit dem Durchmesser 8,0 cm und dem Umfang 25,0 cm, unten der Teller mit 24,8 cm Durchmesser und 78,0 cm Umfang. Unter jeder abgerollten Umfangsstrecke ist der Durchmesser dreimal hintereinander abgetragen; bei beiden Gegenständen bleibt danach ein kleines Stück des Umfangs übrig. Der Quotient U : d beträgt 3,12 bei der Rolle und 3,15 beim Teller.</desc>
 
-  {gegenstaende.map((g, i) => (
-    <g>
-      <!-- Kreis mit Durchmesser -->
-      <circle class="kb-linie-rot" cx={x0} cy={r1(g.cy)} r={r1(g.r)} />
-      <line class="kb-linie" x1={r1(x0 - g.r)} y1={r1(g.cy)} x2={r1(x0 + g.r)} y2={r1(g.cy)} />
-      {i === 0
-        ? <text class="kb-text" x={r1(x0 - g.r - 16)} y={r1(g.cy + 7)}>d</text>
-        : <text class="kb-text" x={x0} y={r1(g.cy - 12)}>d</text>}
+  <!-- Schritt 1: Kreis mit Durchmesser und Name, erst die Rolle, dann der Teller -->
+  <g data-schritt="1">
+    {gegenstaende.map((g, i) => (
+      <g>
+        <circle class="kb-linie-rot" cx={x0} cy={r1(g.cy)} r={r1(g.r)} />
+        <line class="kb-linie" x1={r1(x0 - g.r)} y1={r1(g.cy)} x2={r1(x0 + g.r)} y2={r1(g.cy)} />
+        {i === 0
+          ? <text class="kb-text" x={r1(x0 - g.r - 16)} y={r1(g.cy + 7)}>d</text>
+          : <text class="kb-text" x={x0} y={r1(g.cy - 12)}>d</text>}
+        <text class="kb-schrift kb-fett kb-rechts" x="488" y={i === 0 ? 26 : g.y - 96}>{g.name}</text>
+      </g>
+    ))}
+  </g>
 
-      <!-- abgerollter Umfang -->
-      <line class="kb-linie-rot" x1={x0} y1={g.y} x2={r1(g.ende)} y2={g.y} />
-      <circle class="kb-punkt-rot" cx={x0} cy={g.y} r="4" />
-      <circle class="kb-punkt-rot" cx={r1(g.ende)} cy={g.y} r="4" />
+  <!-- Schritt 2: abgerollter Umfang mit den Messwerten -->
+  <g data-schritt="2">
+    {gegenstaende.map((g, i) => (
+      <g>
+        <line class="kb-linie-rot" x1={x0} y1={g.y} x2={r1(g.ende)} y2={g.y} />
+        <circle class="kb-punkt-rot" cx={x0} cy={g.y} r="4" />
+        <circle class="kb-punkt-rot" cx={r1(g.ende)} cy={g.y} r="4" />
+        <text class="kb-schrift kb-rechts" x="488" y={i === 0 ? 48 : g.y - 74}>U = {g.ut} cm, d = {g.dt} cm</text>
+      </g>
+    ))}
+  </g>
 
-      <!-- dreimal der Durchmesser -->
-      <line class="kb-duenn" x1={x0} y1={g.y + 16} x2={r1(g.marken[3])} y2={g.y + 16} />
-      {g.marken.map((x) => <line class="kb-duenn" x1={r1(x)} y1={g.y + 9} x2={r1(x)} y2={g.y + 23} />)}
-      {[0, 1, 2].map((j) => <text class="kb-text" x={r1(x0 + (j + 0.5) * g.dd)} y={g.y + 42}>d</text>)}
+  <!-- Schritt 3: dreimal der Durchmesser darunter -->
+  <g data-schritt="3">
+    {gegenstaende.map((g) => (
+      <g>
+        <line class="kb-duenn" x1={x0} y1={g.y + 16} x2={r1(g.marken[3])} y2={g.y + 16} />
+        {g.marken.map((x) => <line class="kb-duenn" x1={r1(x)} y1={g.y + 9} x2={r1(x)} y2={g.y + 23} />)}
+        {[0, 1, 2].map((j) => <text class="kb-text" x={r1(x0 + (j + 0.5) * g.dd)} y={g.y + 42}>d</text>)}
+      </g>
+    ))}
+  </g>
 
-      <!-- Messwerte -->
-      <text class="kb-schrift kb-fett kb-rechts" x="488" y={i === 0 ? 26 : g.y - 96}>{g.name}</text>
-      <text class="kb-schrift kb-rechts" x="488" y={i === 0 ? 48 : g.y - 74}>U = {g.ut} cm, d = {g.dt} cm</text>
+  <!-- Schritt 4: der Quotient U : d -->
+  <g data-schritt="4">
+    {gegenstaende.map((g, i) => (
       <text class="kb-text kb-rechts" x="488" y={i === 0 ? 80 : g.y - 40}>U : d ≈ <tspan class="kb-text kb-gerade kb-text-rot">{g.q}</tspan></text>
-    </g>
-  ))}
+    ))}
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Dreimal und ein Stück – bei jedem Kreis.</b> Abgerollt ist der Umfang immer gut drei Durchmesser lang, beim Klebeband

@@ -4,6 +4,8 @@
  * Die drei Systeme A, B, C der Erarbeitungsphase nebeneinander, jedes in
  * einem eigenen Koordinatensystem mit gleichem Maßstab. Farbe trägt nur die
  * Lösungsmenge: der Schnittpunkt in A, die ganze Gerade in C, in B nichts.
+ * data-schritt: Erst stehen die drei leeren Koordinatensysteme, dann kommt
+ * System um System dazu – Gleichungen, Geraden, Rechnung, zuletzt die Lösungsmenge.
  */
 type Gerade = { a: number; b: number; c: number; text: string }; // a·x + b·y = c
 const faelle: {
@@ -101,8 +103,34 @@ const H = 362;
   <title id="kb-titel">Die drei Lösungsfälle eines linearen Gleichungssystems</title>
   <desc id="kb-text">Drei Koordinatensysteme nebeneinander, x von 0 bis 5, y von 0 bis 7. Links System A: x + y = 5 und x − y = 1. Die beiden Geraden schneiden sich im Punkt (3 | 2); die Rechnung ergibt x = 3, y = 2, also genau eine Lösung. Mitte System B: 2x + y = 4 und 2x + y = 7. Die Geraden sind parallel; die Rechnung führt auf 0 = 3, es gibt keine Lösung. Rechts System C: 2x + y = 4 und 4x + 2y = 8. Beide Gleichungen beschreiben dieselbe Gerade; die Rechnung führt auf 0 = 0, jeder Punkt dieser Geraden ist eine Lösung. Hervorgehoben ist jeweils die Lösungsmenge: der Schnittpunkt in A, die ganze Gerade in C.</desc>
 
+  <!-- Schritt 1: die drei Koordinatensysteme, eins nach dem anderen -->
+  <g data-schritt="1">
+    {panele.map((p) => (
+      <g>
+        <!-- Raster -->
+        <g class="kb-raster">
+          {[0, ...xTicks].map((x) => <line x1={p.X(x)} y1={p.Y(0)} x2={p.X(x)} y2={p.Y(7)} />)}
+          {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(5)} y2={p.Y(y)} />)}
+        </g>
+
+        <!-- Achsen -->
+        <line class="kb-linie" x1={p.X(xmin)} y1={p.Y(0)} x2={p.X(5.6)} y2={p.Y(0)} />
+        <line class="kb-linie" x1={p.X(0)} y1={p.Y(ymin)} x2={p.X(0)} y2={p.Y(8.1)} />
+        <polygon class="kb-pfeilspitze" points={`${p.X(5.6) + 2},${p.Y(0)} ${p.X(5.6) - 8},${p.Y(0) - 4.5} ${p.X(5.6) - 8},${p.Y(0) + 4.5}`} />
+        <polygon class="kb-pfeilspitze" points={`${p.X(0)},${p.Y(8.1) - 2} ${p.X(0) - 4.5},${p.Y(8.1) + 8} ${p.X(0) + 4.5},${p.Y(8.1) + 8}`} />
+        <text class="kb-text kb-klein kb-links" x={p.X(5.6) - 4} y={p.Y(0) - 10}>x</text>
+        <text class="kb-text kb-klein kb-links" x={p.X(0) + 9} y={p.Y(8.1) + 8}>y</text>
+        {xTicks.map((x) => <line class="kb-duenn" x1={p.X(x)} y1={p.Y(0) - 4} x2={p.X(x)} y2={p.Y(0) + 4} />)}
+        {yTicks.map((y) => <line class="kb-duenn" x1={p.X(0) - 4} y1={p.Y(y)} x2={p.X(0) + 4} y2={p.Y(y)} />)}
+        {[1, 3, 5].map((x) => <text class="kb-schrift" x={p.X(x)} y={p.Y(0) + 21}>{x}</text>)}
+        {[2, 4, 6].map((y) => <text class="kb-schrift kb-rechts" x={p.X(0) - 8} y={p.Y(y) + 5}>{y}</text>)}
+      </g>
+    ))}
+  </g>
+
+  <!-- Schritt 2 bis 4: je System Gleichungen, Geraden, Rechnung, Deutung und zuletzt die Lösungsmenge -->
   {panele.map((p) => (
-    <g>
+    <g data-schritt={p.i + 2}>
       <!-- Name des Systems, Gleichungen mit Linienmuster -->
       <text class="kb-schrift kb-fett" x={p.links + 8} y={44}>{p.name}</text>
       {p.g.map((g, k) => (
@@ -115,30 +143,18 @@ const H = 362;
         </g>
       ))}
 
-      <!-- Raster -->
-      <g class="kb-raster">
-        {[0, ...xTicks].map((x) => <line x1={p.X(x)} y1={p.Y(0)} x2={p.X(x)} y2={p.Y(7)} />)}
-        {[0, ...yTicks].map((y) => <line x1={p.X(0)} y1={p.Y(y)} x2={p.X(5)} y2={p.Y(y)} />)}
-      </g>
-
-      <!-- Achsen -->
-      <line class="kb-linie" x1={p.X(xmin)} y1={p.Y(0)} x2={p.X(5.6)} y2={p.Y(0)} />
-      <line class="kb-linie" x1={p.X(0)} y1={p.Y(ymin)} x2={p.X(0)} y2={p.Y(8.1)} />
-      <polygon class="kb-pfeilspitze" points={`${p.X(5.6) + 2},${p.Y(0)} ${p.X(5.6) - 8},${p.Y(0) - 4.5} ${p.X(5.6) - 8},${p.Y(0) + 4.5}`} />
-      <polygon class="kb-pfeilspitze" points={`${p.X(0)},${p.Y(8.1) - 2} ${p.X(0) - 4.5},${p.Y(8.1) + 8} ${p.X(0) + 4.5},${p.Y(8.1) + 8}`} />
-      <text class="kb-text kb-klein kb-links" x={p.X(5.6) - 4} y={p.Y(0) - 10}>x</text>
-      <text class="kb-text kb-klein kb-links" x={p.X(0) + 9} y={p.Y(8.1) + 8}>y</text>
-      {xTicks.map((x) => <line class="kb-duenn" x1={p.X(x)} y1={p.Y(0) - 4} x2={p.X(x)} y2={p.Y(0) + 4} />)}
-      {yTicks.map((y) => <line class="kb-duenn" x1={p.X(0) - 4} y1={p.Y(y)} x2={p.X(0) + 4} y2={p.Y(y)} />)}
-      {[1, 3, 5].map((x) => <text class="kb-schrift" x={p.X(x)} y={p.Y(0) + 21}>{x}</text>)}
-      {[2, 4, 6].map((y) => <text class="kb-schrift kb-rechts" x={p.X(0) - 8} y={p.Y(y) + 5}>{y}</text>)}
-
       <!-- Geraden -->
       {p.fall === 'gerade' ? (
         <line class="kb-linie-rot" x1={p.linien[0].x1} y1={p.linien[0].y1} x2={p.linien[0].x2} y2={p.linien[0].y2} />
       ) : (
         p.linien.map((l, k) => <line class={k === 0 ? 'kb-linie' : 'kb-linie-grau'} x1={l.x1} y1={l.y1} x2={l.x2} y2={l.y2} />)
       )}
+
+      <!-- Rechnung und Deutung -->
+      <text class="kb-text kb-klein kb-gerade" x={p.links + breite / 2} y={oy + 52}>{p.ergebnis}</text>
+      <text class="kb-schrift" x={p.links + breite / 2} y={oy + 76}>{p.bild}</text>
+
+      <!-- Lösungsmenge: Schnittpunkt (nur A), dann der Satz -->
       {p.fall === 'punkt' && p.sp && (
         <g>
           <line class="kb-duenn kb-gestrichelt" x1={p.X(p.sp.x)} y1={p.Y(p.sp.y)} x2={p.X(p.sp.x)} y2={p.Y(0)} />
@@ -146,10 +162,6 @@ const H = 362;
           <circle class="kb-punkt-rot" cx={p.X(p.sp.x)} cy={p.Y(p.sp.y)} r="6.5" />
         </g>
       )}
-
-      <!-- Rechnung und Deutung -->
-      <text class="kb-text kb-klein kb-gerade" x={p.links + breite / 2} y={oy + 52}>{p.ergebnis}</text>
-      <text class="kb-schrift" x={p.links + breite / 2} y={oy + 76}>{p.bild}</text>
       <text class="kb-schrift kb-fett kb-text-rot" x={p.links + breite / 2} y={oy + 96}>{p.menge}</text>
     </g>
   ))}

@@ -8,6 +8,9 @@
  * Hypotenusenende entfernt und 60/13 über der Hypotenuse (Höhensatz).
  * Die Hypotenuse und der rechte Winkel tragen als einzige Farbe: Erkannt wird
  * die Seite am Winkel gegenüber, nicht an ihrer Lage im Blatt.
+ * data-schritt: Auf der Stundenseite kommt ein Dreieck nach dem anderen, im
+ * Uhrzeigersinn; in jedem erst die Katheten, dann der rechte Winkel, zuletzt
+ * die Seite gegenüber, rot, mit der 13.
  */
 const s = 14; // Einheiten je Längeneinheit
 const zelleB = 250;
@@ -83,15 +86,25 @@ const dreiecke = zellen.map(({ k, zx, zy }) => {
   <title id="kb-titel">Ein Dreieck, vier Lagen, immer dieselbe Hypotenuse</title>
   <desc id="kb-text">Viermal dasselbe rechtwinklige Dreieck mit den Seiten 5, 12 und 13, jedes eine Vierteldrehung weiter gedreht. Oben links liegt die Hypotenuse waagerecht oben und der rechte Winkel zeigt nach unten, oben rechts steht sie senkrecht rechts, unten rechts liegt sie waagerecht unten mit dem rechten Winkel an der Spitze, unten links steht sie senkrecht links. In allen vier Lagen ist die Seite 13 hervorgehoben, und sie liegt jedes Mal dem markierten rechten Winkel gegenüber; keine der vier Hypotenusen ist schräg.</desc>
 
-  {dreiecke.map(({ h1, h2, r, schilder, winkel, punkt }) => (
-    <g>
-      <polyline class="kb-linie" points={`${h2[0]},${h2[1]} ${r[0]},${r[1]} ${h1[0]},${h1[1]}`} />
-      <line class="kb-linie-rot" x1={h1[0]} y1={h1[1]} x2={h2[0]} y2={h2[1]} />
-      <polyline class="kb-linie-rot" points={winkel} />
-      <circle class="kb-punkt-rot" cx={punkt[0]} cy={punkt[1]} r="2.2" />
-      {schilder.map(({ x, y, t, rot }) => (
-        <text class={rot ? 'kb-text kb-gerade kb-text-rot' : 'kb-text kb-gerade'} x={x.toFixed(1)} y={y.toFixed(1)}>{t}</text>
-      ))}
+  <!-- Schritt 1 bis 4: je Zelle ein Dreieck – Katheten, rechter Winkel, Hypotenuse -->
+  {dreiecke.map(({ h1, h2, r, schilder, winkel, punkt }, k) => (
+    <g data-schritt={k + 1}>
+      <g>
+        <polyline class="kb-linie" points={`${h2[0]},${h2[1]} ${r[0]},${r[1]} ${h1[0]},${h1[1]}`} />
+        {schilder.filter(({ rot }) => !rot).map(({ x, y, t }) => (
+          <text class="kb-text kb-gerade" x={x.toFixed(1)} y={y.toFixed(1)}>{t}</text>
+        ))}
+      </g>
+      <g>
+        <polyline class="kb-linie-rot" points={winkel} />
+        <circle class="kb-punkt-rot" cx={punkt[0]} cy={punkt[1]} r="2.2" />
+      </g>
+      <g>
+        <line class="kb-linie-rot" x1={h1[0]} y1={h1[1]} x2={h2[0]} y2={h2[1]} />
+        {schilder.filter(({ rot }) => rot).map(({ x, y, t }) => (
+          <text class="kb-text kb-gerade kb-text-rot" x={x.toFixed(1)} y={y.toFixed(1)}>{t}</text>
+        ))}
+      </g>
     </g>
   ))}
 </svg>

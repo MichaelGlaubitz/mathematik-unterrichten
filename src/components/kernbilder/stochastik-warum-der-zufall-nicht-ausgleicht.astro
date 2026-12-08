@@ -9,6 +9,9 @@
  * verteilt; welche Würfe es sind, legt ein linearer Kongruenzgenerator fest
  * (s ← (1664525 · s + 1013904223) mod 2³², Startwert 42) über ein
  * Fisher-Yates-Ziehen ohne Zurücklegen. Bei jedem Rendern dasselbe Bild.
+ * data-schritt: Auf der Stundenseite baut sich das Bild so auf wie die Tafel:
+ * erst Achsen und Gitter, dann die erwartete 1/6, dann die drei Messstellen mit
+ * dem wachsenden Rückstand, zuletzt die rote Kurve, die sich trotzdem an 1/6 legt.
  */
 let s = 42;
 const zufall = () => {
@@ -59,42 +62,58 @@ const marken = [
   <title id="kb-titel">Relative Häufigkeit der Sechs über 900 Würfe</title>
   <desc id="kb-text">Ein Koordinatensystem: nach rechts die Anzahl der Würfe n von 0 bis 900, nach oben die relative Häufigkeit h der Sechs von 0 bis 0,3. Eine gestrichelte waagerechte Linie markiert 1/6. Die Kurve der relativen Häufigkeit springt am Anfang zwischen 0,1 und 0,3 hin und her und läuft dann immer ruhiger knapp unter 1/6. Drei Stellen sind markiert: nach 60 Würfen 8 Sechsen statt der erwarteten 10, nach 300 Würfen 44 statt 50, nach 900 Würfen 139 statt 150. Der Rückstand wird größer, die Kurve kommt 1/6 trotzdem näher.</desc>
 
-  <!-- Gitter und 1/6 -->
-  <g class="kb-raster">
-    {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => <line x1={r1(X(n))} y1={r1(Y(0.3))} x2={r1(X(n))} y2={oy} />)}
-    {[0.1, 0.2, 0.3].map((h) => <line x1={ox} y1={r1(Y(h))} x2={r1(X(900))} y2={r1(Y(h))} />)}
-  </g>
-  <line class="kb-duenn kb-gestrichelt" x1={ox} y1={r1(Y(1 / 6))} x2={r1(X(900) + 6)} y2={r1(Y(1 / 6))} />
-  <text class="kb-text kb-klein kb-gerade kb-links" x={r1(X(900) + 10)} y={r1(Y(1 / 6) + 6)}>1/6</text>
-
-  <!-- Achsen mit Pfeilspitzen -->
-  <line class="kb-linie" x1={ox} y1={oy} x2={r1(xEnde - 8)} y2={oy} />
-  <polygon class="kb-pfeilspitze" points={`${r1(xEnde)},${oy} ${r1(xEnde - 14)},${oy - 6} ${r1(xEnde - 14)},${oy + 6}`} />
-  <line class="kb-linie" x1={ox} y1={oy} x2={ox} y2={r1(yEnde + 8)} />
-  <polygon class="kb-pfeilspitze" points={`${ox},${r1(yEnde)} ${ox - 6},${r1(yEnde + 14)} ${ox + 6},${r1(yEnde + 14)}`} />
-  <text class="kb-text" x={r1(xEnde + 4)} y={oy + 26}>n</text>
-  <text class="kb-text" x={ox - 20} y={r1(yEnde + 10)}>h</text>
-  <text class="kb-schrift kb-links" x={ox + 14} y={r1(yEnde + 8)}>relative Häufigkeit der Sechs</text>
-  <text class="kb-schrift" x={r1(X(450))} y="350">Anzahl der Würfe</text>
-
-  <!-- Skalen -->
-  {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => <line class="kb-duenn" x1={r1(X(n))} y1={oy - 5} x2={r1(X(n))} y2={oy + 5} />)}
-  {[300, 600, 900].map((n) => <text class="kb-text kb-klein kb-gerade" x={r1(X(n))} y={oy + 24}>{n}</text>)}
-  {[0.1, 0.2, 0.3].map((h) => <line class="kb-duenn" x1={ox - 5} y1={r1(Y(h))} x2={ox + 5} y2={r1(Y(h))} />)}
-  {[0.1, 0.2, 0.3].map((h) => <text class="kb-text kb-klein kb-gerade kb-rechts" x={ox - 10} y={r1(Y(h) + 6)}>{String(h).replace('.', ',')}</text>)}
-  <text class="kb-text kb-klein kb-gerade kb-rechts" x={ox - 8} y={oy + 22}>0</text>
-
-  <!-- Messstellen aus dem Tafelbild -->
-  {marken.map(({ n, z, e }, i) => (
-    <g>
-      <line class="kb-duenn kb-gestrichelt" x1={r1(X(n))} y1={r1(Y(z / n) + 6)} x2={r1(X(n))} y2={oy} />
-      <text class={i === 2 ? 'kb-schrift kb-rechts' : 'kb-schrift kb-links'} x={r1(X(n) + (i === 2 ? -6 : 6))} y={oy - 12}>{z} statt {e}</text>
+  <!-- Schritt 1: Gitter (die 1/6 liegt darüber, die Achsen darüber, daher zwei Gruppen) -->
+  <g data-schritt="1">
+    <g class="kb-raster">
+      {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => <line x1={r1(X(n))} y1={r1(Y(0.3))} x2={r1(X(n))} y2={oy} />)}
+      {[0.1, 0.2, 0.3].map((h) => <line x1={ox} y1={r1(Y(h))} x2={r1(X(900))} y2={r1(Y(h))} />)}
     </g>
-  ))}
+  </g>
 
-  <!-- relative Häufigkeit -->
-  <polyline class="kb-linie-rot" points={linie} />
-  {marken.map(({ n, z }) => <circle class="kb-punkt-rot" cx={r1(X(n))} cy={r1(Y(z / n))} r="5" />)}
+  <!-- Schritt 2: der erwartete Anteil 1/6 -->
+  <g data-schritt="2">
+    <line class="kb-duenn kb-gestrichelt" x1={ox} y1={r1(Y(1 / 6))} x2={r1(X(900) + 6)} y2={r1(Y(1 / 6))} />
+    <text class="kb-text kb-klein kb-gerade kb-links" x={r1(X(900) + 10)} y={r1(Y(1 / 6) + 6)}>1/6</text>
+  </g>
+
+  <!-- Schritt 1: Achsen mit Pfeilspitzen und Skalen -->
+  <g data-schritt="1">
+    <g>
+      <line class="kb-linie" x1={ox} y1={oy} x2={r1(xEnde - 8)} y2={oy} />
+      <polygon class="kb-pfeilspitze" points={`${r1(xEnde)},${oy} ${r1(xEnde - 14)},${oy - 6} ${r1(xEnde - 14)},${oy + 6}`} />
+      <line class="kb-linie" x1={ox} y1={oy} x2={ox} y2={r1(yEnde + 8)} />
+      <polygon class="kb-pfeilspitze" points={`${ox},${r1(yEnde)} ${ox - 6},${r1(yEnde + 14)} ${ox + 6},${r1(yEnde + 14)}`} />
+      <text class="kb-text" x={r1(xEnde + 4)} y={oy + 26}>n</text>
+      <text class="kb-text" x={ox - 20} y={r1(yEnde + 10)}>h</text>
+      <text class="kb-schrift kb-links" x={ox + 14} y={r1(yEnde + 8)}>relative Häufigkeit der Sechs</text>
+      <text class="kb-schrift" x={r1(X(450))} y="350">Anzahl der Würfe</text>
+    </g>
+
+    <!-- Skalen -->
+    <g>
+      {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((n) => <line class="kb-duenn" x1={r1(X(n))} y1={oy - 5} x2={r1(X(n))} y2={oy + 5} />)}
+      {[300, 600, 900].map((n) => <text class="kb-text kb-klein kb-gerade" x={r1(X(n))} y={oy + 24}>{n}</text>)}
+      {[0.1, 0.2, 0.3].map((h) => <line class="kb-duenn" x1={ox - 5} y1={r1(Y(h))} x2={ox + 5} y2={r1(Y(h))} />)}
+      {[0.1, 0.2, 0.3].map((h) => <text class="kb-text kb-klein kb-gerade kb-rechts" x={ox - 10} y={r1(Y(h) + 6)}>{String(h).replace('.', ',')}</text>)}
+      <text class="kb-text kb-klein kb-gerade kb-rechts" x={ox - 8} y={oy + 22}>0</text>
+    </g>
+  </g>
+
+  <!-- Schritt 3: Messstellen aus dem Tafelbild, eine nach der anderen -->
+  <g data-schritt="3">
+    {marken.map(({ n, z, e }, i) => (
+      <g>
+        <line class="kb-duenn kb-gestrichelt" x1={r1(X(n))} y1={r1(Y(z / n) + 6)} x2={r1(X(n))} y2={oy} />
+        <text class={i === 2 ? 'kb-schrift kb-rechts' : 'kb-schrift kb-links'} x={r1(X(n) + (i === 2 ? -6 : 6))} y={oy - 12}>{z} statt {e}</text>
+      </g>
+    ))}
+  </g>
+
+  <!-- Schritt 4: relative Häufigkeit, dann die drei Punkte darauf -->
+  <g data-schritt="4">
+    <polyline class="kb-linie-rot" points={linie} />
+    {marken.map(({ n, z }) => <circle class="kb-punkt-rot" cx={r1(X(n))} cy={r1(Y(z / n))} r="5" />)}
+  </g>
 </svg>
 <figcaption class="mu-legende mt-4">
   <b>Der Rückstand wächst, die Kurve beruhigt sich.</b> Nach 60 Würfen fehlen 2 Sechsen, nach 900 Würfen 11 – nachgeholt wird nichts.
