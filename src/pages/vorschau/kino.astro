@@ -1,0 +1,1491 @@
+---
+/**
+ * Vorschau: die Startseite als Film. Nicht verlinkt, nicht in der Sitemap,
+ * noindex. Vorspann (Vorhang, Kranfahrt auf ein Koordinatenfeld, Linsenlicht),
+ * Prolog (ein Dodekaeder dreht dem Betrachter nacheinander seine zwölf Flächen
+ * zu, je ein Bereich des Mathematikunterrichts; am Ende fällt es auseinander),
+ * Akt I (Diagnose – jede Zahl füllt den Bildschirm, die Szene steht beim
+ * Scrollen, die Kamera fliegt durch die Zahlen), Akt II (Kamerafahrt über das
+ * Kernbild einer Stunde, die Leinwand schwenkt im Raum), Akt III (drei Ebenen
+ * im Raum auf einer Leinwand; Kamera kreist, am Ende Blick entlang der
+ * Prismenkanten), Abspann.
+ * Wer im System „weniger Bewegung“ eingestellt hat oder kein Skript hat,
+ * sieht jede Szene im Endzustand.
+ */
+import '../../styles/global.css';
+import { getCollection, getEntry } from 'astro:content';
+import Kernbild from '../../components/Kernbild.astro';
+import { werkzeuge } from '../../lib/werkzeuge';
+
+const themen = (await getCollection('themen', ({ data }) => !data.entwurf)).sort((a, b) => a.data.ordnung - b.data.ordnung);
+const stunden = await getCollection('stunden', ({ data }) => !data.entwurf);
+const fehlvorstellungen = themen.reduce((s, t) => s + t.data.fehlvorstellungen.length, 0);
+const lgs = await getEntry('stunden', 'lineare-gleichungssysteme-drei-faelle');
+const phasen = lgs?.data.phasen ?? [];
+const gesamt = phasen.reduce((s, p) => Math.max(s, p.minute + p.dauer), 0) || 90;
+const schrittName: Record<string, string> = { K: 'Klären', L: 'Lösen lassen', A: 'Abgleichen', R: 'Rückkoppeln' };
+
+// Vorspann-Graph: 60 Einheiten je Kästchen, Ursprung bei (90 | 510)
+const X = (x: number) => 90 + 60 * x;
+const Y = (y: number) => 510 - 60 * y;
+const raster = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+// Akt II: die drei Systeme des Kernbilds, groß beschriftet
+const faelle = [
+  { name: 'A', gl: 'x + y = 5 · x − y = 1', ergebnis: 'x = 3, y = 2', urteil: 'Genau eine Lösung' },
+  { name: 'B', gl: '2x + y = 4 · 2x + y = 7', ergebnis: '0 = 3', urteil: 'Keine Lösung' },
+  { name: 'C', gl: '2x + y = 4 · 4x + 2y = 8', ergebnis: '0 = 0', urteil: 'Alle Punkte der Geraden' },
+];
+
+// Prolog: das Fach als Dodekaeder, eine Fläche je Bereich des Mathematikunterrichts
+const flaechen = [
+  { name: 'Grundvorstellungen', trenn: 'Grund­vorstellungen', satz: 'Was ein Bruch bedeutet, bevor man mit ihm rechnet.' },
+  { name: 'Darstellen', satz: 'Situation, Tabelle, Graph, Term: eine Sache, vier Gestalten.' },
+  { name: 'Erklären', satz: 'Ausgearbeitete Beispiele, klare Schritte, nichts Überflüssiges.' },
+  { name: 'Üben', satz: 'Verteilt, gemischt, mit Rückmeldung – damit es bleibt.' },
+  { name: 'Aufgaben', satz: 'Eine gute Aufgabe trägt eine ganze Stunde.' },
+  { name: 'Problemlösen', satz: 'Wenn der Weg nicht vorher feststeht.' },
+  { name: 'Modellieren', satz: 'Die Welt in Mathematik übersetzen – und wieder zurück.' },
+  { name: 'Begründen', satz: 'Nicht nur dass, sondern warum. Vom Beispiel zum Beweis.' },
+  { name: 'Sprache', satz: 'Vom Alltagswort zum Fachbegriff.' },
+  { name: 'Diagnose', satz: 'Fehler zeigen, wie gedacht wurde.' },
+  { name: 'Rückmeldung', satz: 'Wissen, wo die Klasse steht – nicht erst in der Klassenarbeit.' },
+  { name: 'Planen', satz: 'Neunzig Minuten mit Ziel, Takt und Schluss.' },
+];
+
+// Akt III: dieselbe Geschichte im Raum. I + II ergibt 2x + 2z = 8; mit 2x + 2z = 5 bleibt 0 = 3.
+const raumTafeln = [
+  { name: 'Gleichung I', gl: 'x + y + z = 6', ergebnis: 'Eine Ebene.', wort: true, urteil: 'Unendlich viele Punkte erfüllen sie.' },
+  { name: 'Gleichung II', gl: 'x − y + z = 2', ergebnis: 'Eine Gerade.', wort: true, urteil: 'Zwei Ebenen schneiden sich in einer Geraden.' },
+  { name: 'Gleichung III', gl: 'x + y − z = 0', ergebnis: '(1 | 2 | 3)', urteil: 'Drei Ebenen, ein Punkt. Genau eine Lösung.' },
+  { name: 'Gleichung III, gekippt', gl: '2x + 2z = 5', ergebnis: '0 = 3', urteil: 'I + II ergibt 2x + 2z = 8. Keine Lösung.' },
+  { name: 'Blick entlang der Kanten', gl: 'I ∩ II, I ∩ III und II ∩ III sind parallel', ergebnis: 'Ein Prisma.', wort: true, urteil: 'Je zwei Ebenen schneiden sich, alle drei nie. Auch im Raum ist 0 = 3 eine Antwort.' },
+];
+---
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Vorschau · mathematik-unterrichten.de als Film</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+  <link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/libre-baskerville-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+</head>
+<body class="kino">
+
+  <!-- ============================ VORSPANN ============================ -->
+  <section class="vorspann" id="vorspann" aria-label="Vorspann">
+    <div class="balken balken-oben">
+      <a class="marke" href="/">mathematik<span>·</span>unterrichten</a>
+      <nav class="leiste" aria-label="Hauptbereiche">
+        <a href="/themen">Themen</a><a href="/stunden">Stunden</a><a href="/werkzeuge">Werkzeuge</a><a href="/suche">Suche</a>
+      </nav>
+    </div>
+
+    <div class="buehne">
+      <div class="kamera" aria-hidden="false">
+        <figure class="graph" aria-label="Zwei Geraden: erst ein Schnittpunkt, dann dieselbe Gerade, dann parallel">
+          <svg viewBox="0 0 640 600" role="img" aria-labelledby="g-t">
+            <title id="g-t">x + y = 5 und eine zweite Gerade, die sich dreht und verschiebt: eine Lösung, unendlich viele, keine.</title>
+            <defs>
+              <clipPath id="feld"><rect x={X(-0.4)} y={Y(8.4)} width={60 * 8.8} height={60 * 8.8} /></clipPath>
+              <radialGradient id="schein"><stop offset="0" stop-color="#ff8a4c" stop-opacity=".95" /><stop offset=".3" stop-color="#c05a2c" stop-opacity=".4" /><stop offset="1" stop-color="#c05a2c" stop-opacity="0" /></radialGradient>
+              <linearGradient id="streif" x1="0" x2="1"><stop offset="0" stop-color="#c05a2c" stop-opacity="0" /><stop offset=".42" stop-color="#ff9a5c" stop-opacity=".55" /><stop offset=".5" stop-color="#fff4e6" stop-opacity="1" /><stop offset=".58" stop-color="#ff9a5c" stop-opacity=".55" /><stop offset="1" stop-color="#c05a2c" stop-opacity="0" /></linearGradient>
+              <filter id="weich" x="-50%" y="-400%" width="200%" height="900%"><feGaussianBlur stdDeviation="2.2" /></filter>
+              <filter id="glimmen" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b" /><feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge></filter>
+            </defs>
+            <g class="g-raster">
+              {raster.map((i) => <line x1={X(i)} y1={Y(0)} x2={X(i)} y2={Y(8.2)} />)}
+              {raster.map((i) => <line x1={X(0)} y1={Y(i)} x2={X(8.2)} y2={Y(i)} />)}
+            </g>
+            <g class="g-achsen">
+              <line pathLength="1" x1={X(-0.4)} y1={Y(0)} x2={X(8.6)} y2={Y(0)} />
+              <line pathLength="1" x1={X(0)} y1={Y(-0.4)} x2={X(0)} y2={Y(8.6)} />
+            </g>
+            <g class="g-zahlen">
+              <polygon class="spitze" points={`${X(8.6) + 4},${Y(0)} ${X(8.6) - 10},${Y(0) - 6} ${X(8.6) - 10},${Y(0) + 6}`} />
+              <polygon class="spitze" points={`${X(0)},${Y(8.6) - 4} ${X(0) - 6},${Y(8.6) + 10} ${X(0) + 6},${Y(8.6) + 10}`} />
+              {raster.slice(1).map((i) => <line class="strich" x1={X(i)} y1={Y(0) - 5} x2={X(i)} y2={Y(0) + 5} />)}
+              {raster.slice(1).map((i) => <line class="strich" x1={X(0) - 5} y1={Y(i)} x2={X(0) + 5} y2={Y(i)} />)}
+              {[2, 4, 6, 8].map((i) => <text x={X(i)} y={Y(0) + 30}>{i}</text>)}
+              {[2, 4, 6, 8].map((i) => <text x={X(0) - 18} y={Y(i) + 6} text-anchor="end">{i}</text>)}
+              <text class="var" x={X(8.6)} y={Y(0) - 14}>x</text>
+              <text class="var" x={X(0) + 16} y={Y(8.6) + 8}>y</text>
+            </g>
+            <circle class="g-schein" cx={X(3)} cy={Y(2)} r="150" fill="url(#schein)" />
+            <g clip-path="url(#feld)">
+              <line class="g-a" pathLength="1" x1={X(-2)} y1={Y(7)} x2={X(8)} y2={Y(-3)} filter="url(#glimmen)" />
+              <line class="g-lauf" pathLength="1" x1={X(-2)} y1={Y(7)} x2={X(8)} y2={Y(-3)} />
+              <g class="g-b-dreh"><line class="g-b" pathLength="1" x1={X(-2)} y1={Y(-3)} x2={X(8)} y2={Y(7)} /></g>
+            </g>
+            <circle class="g-punkt" cx={X(3)} cy={Y(2)} r="8" />
+            <g class="g-flare">
+              <ellipse cx={X(3)} cy={Y(2)} rx="1100" ry="2.2" fill="url(#streif)" filter="url(#weich)" />
+              <ellipse cx={X(3)} cy={Y(2)} rx="520" ry="9" fill="url(#streif)" opacity=".35" filter="url(#weich)" />
+            </g>
+            <text class="g-antwort" x={X(3.6)} y={Y(2.9)} transform={`rotate(-45 ${X(3.6)} ${Y(2.9)})`} dy="20">0 = 3</text>
+          </svg>
+        </figure>
+      </div>
+
+      <div class="titelkarte">
+        <p class="kicker">Eine Seite für alle, die Mathematik unterrichten</p>
+        <h1>
+          <span class="zeile"><span class="innen z1">Gute Stunden</span></span>
+          <span class="zeile"><span class="innen z2">sind kein</span></span>
+          <span class="zeile"><span class="innen z3">Zufall.</span></span>
+        </h1>
+        <p class="unterzeile">Was die Forschung über das Lernen von Mathematik weiß – fertig für Ihre nächste Stunde. Kostenlos, ohne Anmeldung.</p>
+        <div class="knoepfe">
+          <a class="knopf knopf-licht" href="#prolog">Film ab</a>
+          <a class="knopf" href="/themen">Thema wählen</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="balken balken-unten">
+      <p class="untertitel u0">Eine Klasse rechnet. Am Ende steht da: 0 = 3.</p>
+      <p class="untertitel u1"><span class="gl">x + y = 5 &nbsp;·&nbsp; x − y = 1</span> Ein Schnittpunkt: x = 3, y = 2. Genau eine Lösung.</p>
+      <p class="untertitel u2"><span class="gl">x + y = 5 &nbsp;·&nbsp; 2x + 2y = 10</span> Die Rechnung endet bei 0 = 0. Jeder Punkt der Geraden.</p>
+      <p class="untertitel u3"><span class="gl">x + y = 5 &nbsp;·&nbsp; x + y = 8</span> Die Rechnung endet bei 0 = 3. Kein Fehler – eine Antwort.</p>
+      <button class="steuer ueberspringen" type="button" data-ueberspringen>Vorspann überspringen</button>
+      <button class="steuer nochmal" type="button" data-nochmal>Noch einmal</button>
+    </div>
+    <div class="vorhang vorhang-oben" aria-hidden="true"></div>
+    <div class="vorhang vorhang-unten" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="korn" aria-hidden="true"></div>
+  </section>
+
+  <!-- ============================ PROLOG ============================ -->
+  <section class="prolog" id="prolog" aria-label="Prolog: Ein Fach, zwölf Flächen">
+    <div class="strecke">
+    <div class="halt">
+      <div class="kopf">
+        <p class="kicker">Prolog</p>
+        <h2>Ein Fach,<br />zwölf Flächen</h2>
+        <p class="vorsatz">Fehler verstehen ist eine davon. Guter Mathematikunterricht hat alle zwölf zugleich im Blick – vom ersten Begriff bis zum Beweis, von der ersten Aufgabe bis zur Rückmeldung.</p>
+      </div>
+      <div class="buehne-koerper">
+        <canvas class="koerper" role="img" aria-label={`Ein Dodekaeder, das sich dreht. Seine zwölf Flächen tragen die Bereiche des Mathematikunterrichts: ${flaechen.map((f) => f.name).join(', ')}.`}></canvas>
+        <div class="raum-zoom">
+          <button type="button" data-zoom="1.15" aria-label="Vergrößern">+</button>
+          <button type="button" data-zoom="0.87" aria-label="Verkleinern">−</button>
+        </div>
+      </div>
+      <ol class="flaechen">
+        {flaechen.map((f, i) => (
+          <li><span class="nr">{String(i + 1).padStart(2, '0')} / 12</span><b>{f.trenn ?? f.name}</b><span class="satz">{f.satz}</span></li>
+        ))}
+      </ol>
+      <div class="finale">
+        <p class="finale-gross">Zwölf Flächen. Ein Fach.</p>
+        <p class="finale-klein">Drei davon zeigen die folgenden Akte.</p>
+      </div>
+      <div class="korn" aria-hidden="true"></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================ AKT I ============================ -->
+  <section class="akt-1" id="akt-1" aria-label="Akt I: Diagnose">
+    <div class="halt">
+      <div class="grosskarte" aria-hidden="true"><span class="ziffer">I</span><span class="aktname">Diagnose</span></div>
+      <div class="aktkarte"><span class="ziffer">I</span><span class="aktname">Diagnose</span></div>
+      <p class="frage">Welche dieser vier Zahlen ist am größten?</p>
+      <div class="staub" aria-hidden="true"></div>
+      <div class="solo" aria-hidden="true">
+        <span class="solo-zahl">0,75</span>
+        <span class="solo-zahl wort">drei<br />Viertel</span>
+        <span class="solo-zahl">75&#8239;%</span>
+        <span class="solo-zahl bruch"><span>6</span><span>8</span></span>
+      </div>
+      <div class="vier" aria-label="0,75 · drei Viertel · 75 % · 6/8">
+        <span class="zahl">0,75</span><span class="gleich">=</span>
+        <span class="zahl wort">drei Viertel</span><span class="gleich">=</span>
+        <span class="zahl">75&#8239;%</span><span class="gleich">=</span>
+        <span class="zahl bruch"><span>6</span><span>8</span></span>
+      </div>
+      <div class="stimmen">
+        <p class="stimme s1"><q>75&#8239;%, weil 75 die größte Zahl ist.</q><span>Die Prozentangabe wird als Zahl gelesen, nicht als Anteil.</span></p>
+        <p class="stimme s2"><q>6/8, weil da die größten Zahlen stehen.</q><span>Der Bruch wird als Zahlenpaar gelesen – dieselbe Regel, die später zu 1/2 + 1/3 = 2/5 führt.</span></p>
+        <p class="stimme s3"><q>Alle vier sind gleich groß.</q><span>Vier Kleider, eine Zahl. Wer anders antwortet, irrt nicht zufällig – er folgt einer Regel.</span></p>
+      </div>
+      <a class="weiter" href="/stunden/bruch-dezimal-prozent-drei-kleider-eine-zahl/">Zur Stunde: Drei Kleider, eine Zahl <span aria-hidden="true">→</span></a>
+      <div class="korn" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <!-- ============================ AKT II ============================ -->
+  <section class="akt-2" id="akt-2" aria-label="Akt II: Die Stunde">
+    <div class="strecke">
+    <div class="halt">
+      <div class="grosskarte" aria-hidden="true"><span class="ziffer">II</span><span class="aktname">Die Stunde</span></div>
+      <div class="kopf">
+        <div class="aktkarte"><span class="ziffer">II</span><span class="aktname">Die Stunde</span></div>
+        <h2>Gleichungssysteme:<br />Wenn nichts oder alles herauskommt</h2>
+        <p class="vorsatz">„0 = 3“ ist kein Rechenfehler, sondern eine Antwort. Neunzig Minuten, die aus einem verwirrenden Sonderfall den Normalfall machen.</p>
+      </div>
+      <div class="fahrt">
+        <div class="leinwand" data-zeichnen>
+          <Kernbild slug="lineare-gleichungssysteme-drei-faelle" />
+        </div>
+      </div>
+      <div class="tafeln" aria-hidden="true">
+        {faelle.map((f) => (
+          <div class="tafel">
+            <span class="tafel-name">System {f.name}</span>
+            <span class="tafel-gl">{f.gl}</span>
+            <span class="tafel-ergebnis">{f.ergebnis}</span>
+            <span class="tafel-urteil">{f.urteil}</span>
+          </div>
+        ))}
+      </div>
+      <div class="korn" aria-hidden="true"></div>
+    </div>
+    </div>
+    <div class="nachspann">
+      <ol class="zeitleiste" data-wachsen aria-label="Ablauf der Doppelstunde">
+        {phasen.map((p, i) => (
+          <li style={`--anteil:${p.dauer / gesamt}; --i:${i}`} class={`schritt-${p.schritt}`}>
+            <span class="minute">{p.minute}′</span>
+            <span class="balkenstueck"></span>
+            <span class="phase"><b>{p.schritt}</b> {p.titel}</span>
+          </li>
+        ))}
+      </ol>
+      <p class="legende-k">{Object.entries(schrittName).map(([k, v]) => <span><b>{k}</b> {v}</span>)}</p>
+      <a class="weiter" href={`/stunden/${lgs?.slug ?? ''}/`}>Die ganze Stunde ansehen <span aria-hidden="true">→</span></a>
+    </div>
+  </section>
+
+  <!-- ============================ AKT III ============================ -->
+  <section class="akt-3" id="akt-3" aria-label="Akt III: Der Raum">
+    <div class="strecke">
+    <div class="halt">
+      <div class="grosskarte" aria-hidden="true"><span class="ziffer">III</span><span class="aktname">Der Raum</span></div>
+      <div class="kopf">
+        <div class="aktkarte"><span class="ziffer">III</span><span class="aktname">Der Raum</span></div>
+        <h2>Drei Gleichungen,<br />drei Unbekannte</h2>
+        <p class="vorsatz">Im Raum ist jede lineare Gleichung eine Ebene. Aus zwei Geraden werden drei Flächen – und die Frage bleibt dieselbe: Wo treffen sie sich?</p>
+      </div>
+      <div class="buehne-raum">
+        <canvas class="raum" role="img" aria-label="Räumliches Koordinatensystem mit x-, y- und z-Achse und den Ebenen x + y + z = 6, x − y + z = 2 und x + y − z = 0, die sich im Punkt (1 | 2 | 3) schneiden"></canvas>
+        <div class="raum-zoom">
+          <button type="button" data-zoom="1.15" aria-label="Vergrößern">+</button>
+          <button type="button" data-zoom="0.87" aria-label="Verkleinern">−</button>
+        </div>
+      </div>
+      <div class="tafeln">
+        {raumTafeln.map((f) => (
+          <div class="tafel">
+            <span class="tafel-name">{f.name}</span>
+            <span class="tafel-gl">{f.gl}</span>
+            <span class={`tafel-ergebnis${f.wort ? ' wort' : ''}`}>{f.ergebnis}</span>
+            <span class="tafel-urteil">{f.urteil}</span>
+          </div>
+        ))}
+      </div>
+      <div class="korn" aria-hidden="true"></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ============================ ABSPANN ============================ -->
+  <section class="abspann" id="abspann" aria-label="Abspann">
+    <div class="strecke">
+    <div class="halt">
+      <div class="kennzahlen">
+        <p><b data-zahl={stunden.length}>{stunden.length}</b> fertige Stunden</p>
+        <p><b data-zahl={fehlvorstellungen}>{fehlvorstellungen}</b> Fehlvorstellungen</p>
+        <p><b data-zahl={werkzeuge.length}>{werkzeuge.length}</b> Werkzeuge</p>
+      </div>
+      <p class="kicker">Es wirken mit</p>
+      <ul class="rolle">
+        {themen.map((t) => <li>{t.data.titel}</li>)}
+      </ul>
+      <div class="schlussbild">
+        <p class="schluss">Kostenlos. Ohne Anmeldung.<br />Für morgen früh.</p>
+        <a class="knopf knopf-licht" href="/themen">Thema wählen</a>
+      </div>
+      <div class="korn" aria-hidden="true"></div>
+    </div>
+    </div>
+    <p class="hinweis">Vorschau – diese Seite ist nicht verlinkt und erscheint in keiner Suchmaschine.</p>
+  </section>
+
+  <style is:global>
+    .kino {
+      --nacht: #0b0b0c; --schwarz: #050505; --creme: #f6f2e8; --terra: #c05a2c; --terra-hell: #e0703c; --graphit: #847f72;
+      --display: 'Cormorant Garamond', 'Libre Baskerville', Georgia, serif;
+      --lese: 'Libre Baskerville', Georgia, serif;
+      --sans: 'Inter Tight', system-ui, sans-serif;
+      --weich: cubic-bezier(.2,.7,.2,1);
+      background: var(--schwarz); color: var(--creme); margin: 0;
+      -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums;
+    }
+    .kino a { color: inherit; text-decoration: none; }
+    .kino ::selection { background: var(--terra); color: #fff; }
+    .korn { position: absolute; inset: -50%; z-index: 6; pointer-events: none; opacity: 0.075; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+
+    /* ================= Vorspann ================= */
+    .vorspann {
+      position: relative; height: 100svh; min-height: 620px; display: grid; grid-template-rows: auto 1fr auto;
+      background: radial-gradient(ellipse 80% 70% at 66% 55%, #17110d 0%, var(--nacht) 50%, #000 100%);
+      overflow: hidden; isolation: isolate;
+    }
+    .balken { position: relative; z-index: 5; background: #000; display: flex; align-items: center; justify-content: space-between; gap: 2rem; padding: 0 clamp(1.25rem, 5vw, 5rem); }
+    .balken-oben { height: clamp(3.5rem, 9vh, 5.5rem); border-bottom: 1px solid rgb(246 242 232 / 0.06); }
+    .balken-unten { height: clamp(4.5rem, 12vh, 7.5rem); border-top: 1px solid rgb(246 242 232 / 0.06); justify-content: center; }
+    .marke { font-family: var(--display); font-weight: 600; font-size: 1.05rem; letter-spacing: 0.32em; text-transform: uppercase; }
+    .marke span { color: var(--terra); margin: 0 0.15em; }
+    .leiste { display: flex; gap: clamp(1rem, 2.5vw, 2.5rem); font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; color: rgb(246 242 232 / 0.6); }
+    .leiste a { transition: color .3s; }
+    .leiste a:hover { color: var(--creme); }
+    .vorhang { position: absolute; left: 0; right: 0; height: 50%; background: #000; z-index: 7; pointer-events: none; transform: scaleY(0); }
+    .vorhang-oben { top: 0; transform-origin: top; }
+    .vorhang-unten { bottom: 0; transform-origin: bottom; }
+    .vignette { position: absolute; inset: 0; z-index: 4; pointer-events: none; background: radial-gradient(ellipse 120% 90% at 55% 50%, transparent 45%, rgb(0 0 0 / 0.75) 100%); }
+
+    .buehne { position: relative; z-index: 2; min-height: 0; }
+    .kamera { position: absolute; top: 0; bottom: 0; right: 2vw; width: min(60vw, 118vh); perspective: 1100px; perspective-origin: 50% 20%; display: grid; place-items: center; }
+    .graph { margin: 0; width: 100%; height: 100%; display: grid; place-items: center end; transform-origin: 50% 70%; }
+    .graph svg { display: block; width: min(100%, calc((100svh - 21vh) * 0.97)); height: auto; overflow: visible; }
+    .g-raster line { stroke: rgb(246 242 232 / 0.085); stroke-width: 1; }
+    .g-achsen line { stroke: rgb(246 242 232 / 0.75); stroke-width: 1.5; stroke-dasharray: 1; }
+    .g-zahlen text { fill: rgb(246 242 232 / 0.45); font-family: var(--sans); font-size: 15px; text-anchor: middle; letter-spacing: 0.08em; }
+    .g-zahlen .spitze { fill: rgb(246 242 232 / 0.75); }
+    .g-zahlen .strich { stroke: rgb(246 242 232 / 0.6); stroke-width: 1.5; }
+    .g-zahlen .var { font-family: var(--lese); font-style: italic; font-size: 22px; fill: rgb(246 242 232 / 0.8); }
+    .g-a, .g-b, .g-lauf { fill: none; stroke-linecap: round; stroke-dasharray: 1; }
+    .g-a { stroke: var(--creme); stroke-width: 3; }
+    .g-b { stroke: var(--graphit); stroke-width: 3; }
+    .g-lauf { stroke: #fff6ea; stroke-width: 6; stroke-dasharray: 0.16 1.4; opacity: 0; filter: drop-shadow(0 0 8px #ff9a5c); }
+    .g-b-dreh { transform-box: view-box; transform-origin: 270px 390px; }
+    .g-punkt { fill: #ff8a4c; }
+    .g-schein { mix-blend-mode: screen; }
+    .g-flare { transform-box: view-box; transform-origin: 270px 390px; mix-blend-mode: screen; opacity: 0; }
+    .g-antwort { font-family: var(--display); font-weight: 600; font-size: 58px; fill: var(--terra-hell); text-anchor: middle; opacity: 0; filter: drop-shadow(0 0 14px rgb(224 112 60 / 0.6)); }
+
+    .titelkarte { position: relative; z-index: 3; height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(1.25rem, 5vw, 5rem); max-width: 58rem; box-sizing: border-box; }
+    .kicker { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; color: var(--terra-hell); margin: 0 0 1.5rem; }
+    .titelkarte h1 { font-family: var(--display); font-weight: 500; font-size: clamp(3.6rem, 8.6vw, 11rem); line-height: 0.86; letter-spacing: -0.012em; margin: 0; color: #fff; text-shadow: 0 0 60px rgb(0 0 0 / 0.9), 0 2px 30px rgb(0 0 0 / 0.8); }
+    .zeile { display: block; overflow: hidden; padding: 0.04em 0 0.12em; margin-bottom: -0.12em; perspective: 700px; perspective-origin: 30% 100%; }
+    .innen { display: block; transform-origin: 50% 100%; backface-visibility: hidden; }
+    .z2 { padding-left: 0.62em; color: var(--creme); }
+    .z3 { padding-left: 0.62em; font-weight: 600; color: var(--creme); }
+    .unterzeile { font-family: var(--lese); font-size: clamp(1rem, 1.2vw, 1.15rem); line-height: 1.75; color: rgb(246 242 232 / 0.75); max-width: 30em; margin: 2rem 0 2.25rem; text-shadow: 0 0 20px #000, 0 0 40px #000; }
+    .knoepfe { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .knopf { display: inline-flex; align-items: center; min-height: 3.25rem; padding: 0 1.75rem; border: 1px solid rgb(246 242 232 / 0.35); background: rgb(0 0 0 / 0.35); font-family: var(--sans); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; transition: border-color .3s, background .3s, box-shadow .3s; }
+    .knopf:hover { border-color: var(--creme); background: rgb(246 242 232 / 0.06); }
+    .knopf-licht { border-color: var(--terra); background: var(--terra); color: #fff; box-shadow: 0 0 40px -6px rgb(224 112 60 / 0.6); }
+    .knopf-licht:hover { background: var(--terra-hell); border-color: var(--terra-hell); box-shadow: 0 0 70px -4px rgb(224 112 60 / 0.85); }
+
+    .untertitel { position: absolute; left: 50%; top: 50%; width: min(80vw, 52rem); transform: translate(-50%, -50%); margin: 0; text-align: center; font-family: var(--lese); font-style: italic; font-size: clamp(0.95rem, 1.35vw, 1.2rem); line-height: 1.6; color: rgb(246 242 232 / 0.92); opacity: 0; }
+    .untertitel .gl { display: block; font-size: 0.85em; letter-spacing: 0.04em; color: var(--terra-hell); margin-bottom: 0.3rem; }
+    .steuer { position: absolute; right: clamp(1.25rem, 5vw, 5rem); top: 50%; transform: translateY(-50%); background: none; border: 0; padding: 0.5rem 0; color: rgb(246 242 232 / 0.42); font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; opacity: 0; pointer-events: none; transition: color .3s; }
+    .steuer:hover { color: var(--creme); }
+
+    /* Endzustand: ohne Bewegung, ohne Skript oder nach „überspringen“ */
+    .vorspann:not(.laeuft) .g-b-dreh { transform: translate(90px, -90px) rotate(90deg); }
+    .vorspann:not(.laeuft) .u3, .vorspann:not(.laeuft) .g-antwort { opacity: 1; }
+    .vorspann:not(.laeuft) .g-achsen line, .vorspann:not(.laeuft) .g-a, .vorspann:not(.laeuft) .g-b { stroke-dasharray: none; }
+    .vorspann.fertig .nochmal { opacity: 1; pointer-events: auto; }
+
+    /* Ablauf: 16 Sekunden */
+    @media (prefers-reduced-motion: no-preference) {
+      .laeuft .korn { animation: korn 0.9s steps(5) infinite; }
+      .laeuft .vorhang { animation: vorhang 1.7s 0.15s both cubic-bezier(.7,0,.2,1); }
+      .laeuft .balken-oben > * { animation: auf 1.6s 0.9s both; }
+      .laeuft .g-raster { animation: einblenden 2.2s 0.6s both; }
+      .laeuft .g-achsen line { animation: zeichnen 1.4s 0.9s both cubic-bezier(.6,0,.2,1); }
+      .laeuft .g-zahlen { animation: einblenden 1.2s 1.8s both; }
+      .laeuft .graph { animation: kran 5.2s 1.4s both cubic-bezier(.45,0,.15,1); }
+      .laeuft .g-a { animation: zeichnen 1.6s 2.2s both cubic-bezier(.6,0,.2,1), a-farbe 16s 0s both; }
+      .laeuft .g-b { animation: zeichnen 1.6s 3.0s both cubic-bezier(.6,0,.2,1); }
+      .laeuft .g-lauf { animation: lauf 16s 0s both linear; }
+      .laeuft .g-b-dreh { animation: b-weg 16s 0s both cubic-bezier(.65,0,.35,1); }
+      .laeuft .g-punkt { animation: punkt 16s 0s both; }
+      .laeuft .g-schein { animation: schein 16s 0s both; }
+      .laeuft .g-flare { animation: flare 16s 0s both; }
+      .laeuft .g-antwort { animation: scharf 1.8s 14.0s both var(--weich); }
+      .laeuft .kicker { animation: auf 1.4s 5.0s both var(--weich); }
+      .laeuft .z1 { animation: hoch 1.3s 5.4s both cubic-bezier(.2,.8,.1,1); }
+      .laeuft .z2 { animation: hoch 1.3s 5.65s both cubic-bezier(.2,.8,.1,1); }
+      .laeuft .z3 { animation: hoch 1.3s 5.9s both cubic-bezier(.2,.8,.1,1); }
+      .laeuft .unterzeile { animation: auf 1.4s 6.8s both var(--weich); }
+      .laeuft .knoepfe { animation: auf 1.4s 7.2s both var(--weich); }
+      .laeuft .u0 { animation: unter0 16s 0s both; }
+      .laeuft .u1 { animation: unter1 16s 0s both; }
+      .laeuft .u2 { animation: unter2 16s 0s both; }
+      .laeuft .u3 { animation: unter3 16s 0s both; }
+      .laeuft .ueberspringen { animation: steuer 16s 0s both; pointer-events: auto; }
+      .laeuft .nochmal { animation: einblenden 1s 15.6s both; pointer-events: auto; }
+    }
+
+    @keyframes korn { 0% { transform: translate(0,0) } 20% { transform: translate(-7%,4%) } 40% { transform: translate(5%,-6%) } 60% { transform: translate(-3%,8%) } 80% { transform: translate(8%,2%) } 100% { transform: translate(0,0) } }
+    @keyframes vorhang { from { transform: scaleY(1); } to { transform: scaleY(0); } }
+    @keyframes auf { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+    @keyframes hoch { 0% { transform: translateY(70%) rotateX(-88deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: none; opacity: 1; } }
+    @keyframes scharf { from { opacity: 0; filter: blur(14px); } to { opacity: 1; filter: blur(0) drop-shadow(0 0 14px rgb(224 112 60 / 0.6)); } }
+    @keyframes einblenden { from { opacity: 0 } to { opacity: 1 } }
+    @keyframes zeichnen { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+    @keyframes kran { from { transform: rotateX(66deg) rotateZ(-10deg) scale(1.65) translateY(16%); } to { transform: none; } }
+    /* Gerade B: 8,0–9,6 s auf A drehen, 12,6–14,0 s parallel verschieben */
+    @keyframes b-weg {
+      0%, 50% { transform: translate(0px, 0px) rotate(0deg); }
+      60%, 78.75% { transform: translate(0px, 0px) rotate(90deg); }
+      87.5%, 100% { transform: translate(90px, -90px) rotate(90deg); }
+    }
+    @keyframes a-farbe {
+      0%, 60% { stroke: var(--creme); stroke-width: 3; }
+      62%, 77.5% { stroke: #ff8a4c; stroke-width: 5.5; }
+      80%, 100% { stroke: var(--creme); stroke-width: 3; }
+    }
+    @keyframes lauf {
+      0%, 61% { opacity: 0; stroke-dashoffset: 1.3; }
+      62% { opacity: 1; }
+      69% { stroke-dashoffset: -0.25; opacity: 1; }
+      69.5% { opacity: 0; stroke-dashoffset: 1.3; }
+      70% { opacity: 1; stroke-dashoffset: 1.3; }
+      77% { stroke-dashoffset: -0.25; opacity: 1; }
+      77.5%, 100% { opacity: 0; stroke-dashoffset: -0.25; }
+    }
+    @keyframes punkt { 0%, 27.5% { opacity: 0; r: 0; } 29% { opacity: 1; r: 13px; } 30.5%, 48% { opacity: 1; r: 8px; } 50%, 100% { opacity: 0; r: 8px; } }
+    @keyframes schein { 0%, 27.5% { opacity: 0; } 29% { opacity: 1; } 32%, 47% { opacity: .75; } 50%, 100% { opacity: 0; } }
+    @keyframes flare { 0%, 27.5% { opacity: 0; transform: scaleX(0.05); } 29% { opacity: 1; transform: scaleX(1); } 33%, 47% { opacity: .55; transform: scaleX(.85); } 50%, 100% { opacity: 0; transform: scaleX(.85); } }
+    @keyframes unter0 { 0%, 5% { opacity: 0 } 8.5%, 21% { opacity: 1 } 23.5%, 100% { opacity: 0 } }
+    @keyframes unter1 { 0%, 28.5% { opacity: 0 } 30.5%, 47% { opacity: 1 } 49.5%, 100% { opacity: 0 } }
+    @keyframes unter2 { 0%, 60.5% { opacity: 0 } 62.5%, 76% { opacity: 1 } 78.5%, 100% { opacity: 0 } }
+    @keyframes unter3 { 0%, 87.5% { opacity: 0 } 90%, 100% { opacity: 1 } }
+    @keyframes steuer { 0%, 4% { opacity: 0 } 7%, 92% { opacity: 1 } 95%, 100% { opacity: 0; visibility: hidden; } }
+
+    /* ================= Aktkarten ================= */
+    .aktkarte { display: flex; align-items: baseline; gap: 1.25rem; }
+    .aktkarte .ziffer { font-family: var(--display); font-weight: 500; font-size: clamp(3.5rem, 6vw, 6rem); line-height: 0.8; color: transparent; -webkit-text-stroke: 1px rgb(224 112 60 / 0.85); }
+    .aktname { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.4em; text-transform: uppercase; color: rgb(246 242 232 / 0.6); }
+    .grosskarte { display: none; }
+    .halt { position: relative; }
+
+    /* ================= Prolog: Ein Fach, zwölf Flächen ================= */
+    .prolog { position: relative; background: #000; }
+    .prolog .halt { padding: clamp(5rem, 14vh, 10rem) clamp(1.25rem, 5vw, 5rem) clamp(4rem, 10vh, 7rem); max-width: 1280px; margin: 0 auto; }
+    .prolog .kicker { margin-bottom: 1rem; }
+    .prolog h2 { font-family: var(--display); font-weight: 500; font-size: clamp(2.6rem, 6.2vw, 6.6rem); line-height: 0.95; color: #fff; margin: 0; }
+    .buehne-koerper { display: none; position: relative; height: min(70vh, 640px); margin-top: 3rem; }
+    .prolog.bereit .buehne-koerper { display: block; }
+    .koerper { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+    .koerper:active { cursor: grabbing; }
+    .flaechen { list-style: none; padding: 0; margin: 3rem 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2.25rem 3rem; }
+    .flaechen li { display: grid; gap: 0.45rem; align-content: start; }
+    .flaechen .nr { font-family: var(--sans); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.3em; color: var(--terra-hell); }
+    .flaechen b { font-family: var(--display); font-weight: 600; font-size: clamp(1.6rem, 2.4vw, 2.2rem); line-height: 1; color: #fff; }
+    .flaechen .satz { font-family: var(--lese); font-style: italic; font-size: 0.98rem; line-height: 1.6; color: rgb(246 242 232 / 0.65); }
+    .finale { margin-top: 4rem; text-align: center; }
+    .finale-gross { font-family: var(--display); font-weight: 500; font-size: clamp(2.4rem, 5vw, 5rem); line-height: 1; color: #fff; margin: 0; }
+    .finale-klein { font-family: var(--lese); font-style: italic; font-size: clamp(1rem, 1.3vw, 1.2rem); color: rgb(246 242 232 / 0.65); margin: 1.25rem 0 0; }
+    .prolog .halt > .korn { display: none; }
+
+    .prolog.bewegt .strecke { height: 1000vh; }
+    .prolog.bewegt .halt { position: sticky; top: 0; height: 100svh; max-width: none; padding: 0; overflow: hidden; background: radial-gradient(ellipse 65% 60% at 64% 50%, #150f0b, #050505 62%, #000); }
+    .prolog.bewegt .halt > .korn { display: block; }
+    .prolog.bewegt .kopf { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(1.25rem, 5vw, 5rem); max-width: 1280px; margin: 0 auto; z-index: 3; pointer-events: none; }
+    .prolog.bewegt .kopf .vorsatz { max-width: 26em; }
+    .prolog.bewegt .buehne-koerper { position: absolute; inset: 0; height: auto; margin: 0; z-index: 1; }
+    .prolog.bewegt .raum-zoom { position: absolute; right: clamp(1.25rem, 3vw, 3rem); top: clamp(1.25rem, 4vh, 2.5rem); }
+    .prolog.bewegt .flaechen { position: absolute; inset: 0; margin: 0; display: block; z-index: 2; pointer-events: none; }
+    .prolog.bewegt .flaechen::before { content: ''; position: absolute; inset: 0; opacity: var(--tafelgrund, 0); transition: opacity .8s var(--weich);
+      background: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.85) 22%, rgb(0 0 0 / 0.35) 36%, transparent 46%); }
+    .prolog.bewegt .flaechen li { position: absolute; left: clamp(1.25rem, 5vw, 5rem); top: 0; bottom: 0; width: min(30rem, 36vw); display: flex; flex-direction: column; justify-content: center; gap: 1rem; }
+    .prolog.bewegt .flaechen b { font-size: clamp(3rem, 5.6vw, 6rem); line-height: 0.95; hyphens: manual; text-shadow: 0 0 50px rgb(224 112 60 / 0.3); }
+    .prolog.bewegt .flaechen .satz { font-size: clamp(1.05rem, 1.4vw, 1.35rem); line-height: 1.6; color: rgb(246 242 232 / 0.78); }
+    .bewegt .flaechen li[data-ab] { transform: translateY(34px); filter: blur(8px); }
+    .bewegt .flaechen li[data-ab].weg { opacity: 0; transform: translateY(-34px); filter: blur(8px); }
+    .prolog.bewegt .finale { position: absolute; left: 0; right: 0; bottom: 8vh; margin: 0; padding: 0 1.25rem; z-index: 3; pointer-events: none; }
+    .prolog.bewegt .finale-gross { font-size: clamp(2.6rem, 5.4vw, 5.6rem); text-shadow: 0 0 40px #000, 0 0 80px #000; }
+    .bewegt .finale[data-ab] { transform: translateY(24px) scale(1.04); filter: blur(10px); }
+
+    /* ================= Akt I ================= */
+    .akt-1 { position: relative; background: var(--schwarz); }
+    .akt-1 .halt { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2.5rem; text-align: center; padding: 6rem clamp(1.25rem, 5vw, 5rem); box-sizing: border-box; overflow: hidden;
+      background: radial-gradient(ellipse 60% 45% at 50% 52%, rgb(192 90 44 / calc(0.04 + var(--licht, 0) * 0.2)), transparent 70%); }
+    .akt-1 .aktkarte { align-self: flex-start; }
+    .frage { font-family: var(--lese); font-style: italic; font-size: clamp(1.1rem, 1.9vw, 1.7rem); color: rgb(246 242 232 / 0.82); margin: 0; }
+    .solo { display: none; }
+    .vier { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 clamp(0.75rem, 2.5vw, 2.75rem); font-family: var(--display); font-weight: 500; color: #fff; }
+    .zahl { font-size: clamp(3rem, 9vw, 9rem); line-height: 1; }
+    .zahl.wort { font-size: clamp(2rem, 5.2vw, 5.2rem); }
+    .bruch { display: inline-flex; flex-direction: column; align-items: center; line-height: 0.95; }
+    .vier .bruch { font-size: clamp(2.2rem, 5.5vw, 5.5rem); }
+    .bruch > span:first-child { border-bottom: 0.045em solid currentColor; padding: 0 0.15em 0.04em; }
+    .gleich { font-size: clamp(2rem, 5vw, 5rem); color: var(--terra-hell); text-shadow: 0 0 24px rgb(224 112 60 / 0.7); }
+    .stimmen { display: grid; gap: 2rem; width: min(92vw, 46rem); }
+    .stimme { margin: 0; }
+    .stimme q { display: block; font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 2.6vw, 2.3rem); quotes: '„' '“'; color: var(--creme); }
+    .stimme span { display: block; margin-top: 0.75rem; font-family: var(--lese); font-style: italic; font-size: clamp(0.95rem, 1.15vw, 1.08rem); line-height: 1.7; color: rgb(246 242 232 / 0.62); }
+    .stimme.s3 q { color: var(--terra-hell); text-shadow: 0 0 30px rgb(224 112 60 / 0.5); }
+    .weiter { display: inline-block; font-family: var(--sans); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.26em; text-transform: uppercase; border-bottom: 1px solid var(--terra); padding-bottom: 0.4rem; transition: color .3s; }
+    .weiter:hover { color: var(--terra-hell); }
+
+    /* Bewegte Fassung: die Szene steht, Elemente kommen und gehen nach Fortschritt */
+    .akt-1.bewegt { height: 640vh; }
+    .akt-1.bewegt .halt { position: sticky; top: 0; height: 100svh; min-height: 0; padding: 0; display: block; }
+    .bewegt [data-ab] { opacity: 0; transition: opacity 1s var(--weich), transform 1.1s var(--weich), filter 1s var(--weich); }
+    html body.kino .bewegt [data-ab].da { opacity: 1; transform: none; filter: none; }
+    .akt-1.bewegt .grosskarte { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; }
+    .grosskarte .ziffer { font-family: var(--display); font-weight: 500; font-size: min(62vh, 44vw); line-height: 0.8; color: transparent; -webkit-text-stroke: 1.5px rgb(224 112 60 / 0.9); filter: drop-shadow(0 0 30px rgb(224 112 60 / 0.35)); }
+    .grosskarte .aktname { font-size: 0.85rem; letter-spacing: 0.6em; }
+    .bewegt .grosskarte[data-ab] { transform: scale(1.18); filter: blur(8px); }
+    .bewegt .grosskarte[data-ab].weg { opacity: 0; transform: scale(0.82); filter: blur(10px); }
+    .akt-1.bewegt .aktkarte { position: absolute; top: clamp(1.5rem, 6vh, 4rem); left: clamp(1.25rem, 5vw, 5rem); }
+    .akt-1.bewegt .frage { position: absolute; left: 0; right: 0; top: 15vh; padding: 0 1.25rem; }
+    .akt-1.bewegt .frage[data-ab] { transform: translateY(14px); }
+    .akt-1.bewegt .solo { display: block; position: absolute; inset: 0; pointer-events: none; }
+    .solo-zahl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-weight: 500; color: #fff; font-size: min(36vw, 52vh); line-height: 0.9; letter-spacing: -0.02em; text-shadow: 0 0 80px rgb(224 112 60 / 0.25); }
+    .solo-zahl.wort { font-size: min(17vw, 26vh); line-height: 0.92; text-align: center; }
+    .solo-zahl.bruch { flex-direction: column; font-size: min(24vw, 32vh); line-height: 0.95; }
+    .solo-zahl.bruch > span:first-child { border-bottom-width: 0.03em; }
+    /* Flug in die Tiefe: Zahlen und Ziffernstaub liegen hintereinander im Raum, die Kamera fährt hindurch */
+    .akt-1.bewegt .halt { perspective: 900px; perspective-origin: 50% 50%; overflow: hidden; }
+    .akt-1.bewegt .solo, .akt-1.bewegt .staub { transform-style: preserve-3d; }
+    .akt-1.bewegt .solo-zahl { opacity: 0; will-change: transform, opacity; backface-visibility: hidden; }
+    .staub { display: none; }
+    .akt-1.bewegt .staub { display: block; position: absolute; inset: 0; pointer-events: none; }
+    .staub span { position: absolute; left: 50%; top: 50%; font-family: var(--display); font-weight: 500; color: var(--creme); line-height: 1; will-change: transform, opacity; opacity: 0; }
+    .staub span.terra { color: var(--terra-hell); text-shadow: 0 0 18px rgb(224 112 60 / 0.6); }
+    .akt-1.bewegt .vier { position: absolute; left: 0; right: 0; top: 27vh; }
+    .bewegt .vier [data-ab] { transform: translateY(30px) scale(1.06); filter: blur(10px); }
+    .bewegt .vier .gleich[data-ab] { transform: scale(0.4); }
+    .akt-1.bewegt .stimmen { display: block; position: absolute; left: 50%; top: 60vh; transform: translateX(-50%); }
+    .akt-1.bewegt .stimme { position: absolute; left: 0; right: 0; top: 0; }
+    .bewegt .stimme[data-ab] { transform: translateY(26px); filter: blur(6px); }
+    .bewegt .stimme[data-ab].weg { opacity: 0; transform: translateY(-20px); filter: blur(6px); }
+    .akt-1.bewegt .weiter { position: absolute; left: 50%; bottom: 8vh; transform: translateX(-50%); }
+    .akt-1.bewegt .weiter[data-ab] { transform: translate(-50%, 12px); }
+    .akt-1.bewegt .weiter[data-ab].da { transform: translateX(-50%); }
+    .akt-1:not(.bewegt) .stimme.s1, .akt-1:not(.bewegt) .stimme.s2, .akt-1 .halt > .korn { display: none; }
+    .akt-1.bewegt .halt > .korn { display: block; }
+
+    /* ================= Akt II ================= */
+    .akt-2 { position: relative; background: var(--nacht); }
+    .akt-2 .halt { padding: clamp(5rem, 14vh, 10rem) clamp(1.25rem, 5vw, 5rem) 0; }
+    .akt-2 .kopf { max-width: 1280px; margin: 0 auto; }
+    .akt-2 h2 { font-family: var(--display); font-weight: 500; font-size: clamp(2.6rem, 6.2vw, 6.6rem); line-height: 0.95; color: #fff; margin: 2.5rem 0 0; }
+    .vorsatz { font-family: var(--lese); font-size: clamp(1.02rem, 1.3vw, 1.22rem); line-height: 1.8; color: rgb(246 242 232 / 0.72); max-width: 36em; margin: 2rem 0 0; }
+    .fahrt { margin: clamp(3rem, 8vh, 6rem) auto 0; max-width: 1100px; }
+    .leinwand .mu-kernbild-zoom { display: none; }
+    .leinwand .mu-kernbild figcaption { padding-right: 0; max-width: 46em; margin: 2rem auto 0; text-align: center; font-family: var(--lese); color: rgb(246 242 232 / 0.75); }
+    .tafeln { display: none; }
+    .nachspann { padding: clamp(3rem, 8vh, 6rem) clamp(1.25rem, 5vw, 5rem) clamp(5rem, 12vh, 8rem); max-width: 1280px; margin: 0 auto; }
+    .zeitleiste { list-style: none; display: flex; gap: 4px; padding: 0; margin: 0; }
+    .zeitleiste li { flex: var(--anteil) 1 0; min-width: 0; display: grid; gap: 0.6rem; }
+    .minute { font-family: var(--sans); font-size: 0.66rem; letter-spacing: 0.14em; color: rgb(246 242 232 / 0.4); }
+    .balkenstueck { height: 3px; background: var(--graphit); transform-origin: left; }
+    .schritt-K .balkenstueck { background: var(--creme); }
+    .schritt-L .balkenstueck { background: var(--terra); box-shadow: 0 0 12px rgb(224 112 60 / 0.6); }
+    .phase { font-family: var(--sans); font-size: 0.74rem; line-height: 1.35; color: rgb(246 242 232 / 0.7); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    .phase b { color: #fff; margin-right: 0.3em; }
+    .legende-k { display: flex; flex-wrap: wrap; gap: 1.5rem; font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.08em; color: rgb(246 242 232 / 0.45); margin-top: 1.5rem; }
+    .legende-k b { color: var(--creme); }
+    .nachspann .weiter { margin-top: 3.5rem; }
+    .akt-2 .halt > .korn { display: none; }
+
+    /* Bewegte Fassung: Kamerafahrt über die drei Graphen */
+    .akt-2.bewegt .strecke { height: 720vh; }
+    .akt-2.bewegt .halt { position: sticky; top: 0; height: 100svh; padding: 0; overflow: hidden; background: radial-gradient(ellipse 70% 60% at 60% 50%, #15100c, var(--nacht) 60%, #000); }
+    .akt-2.bewegt .halt > .korn { display: block; }
+    .akt-2.bewegt .grosskarte { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; z-index: 3; }
+    .akt-2.bewegt .kopf { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(1.25rem, 5vw, 5rem); max-width: 1280px; margin: 0 auto; z-index: 3; }
+    .bewegt .kopf[data-ab] { transform: translateY(30px); filter: blur(8px); }
+    .bewegt .kopf[data-ab].weg { opacity: 0; transform: translateY(-40px); filter: blur(8px); }
+    .akt-2.bewegt .fahrt { position: absolute; inset: 0; margin: 0; max-width: none; display: grid; place-items: center; z-index: 1; }
+    .akt-2.bewegt .leinwand { width: min(88vw, 112svh); transform-origin: 50% 50%; will-change: transform; }
+    .akt-2.bewegt .leinwand .mu-kernbild figcaption { opacity: var(--zeile, 0); transition: opacity .6s; }
+    .akt-2.bewegt .tafeln { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .akt-2.bewegt .tafeln::before { content: ''; position: absolute; inset: 0; opacity: var(--tafelgrund, 0); transition: opacity .8s var(--weich);
+      background: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.94) 28%, rgb(0 0 0 / 0.6) 40%, transparent 54%); }
+    .tafel { position: absolute; left: clamp(1.25rem, 5vw, 5rem); bottom: 14vh; display: grid; gap: 0.6rem; max-width: 30rem; }
+    .tafel-name { font-family: var(--sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.4em; text-transform: uppercase; color: rgb(246 242 232 / 0.55); }
+    .tafel-gl { font-family: var(--lese); font-style: italic; font-size: clamp(1rem, 1.5vw, 1.35rem); color: var(--terra-hell); }
+    .tafel-ergebnis { font-family: var(--display); font-weight: 600; font-size: clamp(4.5rem, 10vw, 10rem); line-height: 0.9; color: #fff; text-shadow: 0 0 50px rgb(0 0 0 / 0.9); }
+    .tafel-urteil { font-family: var(--display); font-weight: 500; font-size: clamp(1.6rem, 2.6vw, 2.5rem); color: var(--creme); }
+    .bewegt .tafel[data-ab] { transform: translateX(-30px); filter: blur(8px); }
+    .bewegt .tafel[data-ab].weg { opacity: 0; transform: translateX(30px); filter: blur(8px); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .bewegt[data-zeichnen] .kb-linie, .bewegt[data-zeichnen] .kb-linie-grau, .bewegt[data-zeichnen] .kb-linie-rot { stroke-dasharray: 1; stroke-dashoffset: 1; }
+      .bewegt[data-zeichnen].sichtbar .kb-linie, .bewegt[data-zeichnen].sichtbar .kb-linie-grau, .bewegt[data-zeichnen].sichtbar .kb-linie-rot { animation: zeichnen 1.8s both cubic-bezier(.6,0,.2,1); animation-delay: calc(var(--n, 0) * 35ms); }
+      .bewegt[data-zeichnen] .kb-punkt-rot { opacity: 0; }
+      .bewegt[data-zeichnen].sichtbar .kb-punkt-rot { animation: einblenden .8s 1.6s both; }
+      .bewegt[data-zeichnen] .kb-linie-rot { filter: drop-shadow(0 0 6px rgb(224 112 60 / 0.8)); }
+      .bewegt[data-wachsen] .balkenstueck { transform: scaleX(0); }
+      .bewegt[data-wachsen].sichtbar .balkenstueck { transition: transform 1s cubic-bezier(.6,0,.2,1); transition-delay: calc(var(--i) * 0.18s); transform: scaleX(1); }
+    }
+
+    /* ================= Akt III: Der Raum ================= */
+    .akt-3 { position: relative; background: #000; }
+    .akt-3 .halt { padding: clamp(5rem, 14vh, 10rem) clamp(1.25rem, 5vw, 5rem) clamp(4rem, 10vh, 7rem); max-width: 1280px; margin: 0 auto; }
+    .akt-3 h2 { font-family: var(--display); font-weight: 500; font-size: clamp(2.6rem, 6.2vw, 6.6rem); line-height: 0.95; color: #fff; margin: 2.5rem 0 0; }
+    .akt-3 .grosskarte, .akt-3 .halt > .korn { display: none; }
+    .buehne-raum { position: relative; height: min(70vh, 640px); margin-top: 3rem; }
+    .raum { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+    .raum:active { cursor: grabbing; }
+    .raum-zoom { position: absolute; right: 0; top: 0; display: flex; gap: 0.5rem; z-index: 4; }
+    .raum-zoom button { width: 2.6rem; height: 2.6rem; border: 1px solid rgb(246 242 232 / 0.35); background: rgb(0 0 0 / 0.4); color: var(--creme); font-family: var(--display); font-size: 1.5rem; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); transition: border-color .3s, color .3s; }
+    .raum-zoom button:hover { border-color: var(--terra-hell); color: var(--terra-hell); }
+    .akt-3:not(.bewegt) .tafeln { display: grid; gap: 3rem; margin-top: 3rem; }
+    .akt-3:not(.bewegt) .tafel { position: static; }
+    .tafel-ergebnis.wort { font-size: clamp(3.4rem, 7vw, 7rem); }
+
+    .akt-3.bewegt .strecke { height: 780vh; }
+    .akt-3.bewegt .halt { position: sticky; top: 0; height: 100svh; max-width: none; padding: 0; overflow: hidden; background: radial-gradient(ellipse 70% 65% at 62% 50%, #130e0b, #050505 62%, #000); }
+    .akt-3.bewegt .halt > .korn { display: block; }
+    .akt-3.bewegt .grosskarte { display: flex; position: absolute; inset: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2rem; z-index: 3; }
+    .akt-3.bewegt .kopf { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 clamp(1.25rem, 5vw, 5rem); max-width: 1280px; margin: 0 auto; z-index: 3; }
+    .akt-3.bewegt .buehne-raum { position: absolute; inset: 0; height: auto; margin: 0; z-index: 1; }
+    .akt-3.bewegt .buehne-raum[data-ab] { transform: scale(1.06); filter: blur(6px); }
+    .akt-3.bewegt .raum-zoom { right: clamp(1.25rem, 3vw, 3rem); top: clamp(1.25rem, 4vh, 2.5rem); }
+    .akt-3.bewegt .tafeln { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+    .akt-3.bewegt .tafeln::before { content: ''; position: absolute; inset: 0; opacity: var(--tafelgrund, 0); transition: opacity .8s var(--weich);
+      background: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.9) 24%, rgb(0 0 0 / 0.45) 36%, transparent 48%); }
+
+    /* ================= Abspann ================= */
+    .abspann { background: #000; text-align: center; padding: clamp(6rem, 18vh, 12rem) 1.25rem clamp(4rem, 10vh, 7rem); }
+    .kennzahlen { display: flex; justify-content: center; flex-wrap: wrap; gap: clamp(2rem, 7vw, 7rem); margin: 2rem 0 5rem; }
+    .kennzahlen p { margin: 0; font-family: var(--sans); font-size: 0.72rem; letter-spacing: 0.28em; text-transform: uppercase; color: rgb(246 242 232 / 0.55); }
+    .kennzahlen b { display: block; font-family: var(--display); font-weight: 500; font-size: clamp(4rem, 8vw, 7.5rem); letter-spacing: 0; color: #fff; line-height: 1; margin-bottom: 0.6rem; }
+    .rolle { list-style: none; padding: 0; margin: 0 auto; columns: 2; column-gap: 4rem; max-width: 44rem; font-family: var(--display); font-weight: 500; font-size: clamp(1.1rem, 1.6vw, 1.4rem); line-height: 2; color: rgb(246 242 232 / 0.72); }
+    .rolle li { break-inside: avoid; }
+    .schluss { font-family: var(--lese); font-style: italic; font-size: clamp(1.1rem, 1.8vw, 1.5rem); color: var(--creme); margin: 5rem 0 2.5rem; }
+    .hinweis { margin-top: 6rem; font-family: var(--sans); font-size: 0.7rem; letter-spacing: 0.1em; color: rgb(246 242 232 / 0.3); }
+    .abspann .halt > .korn { display: none; }
+
+    /* Bewegte Fassung: Kennzahlen fliegen aus der Tiefe, die Themen laufen auf einer Walze */
+    .abspann.bewegt { padding: 0 0 clamp(3rem, 8vh, 5rem); }
+    .abspann.bewegt .strecke { height: 560vh; }
+    .abspann.bewegt .halt { position: sticky; top: 0; height: 100svh; overflow: hidden; perspective: 1000px; perspective-origin: 50% 50%;
+      background: radial-gradient(ellipse 60% 55% at 50% 50%, #120d0a, #000 70%); }
+    .abspann.bewegt .halt > .korn { display: block; }
+    .abspann.bewegt .halt::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 2;
+      background: linear-gradient(180deg, #000 0%, transparent 22%, transparent 78%, #000 100%); }
+    .abspann.bewegt .kennzahlen { position: absolute; inset: 0; margin: 0; align-items: center; align-content: center; transform-style: preserve-3d; }
+    .abspann.bewegt .kennzahlen p { opacity: 0; will-change: transform, opacity; }
+    .abspann.bewegt .kennzahlen b { font-size: clamp(5rem, 11vw, 11rem); text-shadow: 0 0 60px rgb(224 112 60 / 0.35); }
+    .abspann.bewegt .kicker { position: absolute; left: 0; right: 0; top: 13vh; margin: 0; z-index: 3; opacity: 0; transition: opacity .8s var(--weich); }
+    .abspann.bewegt .kicker.da { opacity: 1; }
+    .abspann.bewegt .rolle { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: 0; columns: auto; max-width: none; transform-style: preserve-3d; will-change: transform; }
+    .abspann.bewegt .rolle li { position: absolute; left: 0; top: 0; white-space: nowrap; transform-origin: 50% 50%; backface-visibility: hidden;
+      font-size: clamp(1.7rem, 3.6vw, 3.2rem); line-height: 1; color: var(--creme); opacity: 0; transition: color .4s, text-shadow .4s; }
+    .abspann.bewegt .rolle li.vorn { color: #fff; text-shadow: 0 0 40px rgb(224 112 60 / 0.55); }
+    .abspann.bewegt .schlussbild { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; will-change: transform, opacity; z-index: 3; }
+    .abspann.bewegt .schluss { font-family: var(--display); font-style: normal; font-weight: 500; font-size: clamp(2.6rem, 6vw, 6rem); line-height: 1.05; color: #fff; max-width: 14em; margin: 0 1.25rem 3rem; }
+
+    /* ================= Handy ================= */
+    @media (max-width: 820px) {
+      .leiste { display: none; }
+      .marke { font-size: 0.86rem; letter-spacing: 0.2em; }
+      .vorspann { min-height: 640px; }
+      .kamera { right: auto; left: 50%; top: 0; bottom: auto; height: 42%; width: 100vw; transform: translateX(-50%); }
+      .graph { place-items: center; }
+      .graph svg { width: min(84vw, 33svh); }
+      .titelkarte { justify-content: flex-end; padding-bottom: 1.25rem; }
+      .kicker { letter-spacing: 0.2em; margin-bottom: 0.7rem; font-size: 0.62rem; }
+      .titelkarte h1 { font-size: clamp(2.5rem, 11.5vw, 4rem); line-height: 0.95; }
+      .z2, .z3 { padding-left: 0; }
+      .unterzeile { font-size: 0.95rem; margin: 1.1rem 0 1.4rem; }
+      .knopf { min-height: 2.9rem; padding: 0 1.1rem; font-size: 0.7rem; }
+      .steuer { display: none; }
+      .untertitel { width: 88vw; font-size: 0.9rem; }
+      .rolle { columns: 1; }
+      .akt-1.bewegt .frage { top: 13vh; }
+      .akt-1.bewegt .vier { top: 24vh; }
+      .akt-1.bewegt .stimmen { top: 56vh; }
+      .zeitleiste { flex-direction: column; gap: 1rem; }
+      .zeitleiste li { grid-template-columns: 2.5rem 1fr; align-items: center; }
+      .zeitleiste .balkenstueck { grid-column: 1 / -1; order: 3; }
+      .akt-2.bewegt .leinwand { width: 94vw; }
+      .tafel { bottom: 9vh; }
+      .akt-2.bewegt .tafeln::before, .akt-3.bewegt .tafeln::before { background: linear-gradient(0deg, #000 0%, rgb(0 0 0 / 0.92) 30%, rgb(0 0 0 / 0.5) 45%, transparent 60%); }
+      .buehne-raum { height: 60vh; }
+      .buehne-koerper { height: 60vh; }
+      .prolog.bewegt .kopf { justify-content: flex-end; padding-bottom: 9vh; }
+      .prolog.bewegt .kopf .vorsatz { font-size: 0.98rem; }
+      .prolog.bewegt .flaechen::before { background: linear-gradient(0deg, #000 0%, rgb(0 0 0 / 0.9) 26%, rgb(0 0 0 / 0.4) 40%, transparent 52%); }
+      .prolog.bewegt .flaechen li { right: 1.25rem; width: auto; top: auto; bottom: 7vh; justify-content: flex-end; gap: 0.6rem; }
+      .prolog.bewegt .flaechen b { font-size: clamp(2.3rem, 11vw, 3.4rem); }
+      .prolog.bewegt .flaechen .satz { font-size: 1rem; }
+      .prolog.bewegt .finale { bottom: 7vh; }
+      .tafel-ergebnis.wort { font-size: clamp(2.8rem, 13vw, 4.4rem); }
+    }
+  </style>
+
+  <script is:inline>
+    (function () {
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var vorspann = document.getElementById('vorspann');
+
+      // ---------- Vorspann ----------
+      function starte() { vorspann.classList.remove('fertig'); vorspann.classList.remove('laeuft'); void vorspann.offsetWidth; vorspann.classList.add('laeuft'); }
+      function beende() { vorspann.classList.remove('laeuft'); vorspann.classList.add('fertig'); }
+      vorspann.querySelector('[data-nochmal]').addEventListener('click', starte);
+      vorspann.querySelector('[data-ueberspringen]').addEventListener('click', beende);
+      vorspann.querySelector('.u3').addEventListener('animationend', function () { vorspann.classList.add('fertig'); });
+      if (still) { vorspann.classList.add('fertig'); return; }
+      starte();
+
+      // ---------- Hilfen für stehende Szenen ----------
+      function fortschritt(sek) {
+        var r = sek.getBoundingClientRect();
+        var weg = sek.offsetHeight - window.innerHeight;
+        return Math.min(1, Math.max(0, -r.top / weg));
+      }
+      function plane(sek, plan) {
+        var stufen = [];
+        plan.forEach(function (p) {
+          sek.querySelectorAll(p[0]).forEach(function (el, i) {
+            el.setAttribute('data-ab', '');
+            stufen.push({ el: el, ab: p[1] + (p[3] || 0) * i, bis: p[2] });
+          });
+        });
+        return function (t) {
+          stufen.forEach(function (s) {
+            s.el.classList.toggle('da', t >= s.ab && t < s.bis);
+            s.el.classList.toggle('weg', t >= s.bis);
+          });
+        };
+      }
+      var weich = function (x) { return x * x * (3 - 2 * x); };
+
+      // ---------- Akt I ----------
+      var akt1 = document.getElementById('akt-1');
+      akt1.classList.add('bewegt');
+      var halt1 = akt1.querySelector('.halt');
+      var stufe1 = plane(akt1, [
+        ['.grosskarte', 0, 0.085],
+        ['.aktkarte', 0.1, 2], ['.frage', 0.1, 2],
+        ['.vier .zahl', 0.46, 2, 0.012],
+        ['.s1', 0.52, 0.62], ['.s2', 0.63, 0.73], ['.vier .gleich', 0.75, 2, 0.015], ['.s3', 0.77, 2], ['.weiter', 0.86, 2]
+      ]);
+      // Flug in die Tiefe: die vier Zahlen stehen hintereinander, die Kamera hält vor jeder an
+      var solos = akt1.querySelectorAll('.solo-zahl');
+      var TIEFE = 1500;
+      var staubFeld = akt1.querySelector('.staub');
+      var zeichen = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '=', '%', '¾', '½', '0,5', '3/4', '25', '100'];
+      var staub = [];
+      var saat = 7;
+      var zufall = function () { saat = (saat * 16807) % 2147483647; return (saat - 1) / 2147483646; };
+      for (var k = 0; k < 70; k++) {
+        var sp = document.createElement('span');
+        sp.textContent = zeichen[Math.floor(zufall() * zeichen.length)];
+        if (zufall() < 0.12) sp.className = 'terra';
+        sp.style.fontSize = (1.4 + zufall() * 3.2).toFixed(2) + 'rem';
+        var a = zufall() * Math.PI * 2, r = 260 + zufall() * 900;
+        staub.push({ el: sp, x: Math.cos(a) * r * 1.35, y: Math.sin(a) * r * 0.75, z: -zufall() * 7600 });
+        staubFeld.appendChild(sp);
+      }
+      function lauf1() {
+        var t = fortschritt(akt1);
+        stufe1(t);
+        var f = Math.min(1, Math.max(0, (t - 0.11) / (0.45 - 0.11)));
+        var u = f * 4.7, k = Math.floor(u);
+        var kam = TIEFE * (k + weich(Math.min(1, u - k)));
+        var maass = Math.min(1, window.innerWidth / 1440);
+        var flug = t > 0.09 && t < 0.5 ? 1 : 0;
+        solos.forEach(function (el, i) {
+          var z = -(i + 1) * TIEFE + kam;
+          var o = z < -1450 ? 0 : z < -950 ? (z + 1450) / 500 : z < 180 ? 1 : z < 620 ? 1 - (z - 180) / 440 : 0;
+          el.style.opacity = (o * flug).toFixed(3);
+          el.style.transform = 'translateZ(' + Math.min(z, 700).toFixed(1) + 'px)';
+          el.style.filter = z < -900 ? 'blur(' + Math.min(10, (-z - 900) / 160).toFixed(1) + 'px)' : 'none';
+        });
+        staub.forEach(function (s) {
+          var z = ((s.z + kam * 1.15) % 7800 + 7800) % 7800 - 7200;
+          var o = z < -6200 ? 0 : z < -4800 ? (z + 6200) / 1400 * 0.5 : z < 250 ? 0.5 : z < 600 ? 0.5 * (1 - (z - 250) / 350) : 0;
+          s.el.style.opacity = (o * flug).toFixed(3);
+          s.el.style.transform = 'translate(-50%,-50%) translate3d(' + (s.x * maass).toFixed(1) + 'px,' + (s.y * Math.min(1, window.innerHeight / 900)).toFixed(1) + 'px,' + Math.min(z, 650).toFixed(1) + 'px)';
+        });
+        halt1.style.setProperty('--licht', t > 0.75 ? 1 : 0);
+      }
+
+      // ---------- Akt II ----------
+      var akt2 = document.getElementById('akt-2');
+      akt2.classList.add('bewegt');
+      var halt2 = akt2.querySelector('.halt');
+      var lw = akt2.querySelector('.leinwand');
+      var stufe2 = plane(akt2, [
+        ['.grosskarte', 0, 0.07], ['.kopf', 0.08, 0.17],
+        ['.tafel', 0.24, 0, 0], ['.fahrt', 0.17, 2]
+      ]);
+      var tafeln = akt2.querySelectorAll('.tafel');
+      var fenster = [[0.22, 0.4], [0.44, 0.58], [0.62, 0.76]];
+      // Kamera: Zoom s, Bildpunkt (cx|cy) des Kernbilds, Bildschirmziel fx
+      var schnitt = [
+        { t: 0.17, s: 2.7, cx: 0.172, cy: 0.51, fx: 0.62 },
+        { t: 0.40, s: 2.7, cx: 0.172, cy: 0.51, fx: 0.62 },
+        { t: 0.44, s: 2.7, cx: 0.5, cy: 0.51, fx: 0.62 },
+        { t: 0.58, s: 2.7, cx: 0.5, cy: 0.51, fx: 0.62 },
+        { t: 0.62, s: 2.7, cx: 0.828, cy: 0.51, fx: 0.62 },
+        { t: 0.76, s: 2.7, cx: 0.828, cy: 0.51, fx: 0.62 },
+        { t: 0.86, s: 1, cx: 0.5, cy: 0.5, fx: 0.5 }
+      ];
+      var schmal = function () { return window.innerWidth <= 820; };
+      function kamera(t) {
+        var a = schnitt[0], b = schnitt[schnitt.length - 1];
+        if (t <= a.t) b = a;
+        else for (var i = 0; i < schnitt.length - 1; i++) {
+          if (t >= schnitt[i].t && t <= schnitt[i + 1].t) { a = schnitt[i]; b = schnitt[i + 1]; break; }
+          if (t > schnitt[schnitt.length - 1].t) { a = b; }
+        }
+        var u = a === b ? 1 : weich((t - a.t) / (b.t - a.t));
+        var m = function (k) { return a[k] + (b[k] - a[k]) * u; };
+        var s = m('s'), cx = m('cx'), cy = m('cy'), fx = schmal() ? 0.5 : m('fx');
+        // Handy: stärker heranfahren und das Bild in die obere Hälfte rücken, unten steht die Tafel
+        var nah = (s - 1) / 1.7;
+        var fy = schmal() ? 0.5 - 0.13 * nah : 0.5;
+        if (schmal()) s = 1 + (s - 1) * 1.12;
+        var w = lw.offsetWidth, h = lw.offsetHeight;
+        var ex = (fx - 0.5) * window.innerWidth, ey = (fy - 0.5) * window.innerHeight;
+        // Die Leinwand liegt schräg im Raum: gekippt, und sie schwenkt der Kamera entgegen
+        var ry = (cx - 0.5) * -34 * nah, rx = 11 * nah;
+        lw.style.transform = 'translate(' + ex + 'px,' + ey + 'px) perspective(2000px) rotateY(' + ry.toFixed(2) + 'deg) rotateX(' + rx.toFixed(2) + 'deg) scale(' + s + ') translate(' + ((0.5 - cx) * w) + 'px,' + ((0.5 - cy) * h) + 'px)';
+        lw.style.setProperty('--zeile', t > 0.84 ? 1 : 0);
+      }
+      var strecke = akt2.querySelector('.strecke');
+      function lauf2() {
+        var t = fortschritt(strecke);
+        stufe2(t);
+        var grund = 0;
+        tafeln.forEach(function (el, i) {
+          var f = fenster[i];
+          var da = t >= f[0] && t < f[1];
+          el.classList.toggle('da', da);
+          el.classList.toggle('weg', t >= f[1]);
+          if (da) grund = 1;
+        });
+        halt2.style.setProperty('--tafelgrund', grund);
+        kamera(t);
+        if (t > 0.16) lw.classList.add('sichtbar');
+      }
+
+      // ---------- Zeichnen und Wachsen beim Hereinscrollen ----------
+      lw.classList.add('bewegt');
+      lw.querySelectorAll('.kb-linie, .kb-linie-grau, .kb-linie-rot').forEach(function (l, i) {
+        l.setAttribute('pathLength', '1'); l.style.setProperty('--n', i);
+      });
+      document.querySelectorAll('[data-wachsen]').forEach(function (feld) {
+        feld.classList.add('bewegt');
+        new IntersectionObserver(function (e, o) {
+          if (e[0].isIntersecting) { feld.classList.add('sichtbar'); o.disconnect(); }
+        }, { threshold: 0.4 }).observe(feld);
+      });
+
+      // ---------- Abspann: Kennzahlen aus der Tiefe, Themen auf einer Walze ----------
+      var abspann = document.getElementById('abspann');
+      abspann.classList.add('bewegt');
+      var strecke3 = abspann.querySelector('.strecke');
+      var zahlen = abspann.querySelectorAll('.kennzahlen p');
+      var walze = abspann.querySelector('.rolle');
+      var namen = walze.querySelectorAll('li');
+      var kicker3 = abspann.querySelector('.kicker');
+      var schlussbild = abspann.querySelector('.schlussbild');
+      var SCHRITT = 12;
+      var rampe = function (t, a, b) { return weich(Math.min(1, Math.max(0, (t - a) / (b - a)))); };
+      function lauf3() {
+        var t = fortschritt(strecke3);
+        // Kennzahlen: nacheinander aus der Tiefe, zählen dabei hoch, fliegen dann gemeinsam an der Kamera vorbei
+        var vorbei = rampe(t, 0.2, 0.28);
+        zahlen.forEach(function (p, i) {
+          var an = rampe(t, 0.02 + i * 0.05, 0.1 + i * 0.05);
+          var z = -2200 * (1 - an) + 1100 * vorbei;
+          p.style.opacity = (an * (1 - vorbei)).toFixed(3);
+          p.style.transform = 'translateZ(' + z.toFixed(1) + 'px)';
+          p.style.filter = an < 1 ? 'blur(' + ((1 - an) * 10).toFixed(1) + 'px)' : 'none';
+          var b = p.querySelector('b');
+          b.textContent = Math.round(parseInt(b.getAttribute('data-zahl'), 10) * an);
+        });
+        // Walze: jeder Name sitzt um SCHRITT Grad weiter unten; die Walze dreht sich nach oben
+        var fs = parseFloat(getComputedStyle(namen[0]).fontSize);
+        var R = fs * 1.75 / (SCHRITT * Math.PI / 180);
+        var w = rampe(t, 0.24, 0.84);
+        var dreh = -80 + w * ((namen.length - 1) * SCHRITT + 160);
+        var zurueck = rampe(t, 0.84, 0.94);
+        walze.style.transform = 'translateZ(' + (-R - 1600 * zurueck).toFixed(1) + 'px) rotateX(' + dreh.toFixed(2) + 'deg)';
+        var aktiv = t > 0.22 && t < 0.9;
+        namen.forEach(function (li, i) {
+          var e = dreh - i * SCHRITT;
+          var c = Math.cos(e * Math.PI / 180);
+          li.style.transform = 'translate(-50%,-50%) rotateX(' + (-i * SCHRITT) + 'deg) translateZ(' + R.toFixed(1) + 'px)';
+          li.style.opacity = aktiv && Math.abs(e) < 85 ? (c * c * (1 - zurueck)).toFixed(3) : 0;
+          li.classList.toggle('vorn', Math.abs(e) < SCHRITT / 2);
+        });
+        kicker3.classList.toggle('da', t > 0.24 && t < 0.84);
+        // Schlussbild kommt aus der Tiefe
+        var s = rampe(t, 0.86, 0.96);
+        schlussbild.style.opacity = s.toFixed(3);
+        schlussbild.style.transform = 'translateZ(' + (-900 * (1 - s)).toFixed(1) + 'px)';
+        schlussbild.style.pointerEvents = s > 0.5 ? 'auto' : 'none';
+      }
+
+      var wartet = false;
+      function lauf() { wartet = false; lauf1(); lauf2(); lauf3(); }
+      window.addEventListener('scroll', function () { if (!wartet) { wartet = true; requestAnimationFrame(lauf); } }, { passive: true });
+      window.addEventListener('resize', lauf);
+      lauf();
+    })();
+  </script>
+
+  <script is:inline>
+    // ---------- Akt III: drei Ebenen im Raum, auf eine Leinwand projiziert ----------
+    (function () {
+      var akt = document.getElementById('akt-3');
+      var cv = akt.querySelector('canvas.raum');
+      var g = cv.getContext('2d');
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      // Rechnen im Raum
+      var dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+      var kreuz = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+      var plus = function (a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; };
+      var laenge = function (a) { return Math.hypot(a[0], a[1], a[2]); };
+      var einheit = function (a) { var l = laenge(a); return [a[0] / l, a[1] / l, a[2] / l]; };
+      var klemme = function (x) { return Math.min(1, Math.max(0, x)); };
+      var weich = function (x) { x = klemme(x); return x * x * (3 - 2 * x); };
+      var rampe = function (t, a, b) { return weich((t - a) / (b - a)); };
+
+      var LO = -1.5, HI = 5.5, MITTE = [2, 2, 2];
+      var E1 = { n: [1, 1, 1], d: 6 }, E2 = { n: [1, -1, 1], d: 2 };
+      var E3a = { n: [1, 1, -1], d: 0 }, E3b = { n: [2, 0, 2], d: 5 };
+      function normiert(E) { var l = laenge(E.n); return { n: [E.n[0] / l, E.n[1] / l, E.n[2] / l], d: E.d / l }; }
+      // Die dritte Ebene kippt durch das Ebenenbüschel um die Gerade E3a ∩ E3b
+      function dritte(m) {
+        var a = normiert(E3a), b = normiert(E3b);
+        return { n: [a.n[0] + (b.n[0] - a.n[0]) * m, a.n[1] + (b.n[1] - a.n[1]) * m, a.n[2] + (b.n[2] - a.n[2]) * m], d: a.d + (b.d - a.d) * m };
+      }
+      // Schnitt einer Ebene mit dem Würfel [LO, HI]³ als geordnetes Vieleck
+      function vieleck(E) {
+        var p = [], gr = [LO, HI];
+        for (var ax = 0; ax < 3; ax++) {
+          if (Math.abs(E.n[ax]) < 1e-9) continue;
+          var o1 = (ax + 1) % 3, o2 = (ax + 2) % 3;
+          for (var i = 0; i < 2; i++) for (var j = 0; j < 2; j++) {
+            var q = [0, 0, 0]; q[o1] = gr[i]; q[o2] = gr[j];
+            var v = (E.d - E.n[o1] * q[o1] - E.n[o2] * q[o2]) / E.n[ax];
+            if (v >= LO - 1e-9 && v <= HI + 1e-9) { q[ax] = v; p.push(q); }
+          }
+        }
+        if (p.length < 3) return null;
+        var c = [0, 0, 0]; p.forEach(function (q) { c = plus(c, q, 1 / p.length); });
+        var u = einheit(kreuz(E.n, Math.abs(E.n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), w = kreuz(einheit(E.n), u);
+        var winkel = function (q) { var r = plus(q, c, -1); return Math.atan2(dot(r, w), dot(r, u)); };
+        p.sort(function (a, b) { return winkel(a) - winkel(b); });
+        return { p: p, c: c };
+      }
+      // Schnittgerade zweier Ebenen, auf den Würfel beschnitten
+      function gerade(A, B) {
+        var u = kreuz(A.n, B.n), uu = dot(u, u);
+        if (uu < 1e-9) return null;
+        var p0 = plus(plus([0, 0, 0], kreuz(B.n, u), A.d / uu), kreuz(u, A.n), B.d / uu);
+        var s0 = -1e9, s1 = 1e9;
+        for (var k = 0; k < 3; k++) {
+          if (Math.abs(u[k]) < 1e-12) { if (p0[k] < LO || p0[k] > HI) return null; continue; }
+          var a = (LO - p0[k]) / u[k], b = (HI - p0[k]) / u[k];
+          s0 = Math.max(s0, Math.min(a, b)); s1 = Math.min(s1, Math.max(a, b));
+        }
+        return s1 > s0 ? [plus(p0, u, s0), plus(p0, u, s1)] : null;
+      }
+      function punkt(A, B, C) {
+        var det = dot(A.n, kreuz(B.n, C.n));
+        if (Math.abs(det) < 1e-6) return null;
+        var p = plus(plus(plus([0, 0, 0], kreuz(B.n, C.n), A.d / det), kreuz(C.n, A.n), B.d / det), kreuz(A.n, B.n), C.d / det);
+        return p;
+      }
+
+      // Kamera
+      var B = 0, H = 0, ox = 0, oy = 0, F = 0, ABST = 14, R, U, C;
+      var zoom = 1;
+      function stelle(theta, phi, abst) {
+        var th = theta * Math.PI / 180, ph = phi * Math.PI / 180;
+        C = [Math.cos(ph) * Math.cos(th), Math.cos(ph) * Math.sin(th), Math.sin(ph)];
+        R = [-Math.sin(th), Math.cos(th), 0];
+        U = [-Math.sin(ph) * Math.cos(th), -Math.sin(ph) * Math.sin(th), Math.cos(ph)];
+        ABST = abst;
+      }
+      function bild(q) {
+        var r = plus(q, MITTE, -1);
+        var k = F * zoom * (ABST / 14) / (ABST - dot(r, C));
+        return [ox + dot(r, R) * k, oy - dot(r, U) * k];
+      }
+
+      function groesse() {
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var r = cv.getBoundingClientRect();
+        B = r.width; H = r.height;
+        cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var schmal = window.innerWidth <= 820, bewegt = akt.classList.contains('bewegt');
+        ox = B * (bewegt && !schmal ? 0.64 : 0.5);
+        oy = H * (bewegt && schmal ? 0.36 : 0.5);
+        F = Math.min(B * (schmal ? 1.25 : 1), H * (bewegt && schmal ? 0.8 : 1.15)) * 1.05;
+      }
+
+      function linie(a, b, farbe, breite, glanz) {
+        var p = bild(a), q = bild(b);
+        g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]);
+        g.strokeStyle = farbe; g.lineWidth = breite; g.shadowColor = glanz || 'transparent'; g.shadowBlur = glanz ? 14 : 0;
+        g.stroke(); g.shadowBlur = 0;
+      }
+      function spitze(a, b, farbe) {
+        var p = bild(a), q = bild(b), w = Math.atan2(q[1] - p[1], q[0] - p[0]), s = 11;
+        g.beginPath(); g.moveTo(q[0], q[1]);
+        g.lineTo(q[0] - s * Math.cos(w - 0.38), q[1] - s * Math.sin(w - 0.38));
+        g.lineTo(q[0] - s * Math.cos(w + 0.38), q[1] - s * Math.sin(w + 0.38));
+        g.closePath(); g.fillStyle = farbe; g.fill();
+      }
+      function schrift(text, q, farbe, groesse, dx, dy) {
+        var p = bild(q);
+        g.font = 'italic ' + groesse + 'px "Libre Baskerville", Georgia, serif';
+        g.fillStyle = farbe; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(text, p[0] + (dx || 0), p[1] + (dy || 0));
+      }
+      function achsen(sicht) {
+        if (sicht <= 0) return;
+        g.globalAlpha = sicht;
+        // Bodenraster z = 0
+        for (var i = 0; i <= 5; i++) {
+          linie([i, 0, 0], [i, 5, 0], 'rgba(246,242,232,0.07)', 1);
+          linie([0, i, 0], [5, i, 0], 'rgba(246,242,232,0.07)', 1);
+        }
+        var ende = 6, namen = ['x', 'y', 'z'];
+        for (var a = 0; a < 3; a++) {
+          var e = [0, 0, 0]; e[a] = ende;
+          var s0 = [0, 0, 0]; s0[a] = -0.6;
+          linie(s0, e, 'rgba(246,242,232,0.55)', 1.2);
+          var vor = [0, 0, 0]; vor[a] = ende - 0.4;
+          spitze(vor, e, 'rgba(246,242,232,0.75)');
+          for (var k = 1; k <= 5; k++) {
+            var t1 = [0, 0, 0], t2 = [0, 0, 0], quer = a === 2 ? 0 : 2;
+            t1[a] = k; t2[a] = k; t1[quer] = -0.1; t2[quer] = 0.1;
+            linie(t1, t2, 'rgba(246,242,232,0.55)', 1);
+          }
+          var lab = [0, 0, 0]; lab[a] = ende + 0.45;
+          schrift(namen[a], lab, 'rgba(246,242,232,0.9)', 17);
+          var fuenf = [0, 0, 0]; fuenf[a] = 5;
+          schrift('5', fuenf, 'rgba(246,242,232,0.45)', 11, a === 2 ? -14 : 0, a === 2 ? 0 : 14);
+        }
+        g.globalAlpha = 1;
+      }
+      var FARBEN = [[246, 242, 232], [178, 170, 152], [224, 112, 60]];
+      function ebene(E, farbe, sicht) {
+        if (sicht <= 0) return;
+        var v = vieleck(E); if (!v) return;
+        var s = 0.35 + 0.65 * sicht;
+        g.beginPath();
+        v.p.forEach(function (q, i) {
+          var r = bild(plus(v.c, plus(q, v.c, -1), s));
+          if (i) g.lineTo(r[0], r[1]); else g.moveTo(r[0], r[1]);
+        });
+        g.closePath();
+        g.globalCompositeOperation = 'lighter';
+        g.fillStyle = 'rgba(' + farbe + ',' + (0.11 * sicht) + ')'; g.fill();
+        g.globalCompositeOperation = 'source-over';
+        g.strokeStyle = 'rgba(' + farbe + ',' + (0.55 * sicht) + ')'; g.lineWidth = 1; g.stroke();
+      }
+      function schnittgerade(A, Bb, anteil, farbe) {
+        if (anteil <= 0) return;
+        var l = gerade(A, Bb); if (!l) return;
+        var mitte = plus(l[0], plus(l[1], l[0], -1), 0.5);
+        var halb = plus(l[1], mitte, -1);
+        linie(plus(mitte, halb, -anteil), plus(mitte, halb, anteil), farbe, 2.2, farbe);
+      }
+      function lichtpunkt(q, sicht, zeit) {
+        if (sicht <= 0 || !q) return;
+        var p = bild(q), puls = 1 + 0.08 * Math.sin(zeit * 3);
+        g.globalCompositeOperation = 'lighter';
+        var rg = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], 90 * puls);
+        rg.addColorStop(0, 'rgba(255,190,140,' + 0.9 * sicht + ')');
+        rg.addColorStop(0.15, 'rgba(224,112,60,' + 0.55 * sicht + ')');
+        rg.addColorStop(1, 'rgba(224,112,60,0)');
+        g.fillStyle = rg; g.fillRect(p[0] - 100, p[1] - 100, 200, 200);
+        var fl = g.createLinearGradient(p[0] - 260, 0, p[0] + 260, 0);
+        fl.addColorStop(0, 'rgba(224,112,60,0)'); fl.addColorStop(0.5, 'rgba(255,170,110,' + 0.5 * sicht + ')'); fl.addColorStop(1, 'rgba(224,112,60,0)');
+        g.fillStyle = fl; g.fillRect(p[0] - 260, p[1] - 1.5, 520, 3);
+        g.globalCompositeOperation = 'source-over';
+        g.beginPath(); g.arc(p[0], p[1], 4.5, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,' + sicht + ')'; g.fill();
+        g.globalAlpha = sicht;
+        g.font = '600 ' + 26 + 'px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle';
+        g.shadowColor = '#000'; g.shadowBlur = 10; g.fillText('(1 | 2 | 3)', p[0] + 22, p[1] - 28); g.shadowBlur = 0;
+        g.globalAlpha = 1;
+      }
+
+      // Szene zu einem Fortschritt t ∈ [0, 1]
+      var dreh = 0, neig = 0;
+      function zeichne(t, zeit) {
+        var ende = rampe(t, 0.78, 0.9);
+        var drift = still ? 0 : (1 - ende) * 7 * Math.sin(zeit * 0.22);
+        var theta = 25 + 45 * rampe(t, 0.12, 0.76) + 110 * ende + drift + dreh;
+        var phi = 20 + 25 * ende + neig;
+        stelle(theta, phi, 14 + 46 * ende);
+        g.clearRect(0, 0, B, H);
+        var v1 = rampe(t, 0.15, 0.22), v2 = rampe(t, 0.27, 0.34), v3 = rampe(t, 0.40, 0.47);
+        var m = rampe(t, 0.58, 0.72);
+        var E3 = dritte(m);
+        achsen(rampe(t, 0.12, 0.18) * (1 - 0.75 * ende));
+        ebene(E1, FARBEN[0], v1);
+        ebene(E2, FARBEN[1], v2);
+        ebene(E3, FARBEN[2], v3);
+        schnittgerade(E1, E2, rampe(t, 0.32, 0.39), 'rgba(255,255,255,0.95)');
+        var l3 = rampe(t, 0.45, 0.52);
+        schnittgerade(E1, E3, l3, 'rgba(255,186,140,0.95)');
+        schnittgerade(E2, E3, l3, 'rgba(255,186,140,0.95)');
+        lichtpunkt(punkt(E1, E2, E3), rampe(t, 0.48, 0.53) * (1 - rampe(t, 0.57, 0.61)), zeit);
+        prisma(E3, ende, zeit);
+      }
+      // Im Blick entlang der Kanten werden die drei Schnittgeraden zu Punkten: das Dreieck des Prismas
+      function prisma(E3, sicht, zeit) {
+        if (sicht <= 0) return;
+        var ecken = [gerade(E1, E2), gerade(E1, E3), gerade(E2, E3)].map(function (l) {
+          return l ? bild(plus(l[0], plus(l[1], l[0], -1), 0.5)) : null;
+        });
+        if (ecken.some(function (e) { return !e; })) return;
+        g.globalCompositeOperation = 'lighter';
+        g.beginPath(); ecken.forEach(function (e, i) { if (i) g.lineTo(e[0], e[1]); else g.moveTo(e[0], e[1]); }); g.closePath();
+        g.fillStyle = 'rgba(224,112,60,' + 0.22 * sicht + ')'; g.fill();
+        g.strokeStyle = 'rgba(255,186,140,' + 0.9 * sicht + ')'; g.lineWidth = 2; g.shadowColor = 'rgba(224,112,60,0.9)'; g.shadowBlur = 18; g.stroke(); g.shadowBlur = 0;
+        ecken.forEach(function (e) {
+          var rg = g.createRadialGradient(e[0], e[1], 0, e[0], e[1], 46);
+          rg.addColorStop(0, 'rgba(255,220,190,' + sicht + ')'); rg.addColorStop(0.2, 'rgba(224,112,60,' + 0.6 * sicht + ')'); rg.addColorStop(1, 'rgba(224,112,60,0)');
+          g.fillStyle = rg; g.fillRect(e[0] - 50, e[1] - 50, 100, 100);
+        });
+        g.globalCompositeOperation = 'source-over';
+      }
+
+      function fortschritt(sek) {
+        var r = sek.getBoundingClientRect(), weg = sek.offsetHeight - window.innerHeight;
+        return klemme(-r.top / weg);
+      }
+
+      // Zoom (+/−) für die Zeichnung
+      akt.querySelectorAll('[data-zoom]').forEach(function (k) {
+        k.addEventListener('click', function () { zoom = Math.min(2.2, Math.max(0.55, zoom * parseFloat(k.getAttribute('data-zoom')))); if (still) zeichne(0.5, 0); });
+      });
+
+      if (still) {
+        var ruhig = function () { groesse(); zeichne(0.5, 0); };
+        window.addEventListener('resize', ruhig);
+        if (document.fonts) document.fonts.ready.then(ruhig);
+        ruhig();
+        return;
+      }
+
+      // Bewegte Fassung: stehende Szene, Tafeln nach Fortschritt
+      akt.classList.add('bewegt');
+      var strecke = akt.querySelector('.strecke');
+      var halt = akt.querySelector('.halt');
+      var stufen = [];
+      [['.grosskarte', 0, 0.065], ['.kopf', 0.075, 0.15], ['.buehne-raum', 0.12, 2]].forEach(function (p) {
+        var el = akt.querySelector(p[0]); el.setAttribute('data-ab', ''); stufen.push({ el: el, ab: p[1], bis: p[2] });
+      });
+      var fenster = [[0.17, 0.27], [0.29, 0.39], [0.42, 0.56], [0.6, 0.75], [0.84, 2]];
+      akt.querySelectorAll('.tafel').forEach(function (el, i) { el.setAttribute('data-ab', ''); stufen.push({ el: el, ab: fenster[i][0], bis: fenster[i][1], tafel: true }); });
+
+      // Mit der Maus lässt sich die Kamera drehen; losgelassen schwingt sie zurück
+      var zieht = null;
+      cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') return; zieht = [e.clientX, e.clientY, dreh, neig]; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', function (e) { if (!zieht) return; dreh = zieht[2] - (e.clientX - zieht[0]) * 0.35; neig = Math.max(-15, Math.min(40, zieht[3] + (e.clientY - zieht[1]) * 0.25)); });
+      cv.addEventListener('pointerup', function () { zieht = null; });
+
+      var ziel = 0, jetzt = 0, laeuft = false, sichtbar = false;
+      function bild_() {
+        if (!sichtbar) { laeuft = false; return; }
+        ziel = fortschritt(strecke);
+        jetzt += (ziel - jetzt) * 0.12;
+        if (!zieht) { dreh *= 0.95; neig *= 0.95; }
+        var grund = 0;
+        stufen.forEach(function (s) {
+          var da = ziel >= s.ab && ziel < s.bis;
+          s.el.classList.toggle('da', da); s.el.classList.toggle('weg', ziel >= s.bis);
+          if (s.tafel && da) grund = 1;
+        });
+        halt.style.setProperty('--tafelgrund', grund);
+        zeichne(jetzt, performance.now() / 1000);
+        requestAnimationFrame(bild_);
+      }
+      new IntersectionObserver(function (e) {
+        sichtbar = e[0].isIntersecting;
+        if (sichtbar && !laeuft) { laeuft = true; groesse(); jetzt = fortschritt(strecke); requestAnimationFrame(bild_); }
+      }).observe(strecke);
+      window.addEventListener('resize', groesse);
+    })();
+  </script>
+
+  <script is:inline>
+    // ---------- Prolog: ein Dodekaeder, zwölf Flächen, je ein Bereich des Fachs ----------
+    (function () {
+      var sek = document.getElementById('prolog');
+      var cv = sek.querySelector('canvas.koerper');
+      var g = cv.getContext('2d');
+      var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      sek.classList.add('bereit');
+      var namen = [].map.call(sek.querySelectorAll('.flaechen b'), function (b) { return b.textContent.replace(/­/g, ''); });
+
+      var dot = function (a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
+      var kreuz = function (a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; };
+      var plus = function (a, b, k) { return [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]; };
+      var einheit = function (a) { var l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+      var klemme = function (x) { return Math.min(1, Math.max(0, x)); };
+      var weich = function (x) { x = klemme(x); return x * x * (3 - 2 * x); };
+      var rampe = function (t, a, b) { return weich((t - a) / (b - a)); };
+
+      // Ecken (Umkugelradius 1) und Flächen des Dodekaeders
+      var PHI = (1 + Math.sqrt(5)) / 2, IP = 1 / PHI, NORM = 1 / Math.sqrt(3);
+      var ecken = [], normalen = [];
+      [-1, 1].forEach(function (a) { [-1, 1].forEach(function (b) {
+        [-1, 1].forEach(function (c) { ecken.push([a, b, c]); });
+        ecken.push([0, a * IP, b * PHI]); ecken.push([a * IP, b * PHI, 0]); ecken.push([a * PHI, 0, b * IP]);
+        normalen.push([0, a * PHI, b]); normalen.push([a * PHI, b, 0]); normalen.push([a, 0, b * PHI]);
+      }); });
+      ecken = ecken.map(function (e) { return [e[0] * NORM, e[1] * NORM, e[2] * NORM]; });
+      var flaechen = normalen.map(function (n0) {
+        var n = einheit(n0);
+        var idx = ecken.map(function (e, i) { return [dot(e, n), i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, 5).map(function (x) { return x[1]; });
+        var c = [0, 0, 0]; idx.forEach(function (i) { c = plus(c, ecken[i], 0.2); });
+        var u0 = einheit(plus(ecken[idx[0]], c, -1)), w0 = kreuz(n, u0);
+        idx.sort(function (a, b) {
+          var ra = plus(ecken[a], c, -1), rb = plus(ecken[b], c, -1);
+          return Math.atan2(dot(ra, w0), dot(ra, u0)) - Math.atan2(dot(rb, w0), dot(rb, u0));
+        });
+        return { n: n, c: c, idx: idx };
+      });
+
+      // Reihenfolge: ein Weg über benachbarte Flächen, damit der Körper von Fläche zu Fläche rollt
+      function weg(pfad) {
+        if (pfad.length === 12) return pfad;
+        var letzte = flaechen[pfad[pfad.length - 1]];
+        for (var j = 0; j < 12; j++) {
+          if (pfad.indexOf(j) >= 0 || dot(letzte.n, flaechen[j].n) < 0.4) continue;
+          var r = weg(pfad.concat(j)); if (r) return r;
+        }
+        return null;
+      }
+      var folge = weg([1]);
+
+      // Lage je Fläche: Normale zum Betrachter, eine Ecke nach oben; als Quaternion
+      function quat(m) {
+        var t = m[0][0] + m[1][1] + m[2][2], q;
+        if (t > 0) { var s = Math.sqrt(t + 1) * 2; q = [0.25 * s, (m[2][1] - m[1][2]) / s, (m[0][2] - m[2][0]) / s, (m[1][0] - m[0][1]) / s]; }
+        else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { var s1 = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; q = [(m[2][1] - m[1][2]) / s1, 0.25 * s1, (m[0][1] + m[1][0]) / s1, (m[0][2] + m[2][0]) / s1]; }
+        else if (m[1][1] > m[2][2]) { var s2 = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; q = [(m[0][2] - m[2][0]) / s2, (m[0][1] + m[1][0]) / s2, 0.25 * s2, (m[1][2] + m[2][1]) / s2]; }
+        else { var s3 = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; q = [(m[1][0] - m[0][1]) / s3, (m[0][2] + m[2][0]) / s3, (m[1][2] + m[2][1]) / s3, 0.25 * s3]; }
+        return q;
+      }
+      function matrix(q) {
+        var w = q[0], x = q[1], y = q[2], z = q[3];
+        return [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)],
+                [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)],
+                [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+      }
+      function slerp(a, b, t) {
+        var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+        if (d < 0) { b = b.map(function (x) { return -x; }); d = -d; }
+        if (d > 0.9995) { var r = a.map(function (x, i) { return x + (b[i] - x) * t; }); var l = Math.hypot(r[0], r[1], r[2], r[3]); return r.map(function (x) { return x / l; }); }
+        var th = Math.acos(d), s = Math.sin(th), ka = Math.sin((1 - t) * th) / s, kb = Math.sin(t * th) / s;
+        return a.map(function (x, i) { return x * ka + b[i] * kb; });
+      }
+      var lagen = [], vorige = null;
+      folge.forEach(function (fi, k) {
+        var f = flaechen[fi], beste = null;
+        f.idx.forEach(function (ei) {
+          var v = einheit(plus(ecken[ei], f.c, -1)), u = kreuz(v, f.n);
+          var q = quat([u, v, f.n]);
+          var naehe = vorige ? Math.abs(q[0] * vorige[0] + q[1] * vorige[1] + q[2] * vorige[2] + q[3] * vorige[3]) : 1;
+          if (!beste || naehe > beste.naehe) beste = { q: q, u: u, v: v, naehe: naehe };
+        });
+        if (vorige && beste.q[0] * vorige[0] + beste.q[1] * vorige[1] + beste.q[2] * vorige[2] + beste.q[3] * vorige[3] < 0) beste.q = beste.q.map(function (x) { return -x; });
+        f.name = k; f.u = beste.u; f.v = beste.v;
+        lagen.push(beste.q); vorige = beste.q;
+      });
+
+      // Bühne
+      var B = 0, H = 0, dpr = 1, S = 0, ox = 0, oy = 0, D = 3.4, zoom = 1;
+      function groesse() {
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        var r = cv.getBoundingClientRect();
+        B = r.width; H = r.height;
+        cv.width = Math.round(B * dpr); cv.height = Math.round(H * dpr);
+      }
+      var schmal = function () { return window.innerWidth <= 820; };
+      function drehY(m, a) { var c = Math.cos(a), s = Math.sin(a); return [[c * m[0][0] + s * m[2][0], c * m[0][1] + s * m[2][1], c * m[0][2] + s * m[2][2]], m[1], [-s * m[0][0] + c * m[2][0], -s * m[0][1] + c * m[2][1], -s * m[0][2] + c * m[2][2]]]; }
+      function drehX(m, a) { var c = Math.cos(a), s = Math.sin(a); return [m[0], [c * m[1][0] - s * m[2][0], c * m[1][1] - s * m[2][1], c * m[1][2] - s * m[2][2]], [s * m[1][0] + c * m[2][0], s * m[1][1] + c * m[2][1], s * m[1][2] + c * m[2][2]]]; }
+      var mal = function (m, p) { return [dot(m[0], p), dot(m[1], p), dot(m[2], p)]; };
+      function bild(p) { var k = D / (D - p[2]); return [ox + S * p[0] * k, oy - S * p[1] * k]; }
+
+      function etikett(text, c, u, v, sicht, aktiv, nr) {
+        g.font = (aktiv ? '600 ' : '500 ') + '100px "Cormorant Garamond", Georgia, serif';
+        var w = g.measureText(text).width;
+        var s = Math.min(0.72 / w, 0.0019);
+        // Schrift nie kopfüber: zeigt „oben“ auf dem Schirm nach unten, wird sie um 180° gedreht
+        if (bild(plus(c, v, 0.1))[1] > bild(c)[1]) { u = u.map(function (x) { return -x; }); v = v.map(function (x) { return -x; }); }
+        var o = bild(c), a = bild(plus(c, u, s)), b = bild(plus(c, v, -s));
+        g.setTransform(dpr * (a[0] - o[0]), dpr * (a[1] - o[1]), dpr * (b[0] - o[0]), dpr * (b[1] - o[1]), dpr * o[0], dpr * o[1]);
+        g.globalAlpha = sicht;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = aktiv ? '#fff' : 'rgba(246,242,232,0.85)';
+        g.fillText(text, 0, 8);
+        g.font = '600 ' + (0.075 / s).toFixed(1) + 'px "Inter Tight", system-ui, sans-serif';
+        g.fillStyle = aktiv ? 'rgba(255,186,140,0.95)' : 'rgba(224,112,60,0.7)';
+        g.fillText((nr < 9 ? '0' : '') + (nr + 1), 0, -0.14 / s);
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.globalAlpha = 1;
+      }
+
+      // Szene zu einem Fortschritt t ∈ [0, 1]
+      var dreh = 0, neig = 0, drall = 0;
+      var LICHT = einheit([-0.45, 0.6, 0.75]);
+      function zeichne(t, zeit, ruhig) {
+        var bau = ruhig ? 1 : rampe(t, 0.0, 0.11);
+        var f = klemme((t - 0.13) / 0.7), u = f * 11, k = Math.min(10, Math.floor(u));
+        var zwischen = weich((u - k - 0.35) / 0.65);
+        var ende = ruhig ? 0 : rampe(t, 0.85, 0.93);
+        var q = ruhig ? lagen[0] : slerp(lagen[k], lagen[k + 1], zwischen);
+        var m = matrix(q);
+        var gier = (ruhig ? -0.55 : 0) + (1 - bau) * (1 - bau) * Math.PI * 3 + dreh + ende * 0.7 + drall + (ruhig ? 0 : 0.06 * Math.sin(zeit * 0.5) * (1 - ende));
+        var nick = (ruhig ? 0.38 : 0) + neig + ende * 0.42;
+        m = drehX(drehY(m, gier), nick);
+
+        // Bühne: rechts neben dem Text, am Ende in der Mitte
+        var sm = schmal();
+        var mx = sm ? 0.5 : (ruhig ? 0.5 : 0.66 + (0.5 - 0.66) * ende);
+        var my = sm ? 0.36 + 0.02 * ende : (ruhig ? 0.5 : 0.5 - 0.09 * ende);
+        ox = B * mx; oy = H * my;
+        S = (sm ? Math.min(B * 0.36, H * 0.25) : Math.min(B * 0.25, H * 0.34)) * zoom * (0.3 + 0.7 * bau) * (1 - 0.28 * ende);
+        if (ruhig) S = Math.min(B * 0.3, H * 0.4) * zoom;
+
+        g.setTransform(dpr, 0, 0, dpr, 0, 0);
+        g.clearRect(0, 0, B, H);
+
+        // Hof hinter dem Körper
+        var hof = g.createRadialGradient(ox, oy, 0, ox, oy, S * 2.2);
+        hof.addColorStop(0, 'rgba(224,112,60,' + (0.13 * bau) + ')'); hof.addColorStop(1, 'rgba(224,112,60,0)');
+        g.fillStyle = hof; g.fillRect(0, 0, B, H);
+
+        // Flächen im Kamerasystem
+        var aktivA = ruhig || t < 0.12 || t > 0.85 ? -1 : folge[k], aktivB = ruhig || t < 0.12 || t > 0.85 ? -1 : folge[k + 1];
+        var teile = flaechen.map(function (fl, i) {
+          var n = mal(m, fl.n), versatz = 0.55 * ende;
+          var punkte = fl.idx.map(function (ei) { return plus(mal(m, ecken[ei]), n, versatz); });
+          var c = plus(mal(m, fl.c), n, versatz);
+          var zurKamera = einheit([-c[0], -c[1], D - c[2]]);
+          var glut = i === aktivA ? 1 - zwischen : i === aktivB ? zwischen : 0;
+          glut = Math.max(glut, rampe(t, 0.87 + fl.name * 0.004, 0.91 + fl.name * 0.004) * (ruhig ? 0 : 1));
+          return { fl: fl, n: n, c: c, p: punkte, blick: dot(n, zurKamera), glut: glut, bau: ruhig ? 1 : rampe(t, fl.name * 0.006, 0.05 + fl.name * 0.006) };
+        }).sort(function (a, b) { return a.c[2] - b.c[2]; });
+
+        function pfad(tl, anteil) {
+          g.beginPath();
+          tl.p.forEach(function (p, i) {
+            var r = bild(p);
+            if (i) g.lineTo(r[0], r[1]); else g.moveTo(r[0], r[1]);
+          });
+          g.closePath();
+        }
+        function kanten(tl, anteil, farbe, breite, glanz) {
+          g.beginPath();
+          for (var i = 0; i < 5; i++) {
+            var a = tl.p[i], b = tl.p[(i + 1) % 5];
+            var ra = bild(a), rb = bild(plus(a, plus(b, a, -1), anteil));
+            g.moveTo(ra[0], ra[1]); g.lineTo(rb[0], rb[1]);
+          }
+          g.strokeStyle = farbe; g.lineWidth = breite;
+          g.shadowColor = glanz || 'transparent'; g.shadowBlur = glanz ? 18 : 0;
+          g.stroke(); g.shadowBlur = 0;
+        }
+
+        // Rückseiten: nur Kanten, gedämpft
+        teile.forEach(function (tl) {
+          if (tl.blick >= 0) return;
+          kanten(tl, tl.bau, 'rgba(246,242,232,' + (0.16 * tl.bau) + ')', 1);
+        });
+        // Vorderseiten: Glas, Licht, Glut, Kanten, Schrift
+        teile.forEach(function (tl) {
+          if (tl.blick < 0) return;
+          var hell = Math.max(0, dot(tl.n, LICHT));
+          pfad(tl, 1);
+          g.fillStyle = 'rgba(14,10,8,' + (0.62 * tl.bau) + ')'; g.fill();
+          g.globalCompositeOperation = 'lighter';
+          g.fillStyle = 'rgba(246,242,232,' + ((0.02 + 0.07 * hell) * tl.bau) + ')'; g.fill();
+          if (tl.glut > 0) {
+            var mp = bild(tl.c);
+            var rg = g.createRadialGradient(mp[0], mp[1], 0, mp[0], mp[1], S * 0.75);
+            rg.addColorStop(0, 'rgba(255,150,90,' + (0.5 * tl.glut) + ')');
+            rg.addColorStop(1, 'rgba(192,90,44,' + (0.16 * tl.glut) + ')');
+            g.fillStyle = rg; g.fill();
+          }
+          g.globalCompositeOperation = 'source-over';
+          kanten(tl, tl.bau, tl.glut > 0.05 ? 'rgba(255,196,150,' + (0.5 + 0.5 * tl.glut) + ')' : 'rgba(246,242,232,' + (0.6 * tl.bau) + ')', tl.glut > 0.05 ? 1.4 + 1.2 * tl.glut : 1.2, tl.glut > 0.3 ? 'rgba(224,112,60,0.9)' : null);
+          var sicht = klemme((tl.blick - 0.18) / 0.4) * tl.bau * (0.5 + 0.5 * Math.max(tl.glut, ruhig ? 1 : 0));
+          if (sicht > 0.02) etikett(namen[tl.fl.name], tl.c, mal(m, tl.fl.u), mal(m, tl.fl.v), sicht, tl.glut > 0.5, tl.fl.name);
+        });
+        return { aktiv: t < 0.12 || t > 0.85 ? -1 : (zwischen > 0.5 ? k + 1 : k), ende: ende };
+      }
+
+      function fortschritt(el) {
+        var r = el.getBoundingClientRect(), w = el.offsetHeight - window.innerHeight;
+        return klemme(-r.top / w);
+      }
+
+      sek.querySelectorAll('[data-zoom]').forEach(function (kn) {
+        kn.addEventListener('click', function () { zoom = Math.min(2.2, Math.max(0.55, zoom * parseFloat(kn.getAttribute('data-zoom')))); if (still) zeichne(0, 0, true); });
+      });
+
+      if (still) {
+        var ruhig = function () { groesse(); zeichne(0, 0, true); };
+        window.addEventListener('resize', ruhig);
+        if (document.fonts) document.fonts.ready.then(ruhig);
+        ruhig();
+        return;
+      }
+
+      sek.classList.add('bewegt');
+      var strecke = sek.querySelector('.strecke');
+      var halt = sek.querySelector('.halt');
+      var kopf = sek.querySelector('.kopf'), finale = sek.querySelector('.finale');
+      var zeilen = sek.querySelectorAll('.flaechen li');
+      [kopf, finale].concat([].slice.call(zeilen)).forEach(function (el) { el.setAttribute('data-ab', ''); });
+
+      var zieht = null;
+      cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') return; zieht = [e.clientX, e.clientY, dreh, neig]; cv.setPointerCapture(e.pointerId); });
+      cv.addEventListener('pointermove', function (e) { if (!zieht) return; dreh = zieht[2] + (e.clientX - zieht[0]) * 0.008; neig = Math.max(-0.9, Math.min(0.9, zieht[3] + (e.clientY - zieht[1]) * 0.008)); });
+      cv.addEventListener('pointerup', function () { zieht = null; });
+
+      var ziel = 0, jetzt = 0, laeuft = false, sichtbar = false, vorher = 0, lage = { ende: 0 };
+      function bild_() {
+        if (!sichtbar) { laeuft = false; return; }
+        ziel = fortschritt(strecke);
+        jetzt += (ziel - jetzt) * 0.12;
+        if (!zieht) { dreh *= 0.94; neig *= 0.94; }
+        var zeit = performance.now() / 1000;
+        drall += Math.min(0.05, zeit - (vorher || zeit)) * 0.14 * lage.ende; vorher = zeit;
+        lage = zeichne(jetzt, zeit, false);
+        kopf.classList.toggle('da', ziel < 0.12); kopf.classList.toggle('weg', ziel >= 0.12);
+        zeilen.forEach(function (li, i) {
+          li.classList.toggle('da', lage.aktiv === i);
+          li.classList.toggle('weg', lage.aktiv > i || ziel > 0.85);
+        });
+        halt.style.setProperty('--tafelgrund', lage.aktiv >= 0 ? 1 : 0);
+        finale.classList.toggle('da', ziel > 0.9);
+        requestAnimationFrame(bild_);
+      }
+      new IntersectionObserver(function (e) {
+        sichtbar = e[0].isIntersecting;
+        if (sichtbar && !laeuft) { laeuft = true; groesse(); jetzt = fortschritt(strecke); requestAnimationFrame(bild_); }
+      }).observe(strecke);
+      window.addEventListener('resize', groesse);
+    })();
+  </script>
+</body>
+</html>
