@@ -22,6 +22,12 @@ export interface Props {
   aktualisiert?: Date;
   /** Zusätzliche Schlagwörter für Article-JSON-LD. */
   schlagwoerter?: string[];
+  /**
+   * Bühne: die Seite bringt ihre eigene Kopfleiste und ihr eigenes Bild mit
+   * (Startseite als Film). Dann entfallen Header und Hell-Modus; Kopfdaten,
+   * Fuß mit Impressum/Datenschutz und Einwilligung bleiben.
+   */
+  buehne?: boolean;
 }
 
 const {
@@ -34,6 +40,7 @@ const {
   datum,
   aktualisiert,
   schlagwoerter = [],
+  buehne = false,
 } = Astro.props;
 
 const explicitPath = githubEditPathProp?.trim();
@@ -110,7 +117,7 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
 ---
 
 <!DOCTYPE html>
-<html lang="de" class="scroll-smooth">
+<html lang="de" class:list={['scroll-smooth', { dark: buehne }]}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -172,6 +179,7 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
     <Einwilligung teil="kopf" />
 
     <script is:inline>document.documentElement.classList.add('mu-js');</script>
+    <slot name="kopf" />
   </head>
 
   <body
@@ -186,9 +194,9 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
       Zum Hauptinhalt springen
     </a>
 
-    <Header />
+    {!buehne && <Header />}
 
-    <main id="hauptinhalt" class="min-h-[60vh]">
+    <main id="hauptinhalt" class={buehne ? undefined : 'min-h-[60vh]'}>
       <slot />
     </main>
 

@@ -65,6 +65,7 @@ export const GET: APIRoute = async () => {
 
   const eintraege: Eintrag[] = [
     { pfad: '/', prioritaet: 1.0, frequenz: 'weekly', lastmod: zuletztInhalt },
+    { pfad: '/klassisch', prioritaet: 0.8, frequenz: 'weekly', lastmod: zuletztInhalt },
     { pfad: '/schnellstart', prioritaet: 0.9, frequenz: 'monthly' },
     { pfad: '/konzept', prioritaet: 0.9, frequenz: 'monthly' },
     { pfad: '/stunden', prioritaet: 0.9, frequenz: 'weekly', lastmod: zuletztInhalt },

@@ -10,6 +10,8 @@ import { rehypeHochzahlen } from './src/lib/rehypeHochzahlen.ts';
 // https://astro.build/config
 export default defineConfig({
   site: 'https://mathematik-unterrichten.de',
+  // Die Film-Vorschau ist seit 08.12.2026 die Startseite.
+  redirects: { '/vorschau/kino': '/' },
   integrations: [
     tailwind(),
     mdx(),

@@ -1,0 +1,357 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
+import { methoden } from '../lib/methoden';
+import { kiPrompts } from '../lib/kiPrompts';
+import Signet from '../components/Signet.astro';
+import FehlerDesTages from '../components/FehlerDesTages.astro';
+import Bildband from '../components/Bildband.astro';
+import { themaSlug } from '../lib/material';
+
+const datumKurz = (d: Date) => new Intl.DateTimeFormat('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }).format(d);
+
+const blog = (await getCollection('blog', ({ data }) => !data.entwurf))
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .slice(0, 3);
+
+const alleAufgaben = await getCollection('aufgaben', ({ data }) => !data.entwurf);
+const aufgaben = [...alleAufgaben]
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .slice(0, 3);
+
+const alleQuizzes = await getCollection('quizzes', ({ data }) => !data.entwurf);
+const quizzes = [...alleQuizzes]
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .slice(0, 3);
+
+const themen = await getCollection('themen', ({ data }) => !data.entwurf);
+const alleStunden = await getCollection('stunden', ({ data }) => !data.entwurf);
+const anzahlFehlvorstellungen = themen.reduce((s, t) => s + t.data.fehlvorstellungen.length, 0);
+
+// Themen-Regal: jedes Thema mit Bild, nach Klassenstufen geordnet
+const bandFolge = ['5/6', '7/8', '9/10', 'Oberstufe'] as const;
+const bandText: Record<string, string> = { '5/6': 'Klasse 5–6', '7/8': 'Klasse 7–8', '9/10': 'Klasse 9–10', Oberstufe: 'Oberstufe' };
+const regal = bandFolge.map((band) => ({
+  band,
+  label: bandText[band],
+  themen: themen
+    .filter((t) => t.data.klassenstufeBand === band)
+    .sort((a, b) => a.data.ordnung - b.data.ordnung)
+    .map((t) => ({
+      titel: t.data.titel,
+      thema: t.data.thema,
+      href: `/themen#thema-${themaSlug(t.data.thema)}`,
+      stunden: alleStunden.filter((s) => s.data.thema === t.data.thema).length,
+      fehler: t.data.fehlvorstellungen.length,
+    })),
+}));
+
+// Drei Werkzeuge, die den Charakter des Kastens am besten zeigen
+const gezeigteWerkzeuge = ['unterrichts-timer', 'whiteboard-check', 'funktionenplotter']
+  .map((slug) => werkzeuge.find((w) => w.slug === slug))
+  .filter((w): w is (typeof werkzeuge)[number] => Boolean(w));
+
+const bereiche = [
+  {
+    titel: 'Stundenverläufe',
+    href: '/stunden',
+    kennzahl: `${alleStunden.length} Stunden`,
+    text: 'Vollständig geplante Stunden nach KLAR: diagnostische Einstiegsfrage, Minutenplan, Werkzeuge, Weichen und Exit-Ticket.',
+    farbe: 'from-sky-500 to-indigo-500',
+    ring: 'ring-sky-100/70 dark:ring-indigo-400/25',
+    flaeche: 'to-sky-50/45 dark:to-indigo-950/35',
+    symbol: '🗓️',
+  },
+  {
+    titel: 'Werkzeugkasten',
+    href: '/werkzeuge',
+    kennzahl: `${werkzeuge.length} Werkzeuge`,
+    text: 'Timer, Zufallsgruppen, Whiteboard-Check, Funktionenplotter, Papier-Werkstatt – je eine HTML-Datei, die offline läuft.',
+    farbe: 'from-accent-500 to-teal-500',
+    ring: 'ring-accent-100/70 dark:ring-sky-400/25',
+    flaeche: 'to-accent-50/40 dark:to-sky-950/35',
+    symbol: '🧰',
+  },
+  {
+    titel: 'Methodenkoffer',
+    href: '/methoden',
+    kennzahl: `${methoden.length} Methoden`,
+    text: 'Zu jeder Methode drei Schritte für morgen früh, der typische Stolperstein und die Belegstelle aus der Forschung.',
+    farbe: 'from-teal-500 to-emerald-500',
+    ring: 'ring-teal-100/70 dark:ring-teal-400/30',
+    flaeche: 'to-teal-50/50 dark:to-teal-950/40',
+    symbol: '🧭',
+  },
+  {
+    titel: 'Fehlvorstellungen',
+    href: '/fehlvorstellungen',
+    kennzahl: `${anzahlFehlvorstellungen} Einträge`,
+    text: 'Der Katalog der teuersten Denkfehler von Klasse 5 bis zur Oberstufe – mit Ursache und Gegenmittel in drei Schritten.',
+    farbe: 'from-rose-500 to-amber-500',
+    ring: 'ring-rose-100/70 dark:ring-rose-400/25',
+    flaeche: 'to-rose-50/40 dark:to-rose-950/30',
+    symbol: '🔍',
+  },
+  {
+    titel: 'Themen & Übungen',
+    href: '/themen',
+    kennzahl: `${themen.length} Themen`,
+    text: 'Didaktische Einordnung pro Thema, Mini-Whiteboard-Aufgaben und Generatoren für druckfertige Arbeitsblätter.',
+    farbe: 'from-amber-500 to-orange-500',
+    ring: 'ring-amber-100/70 dark:ring-amber-400/20',
+    flaeche: 'to-amber-50/50 dark:to-amber-950/35',
+    symbol: '📐',
+  },
+  {
+    titel: 'Diagnostische Fragen',
+    href: '/quizzes',
+    kennzahl: `${alleQuizzes.length} Quizzes`,
+    text: 'Multiple-Choice-Fragen, bei denen jede falsche Antwort einen bestimmten Denkfehler verrät.',
+    farbe: 'from-emerald-500 to-teal-500',
+    ring: 'ring-emerald-100/70 dark:ring-emerald-400/25',
+    flaeche: 'to-emerald-50/40 dark:to-emerald-950/30',
+    symbol: '🎯',
+  },
+  {
+    titel: 'Aufgabensammlung',
+    href: '/aufgaben',
+    kennzahl: `${alleAufgaben.length} Folgen`,
+    text: 'Aufgabenfolgen, in denen sich von Aufgabe zu Aufgabe genau eine Sache ändert – mit Lösungen und didaktischem Kommentar.',
+    farbe: 'from-orange-500 to-rose-500',
+    ring: 'ring-orange-100/70 dark:ring-orange-400/25',
+    flaeche: 'to-orange-50/45 dark:to-orange-950/30',
+    symbol: '📚',
+  },
+  {
+    titel: 'KI im Unterricht',
+    href: '/ki',
+    kennzahl: `${kiPrompts.length} Prompts`,
+    text: 'Erprobte Prompts zum Kopieren – und zu jedem der Hinweis, was Sie vor dem Einsatz nachprüfen müssen.',
+    farbe: 'from-violet-500 to-fuchsia-500',
+    ring: 'ring-violet-100/70 dark:ring-fuchsia-400/25',
+    flaeche: 'to-violet-50/45 dark:to-fuchsia-950/40',
+    symbol: '🤖',
+  },
+];
+---
+
+<BaseLayout sourceFile="src/pages/klassisch.astro" title="Alles auf einen Blick"
+  beschreibung="Fertige Stunden, Aufgabenfolgen, diagnostische Fragen und eigene Werkzeuge für den Mathematikunterricht der Sekundarstufe – alles ohne Anmeldung sofort und kostenlos einsetzbar.">
+
+  <!-- Aufmacher -->
+  <Bildband bild="tafel" hoehe="min-h-[82vh]" aufmacher>
+    <p class="mu-dachzeile !text-accent-300">So geht Mathematikunterricht</p>
+    <h1 class="mt-4 font-display text-5xl font-extrabold leading-[0.98] md:text-7xl">
+      Jeder Fehler folgt einer Regel.
+    </h1>
+    <p class="mt-6 max-w-xl font-display text-xl font-light leading-snug text-ink-100 md:text-2xl">
+      Was die Forschung über das Lernen von Mathematik weiß – fertig für Ihre nächste Stunde. Kostenlos, ohne Anmeldung.
+    </p>
+    <div class="mt-8 flex flex-wrap gap-3">
+      <a href="#fehler-des-tages" class="inline-flex items-center gap-2 bg-accent-500 px-5 py-3 font-display font-semibold text-white transition hover:bg-accent-400">
+        Fehler des Tages <span aria-hidden="true">↓</span>
+      </a>
+      <a href="#themen-regal" class="inline-flex items-center gap-2 border border-white/40 px-5 py-3 font-display font-semibold text-white transition hover:bg-white/10">
+        Thema wählen
+      </a>
+    </div>
+  </Bildband>
+
+  <!-- Fehler des Tages -->
+  <section id="fehler-des-tages" class="container-wide scroll-mt-20 py-20 md:py-28">
+    <div class="grid items-start gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-16">
+      <div class="lg:sticky lg:top-28">
+        <p class="mu-dachzeile">Diagnose</p>
+        <h2 class="mt-3 font-display text-4xl font-extrabold leading-[1.05] text-ink-900 md:text-5xl dark:text-ink-50">Was antwortet Ihre Klasse?</h2>
+        <div class="mu-lead mt-6 max-w-md font-serif text-[1.05rem] leading-[1.8] text-ink-800 dark:text-ink-200">
+          <p>Kaum ein falsches Ergebnis ist Zufall. Hinter 2/5 als Summe von einem Halben und einem Drittel steckt eine Regel, die bei der Multiplikation stimmt. Wer die Regel kennt, weiß, was er morgen sagt. Jeden Tag steht hier eine neue Frage aus einer unserer Stunden.</p>
+        </div>
+        <dl class="mt-10 grid max-w-md grid-cols-3 divide-x divide-ink-300/70 border-y border-ink-300/70 dark:divide-white/15 dark:border-white/15">
+          <div class="py-4 pr-3">
+            <dt class="sr-only">Stunden</dt>
+            <dd class="font-display text-4xl font-extrabold text-accent-600 dark:text-accent-300">{alleStunden.length}</dd>
+            <dd class="mt-1 font-display text-xs font-semibold uppercase tracking-wider text-ink-600 dark:text-ink-400">fertige Stunden</dd>
+          </div>
+          <div class="px-3 py-4">
+            <dt class="sr-only">Fehlvorstellungen</dt>
+            <dd class="font-display text-4xl font-extrabold text-accent-600 dark:text-accent-300">{anzahlFehlvorstellungen}</dd>
+            <dd class="mt-1 font-display text-xs font-semibold uppercase tracking-wider text-ink-600 dark:text-ink-400">Fehlvorstellungen</dd>
+          </div>
+          <div class="py-4 pl-3">
+            <dt class="sr-only">Werkzeuge</dt>
+            <dd class="font-display text-4xl font-extrabold text-accent-600 dark:text-accent-300">{werkzeuge.length}</dd>
+            <dd class="mt-1 font-display text-xs font-semibold uppercase tracking-wider text-ink-600 dark:text-ink-400">Werkzeuge</dd>
+          </div>
+        </dl>
+      </div>
+      <FehlerDesTages />
+    </div>
+  </section>
+
+  <!-- Themen-Regal auf Nacht -->
+  <section id="themen-regal" class="mu-nacht scroll-mt-16 py-20 md:py-28">
+    <div class="container-wide">
+      <p class="mu-dachzeile !text-accent-300">Themen</p>
+      <h2 class="mt-3 font-display text-4xl font-extrabold leading-[1.05] md:text-5xl">Was unterrichten Sie morgen?</h2>
+      <p class="mt-4 max-w-2xl font-serif text-lg leading-relaxed text-ink-200">Ein Klick aufs Thema – und Stunde, Diagnosefrage, Aufgabenfolge und die typischen Fehler liegen beisammen.</p>
+      <div class="mt-12 space-y-10">
+        {regal.map((reihe) => (
+          <div class="mu-auftauchen grid gap-4 border-t border-white/15 pt-5 md:grid-cols-[9rem_minmax(0,1fr)]">
+            <p class="font-display text-xs font-semibold uppercase tracking-[0.18em] text-ink-400">{reihe.label}</p>
+            <ul class="grid grid-cols-1 gap-x-8 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
+              {reihe.themen.map((t) => (
+                <li>
+                  <a href={t.href} class="group flex items-center gap-4 py-2.5">
+                    <Signet thema={t.thema} groesse={2.9} />
+                    <span class="min-w-0">
+                      <span class="block font-display text-[1.05rem] font-semibold leading-tight text-white decoration-accent-400 decoration-2 underline-offset-4 group-hover:underline">{t.titel}</span>
+                      <span class="mt-0.5 block font-display text-xs text-ink-400">{t.stunden} {t.stunden === 1 ? 'Stunde' : 'Stunden'} · {t.fehler} typische Fehler</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Fehlvorstellungen -->
+  <Bildband bild="sonnenblume" seite="rechts" hoehe="min-h-[72vh]">
+    <p class="mu-dachzeile !text-accent-300">Der Katalog</p>
+    <p class="mt-3 font-display text-8xl font-extrabold leading-none text-white md:text-9xl">{anzahlFehlvorstellungen}</p>
+    <h2 class="mt-2 font-display text-3xl font-extrabold leading-tight md:text-4xl">Denkfehler, die eine Ordnung haben</h2>
+    <p class="mt-4 font-serif text-lg leading-relaxed text-ink-100">Von Klasse 5 bis zur Oberstufe: zu jedem Fehler die Regel, aus der er stammt, und ein Gegenmittel in drei Schritten.</p>
+    <a href="/fehlvorstellungen" class="mt-7 inline-flex items-center gap-2 border-b-2 border-accent-400 pb-1 font-display font-semibold text-white hover:text-accent-200">Zum Katalog <span aria-hidden="true">→</span></a>
+  </Bildband>
+
+  <!-- Inhaltsverzeichnis ohne Kacheln -->
+  <section class="container-wide py-20 md:py-28">
+    <p class="mu-dachzeile">In dieser Ausgabe</p>
+    <h2 class="mt-3 font-display text-4xl font-extrabold text-ink-900 md:text-5xl dark:text-ink-50">Alles auf einen Blick</h2>
+    <ul class="mt-12 grid gap-x-14 md:grid-cols-2">
+      {bereiche.map((b) => (
+        <li class="mu-auftauchen border-t border-ink-300/70 dark:border-white/15">
+          <a href={b.href} class="group grid grid-cols-[5.5rem_minmax(0,1fr)] gap-5 py-6">
+            <span class="font-display text-4xl font-extrabold leading-none text-accent-600 dark:text-accent-300">{b.kennzahl.split(' ')[0]}</span>
+            <span>
+              <span class="block font-display text-xl font-extrabold text-ink-900 group-hover:text-accent-700 dark:text-ink-50 dark:group-hover:text-accent-200">{b.titel} <span class="font-light text-ink-400 transition group-hover:translate-x-1" aria-hidden="true">→</span></span>
+              <span class="mt-1.5 block font-serif text-[0.97rem] leading-relaxed text-ink-700 dark:text-ink-300">{b.text}</span>
+            </span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <!-- Werkzeuge -->
+  <Bildband bild="zirkel" hoehe="min-h-[70vh]">
+    <p class="mu-dachzeile !text-accent-300">Werkzeugkasten</p>
+    <h2 class="mt-3 font-display text-4xl font-extrabold leading-[1.05] md:text-5xl">{werkzeuge.length} Werkzeuge, die auch ohne Netz laufen</h2>
+    <p class="mt-4 font-serif text-lg leading-relaxed text-ink-100">Jedes ist eine einzige Datei: kein Konto, keine Installation, keine Daten, die den Rechner verlassen.</p>
+    <ul class="mt-7 divide-y divide-white/15 border-y border-white/15">
+      {gezeigteWerkzeuge.map((w) => (
+        <li>
+          <a href={werkzeugPfad(w)} class="group flex items-baseline justify-between gap-4 py-3">
+            <span>
+              <span class="font-display text-lg font-semibold text-white group-hover:text-accent-200">{w.titel}</span>
+              <span class="ml-2 font-display text-xs uppercase tracking-wider text-ink-400">{w.rolle}</span>
+            </span>
+            <span class="text-accent-300" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <a href="/werkzeuge" class="mt-6 inline-flex items-center gap-2 border-b-2 border-accent-400 pb-1 font-display font-semibold text-white hover:text-accent-200">Alle {werkzeuge.length} Werkzeuge <span aria-hidden="true">→</span></a>
+  </Bildband>
+
+  <!-- Aus dem Blog: wie Artikelanrisse in einer Zeitschrift -->
+  {blog.length > 0 && (
+    <section class="container-wide py-20 md:py-28">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p class="mu-dachzeile">Zum Lesen</p>
+          <h2 class="mt-3 font-display text-4xl font-extrabold text-ink-900 md:text-5xl dark:text-ink-50">Aus dem Blog</h2>
+        </div>
+        <a href="/blog" class="font-display font-semibold text-accent-700 hover:underline dark:text-accent-300">Alle Beiträge →</a>
+      </div>
+      <div class="mt-12 grid gap-10 md:grid-cols-3 md:gap-0 md:divide-x md:divide-ink-300/70 dark:md:divide-white/15">
+        {blog.map((post, i) => (
+          <a href={`/blog/${post.slug}`} class={`mu-auftauchen group block ${i > 0 ? 'md:pl-8' : ''} ${i < blog.length - 1 ? 'md:pr-8' : ''}`}>
+            <p class="mu-dachzeile">{post.data.kategorie}</p>
+            <h3 class="mt-3 font-display text-2xl font-extrabold leading-tight text-ink-900 group-hover:text-accent-700 dark:text-ink-50 dark:group-hover:text-accent-200">{post.data.title}</h3>
+            <p class="mt-3 line-clamp-5 font-serif text-[0.97rem] leading-relaxed text-ink-700 dark:text-ink-300">{post.data.teaser}</p>
+            <p class="mt-4 font-display text-xs uppercase tracking-wider text-ink-500 dark:text-ink-400">{datumKurz(post.data.datum)}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <!-- Neu in der Sammlung -->
+  <section class="mu-nacht py-20 md:py-24">
+    <div class="container-wide grid gap-14 md:grid-cols-2">
+      <div>
+        <p class="mu-dachzeile !text-accent-300">Aufgabensammlung</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold">Folgen, in denen sich genau eine Sache ändert</h2>
+        <ul class="mt-6 divide-y divide-white/15 border-y border-white/15">
+          {aufgaben.map((a) => (
+            <li>
+              <a href={`/aufgaben/${a.slug}`} class="group flex items-center gap-4 py-3.5">
+                <Signet thema={a.data.thema} groesse={2.5} />
+                <span class="min-w-0 flex-1">
+                  <span class="block font-display font-semibold leading-snug text-white group-hover:text-accent-200">{a.data.titel}</span>
+                  <span class="font-display text-xs text-ink-400">{a.data.thema} · Klasse {a.data.klassenstufe.join('/')}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href="/aufgaben" class="mt-5 inline-block font-display font-semibold text-accent-300 hover:underline">Alle {alleAufgaben.length} Folgen →</a>
+      </div>
+      <div>
+        <p class="mu-dachzeile !text-accent-300">Diagnostische Fragen</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold">Jede falsche Antwort verrät einen Gedanken</h2>
+        <ul class="mt-6 divide-y divide-white/15 border-y border-white/15">
+          {quizzes.map((q) => (
+            <li>
+              <a href={`/quizzes/${q.id}`} class="group flex items-center gap-4 py-3.5">
+                <Signet thema={q.data.thema} groesse={2.5} />
+                <span class="min-w-0 flex-1">
+                  <span class="block font-display font-semibold leading-snug text-white group-hover:text-accent-200">{q.data.titel}</span>
+                  <span class="font-display text-xs text-ink-400">{q.data.thema} · Klasse {q.data.klassenstufe.join('/')}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a href="/quizzes" class="mt-5 inline-block font-display font-semibold text-accent-300 hover:underline">Alle {alleQuizzes.length} Quizze →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Fortbildung und Autor -->
+  <section class="container-wide py-20 md:py-28">
+    <div class="grid gap-14 md:grid-cols-2 md:gap-16">
+      <div class="border-t-4 border-accent-500 pt-6">
+        <p class="mu-dachzeile">Für Fachschaften und Studienseminare</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold text-ink-900 dark:text-ink-50">Fortbildungen am eigenen Material</h2>
+        <p class="mt-4 font-serif leading-[1.8] text-ink-800 dark:text-ink-200">
+          Diagnose, Aufgabenkultur, denkendes Klassenzimmer, KLAR-Konzept, KI im Fach. Wer abends nichts Fertiges mitnimmt, hat einen schlechten Tag gehabt.
+        </p>
+        <a href="/fortbildung" class="mt-6 inline-flex items-center gap-2 bg-ink-900 px-5 py-3 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-50 dark:text-ink-900 dark:hover:bg-accent-300">Module ansehen <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="flex gap-6 border-t border-ink-300/70 pt-6 dark:border-white/15">
+        <img src="/michael-glaubitz.jpg" alt="Dr. Michael Glaubitz am Mathematischen Forschungsinstitut Oberwolfach" class="h-36 w-36 flex-none object-cover grayscale-[35%]" width="640" height="640" loading="lazy" decoding="async" />
+        <div>
+          <p class="mu-dachzeile">Wer hier schreibt</p>
+          <p class="mt-3 font-display text-2xl font-extrabold text-ink-900 dark:text-ink-50">Dr. Michael Glaubitz</p>
+          <p class="mt-2 font-serif leading-relaxed text-ink-800 dark:text-ink-200">Über 30 Jahre Mathematik und Physik – Klassenzimmer, universitäre Lehrerausbildung, Studienseminar, Schulleitung.</p>
+          <a href="/ueber" class="mt-3 inline-block font-display font-semibold text-accent-700 hover:underline dark:text-accent-300">Über diese Seite →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
