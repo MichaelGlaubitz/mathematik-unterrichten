@@ -14,6 +14,7 @@ import path from 'node:path';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { IST_AUFGABENTEIL } from '../../lib/arbeitsblatt';
 import '../../styles/leinwand.css';
+import { zahlwortGross } from '../../lib/zahlwort';
 
 const aufgaben = (await getCollection('aufgaben', ({ data }) => !data.entwurf)).sort((a, b) =>
   a.data.titel.localeCompare(b.data.titel, 'de')
@@ -66,8 +67,7 @@ const gruppen = baender
   }))
   .filter((g) => g.eintraege.length > 0);
 const aufgabenGesamt = eintraege.reduce((s, e) => s + e.anzahl, 0);
-const zahlwort = ['null', 'eine', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn', 'zwanzig', 'einundzwanzig', 'zweiundzwanzig', 'dreiundzwanzig', 'vierundzwanzig', 'fünfundzwanzig', 'sechsundzwanzig', 'siebenundzwanzig', 'achtundzwanzig', 'neunundzwanzig', 'dreißig'];
-const anzahlWort = aufgaben.length < zahlwort.length ? zahlwort[aufgaben.length].replace(/^./, (c) => c.toUpperCase()) : String(aufgaben.length);
+const anzahlWort = zahlwortGross(aufgaben.length);
 
 const schritte = [
   { nr: 'I', wort: 'Reflect', titel: 'Vergleichen', satz: 'Neue Aufgabe neben der alten: Was hat sich geändert, was ist gleich geblieben?' },
@@ -392,7 +392,7 @@ const schritte = [
     const io = new IntersectionObserver((liste) => {
       let n = 0;
       liste
-        .filter((e) => e.isIntersecting)
+        .filter((e) => e.isIntersecting || e.boundingClientRect.top < 0) // auch, was beim schnellen Scrollen übersprungen wurde
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
         .forEach((e) => {
           io.unobserve(e.target);
@@ -403,5 +403,18 @@ const schritte = [
     }, { rootMargin: '0px 0px -8% 0px' });
     eintraege.forEach((e) => io.observe(e));
     if (streifen) io.observe(streifen);
+    // Was beim schnellen Scrollen übersprungen wurde, gleich zeigen.
+    let wartet = false;
+    window.addEventListener('scroll', () => {
+      if (wartet) return;
+      wartet = true;
+      requestAnimationFrame(() => {
+        wartet = false;
+        const h = window.innerHeight;
+        document.querySelectorAll<HTMLElement>('.ag-eintrag:not(.da), .ag-vorfuehrung:not(.da)').forEach((el) => {
+          if (el.getBoundingClientRect().top < h * 0.92) el.classList.add('da');
+        });
+      });
+    }, { passive: true });
   }
 </script>
