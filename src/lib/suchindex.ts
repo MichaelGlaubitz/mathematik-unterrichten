@@ -38,6 +38,8 @@ export interface Sucheintrag {
   s: string;
   /** Zusätzliche Suchbegriffe, die nicht angezeigt werden. */
   k?: string;
+  /** Klassenstufen als Zahlen (für den Klassenfilter der Startseiten-Suche). */
+  kl?: number[];
 }
 
 /** Entfernt KaTeX-/Markdown-Reste, damit die Suche auf Klartext arbeitet. */
@@ -57,6 +59,19 @@ function kuerzen(s: string, laenge = 190): string {
   const text = klartext(s);
   return text.length <= laenge ? text : text.slice(0, laenge - 1).replace(/\s\S*$/, '') + '…';
 }
+
+/** „7“, „8“ → [7, 8]; unbrauchbare Angaben fallen weg. */
+function klassenZahlen(liste: string[]): number[] | undefined {
+  const z = liste.map((x) => parseInt(x, 10)).filter((n) => n >= 1 && n <= 13);
+  return z.length ? z : undefined;
+}
+
+const BAND_KLASSEN: Record<string, number[]> = {
+  '5/6': [5, 6],
+  '7/8': [7, 8],
+  '9/10': [9, 10],
+  Oberstufe: [11, 12, 13],
+};
 
 function slugify(s: string): string {
   return s
@@ -224,6 +239,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       u: `/aufgaben/${e.slug}`,
       b: 'Aufgabe',
       s: kuerzen(e.data.didaktischerHinweis),
+      kl: klassenZahlen(e.data.klassenstufe),
       k: [e.data.thema, `Klasse ${e.data.klassenstufe.join(' ')}`, e.data.schwierigkeit, ...(e.data.tags ?? [])].join(' '),
     });
   }
@@ -235,6 +251,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       u: `/stunden/${e.slug}`,
       b: 'Stundenverlauf',
       s: kuerzen(e.data.kurz),
+      kl: klassenZahlen(e.data.klassenstufe),
       // Stundenziel, Phasentitel und Exit-Fragen mitindizieren: So findet man
       // eine Stunde auch über das, was in ihr passiert.
       k: [
@@ -256,6 +273,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       u: `/quizzes/${e.id}`,
       b: 'Diagnosefrage',
       s: kuerzen(e.data.didaktischerKontext),
+      kl: klassenZahlen(e.data.klassenstufe),
       // Fragetexte mitindizieren: So findet man ein Quiz auch über die Aufgabe darin.
       k: [e.data.thema, `Klasse ${e.data.klassenstufe.join(' ')}`, ...e.data.fragen.map((f) => klartext(f.frage))].join(' '),
     });
@@ -269,6 +287,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       u: `/themen#thema-${slug}`,
       b: 'Thema',
       s: kuerzen(e.data.einfuehrung),
+      kl: BAND_KLASSEN[e.data.klassenstufeBand],
       k: [e.data.klassenstufenAnzeige, ...(e.data.blogTags ?? [])].join(' '),
     });
     for (const fv of e.data.fehlvorstellungen) {
@@ -277,6 +296,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
         u: `/fehlvorstellungen#thema-${slug}`,
         b: 'Fehlvorstellung',
         s: `Typische Fehlvorstellung im Thema ${e.data.titel} · ${e.data.klassenstufenAnzeige}`,
+        kl: BAND_KLASSEN[e.data.klassenstufeBand],
         k: e.data.thema,
       });
     }
@@ -294,6 +314,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       u: uebungPfad(u),
       b: 'Übungsgenerator',
       s: kuerzen(u.beschreibung),
+      kl: t ? BAND_KLASSEN[t.data.klassenstufeBand] : undefined,
       k: [
         'üben übung arbeitsblatt whiteboard generator zufallsaufgaben drucken',
         t?.data.thema ?? '',
@@ -312,6 +333,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
       t: `Whiteboard-Runde: ${t.data.titel}`,
       u: `/themen/${slug}/whiteboard`,
       b: 'Whiteboard-Runde',
+      kl: BAND_KLASSEN[t.data.klassenstufeBand],
       s: `${aufgaben.length} Aufgaben zum Projizieren – Klick für Klick: Aufgabe, Lösung, nächste Aufgabe.`,
       // Die Fragen mitindizieren: So findet man die Runde auch über eine Aufgabe darin.
       k: [

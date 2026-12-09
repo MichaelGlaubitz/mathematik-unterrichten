@@ -1,0 +1,883 @@
+---
+/**
+ * Vorschau (09.12.2026): Startseite als Suchschlitz.
+ *
+ * Wer auf die Startseite kommt, kennt die Seite meist schon und will zu etwas
+ * Bestimmtem. Deshalb oben nur der Schlitz, darunter wenige Wege nach Absicht
+ * und ein Wegweiser, der drei kurze Fragen stellt (Worum geht es? Welche
+ * Klasse? Welches Thema?) und daraus einen Weg durch das vorhandene Material
+ * baut. Die Suche selbst (src/lib/suchmaschine.ts) versteht Klassenstufen,
+ * Absichtswörter, Synonyme und Tippfehler und fragt nach, wenn eine Anfrage
+ * zu viele Treffer hat. Unter dem ersten Bild: was hier liegt, als echte
+ * Links – für Menschen, die stöbern, und für Google.
+ *
+ * Nicht im Google-Index (noindex), solange es eine Vorschau ist.
+ */
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import '../../styles/leinwand.css';
+import { gruppen } from '../../lib/navigation';
+import { werkzeuge } from '../../lib/werkzeuge';
+import { methoden } from '../../lib/methoden';
+import { uebungsgeneratoren, uebungPfad } from '../../lib/uebungsgeneratoren';
+
+const ohneEntwurf = ({ data }: { data: { entwurf?: boolean } }) => !data.entwurf;
+const [themen, stunden, aufgaben, quizzes] = await Promise.all([
+  getCollection('themen', ohneEntwurf),
+  getCollection('stunden', ohneEntwurf),
+  getCollection('aufgaben', ohneEntwurf),
+  getCollection('quizzes', ohneEntwurf),
+]);
+
+function slugify(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+/** Formelsatz-Reste für Klartext entfernen ($…$, \frac{a}{b}). */
+const klartext = (s: string) =>
+  s
+    .replace(/\\t?frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\[a-zA-Z]+/g, ' ')
+    .replace(/[${}\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const BAENDER = ['5/6', '7/8', '9/10', 'Oberstufe'] as const;
+const bandReihe = (b: string) => BAENDER.indexOf(b as (typeof BAENDER)[number]);
+
+/** Je Thema alles, was es dazu gibt – die Grundlage des Wegweisers. */
+const wegweiserThemen = themen
+  .slice()
+  .sort((a, b) => bandReihe(a.data.klassenstufeBand) - bandReihe(b.data.klassenstufeBand) || a.data.titel.localeCompare(b.data.titel, 'de'))
+  .map((t) => {
+    const slug = slugify(t.data.thema);
+    const stunde = stunden.find((s) => s.data.thema === t.data.thema);
+    const generator = uebungsgeneratoren.find((g) => g.slug === slug);
+    return {
+      slug,
+      titel: t.data.titel,
+      kurz: t.data.thema,
+      band: t.data.klassenstufeBand,
+      anker: `/themen#thema-${slug}`,
+      stunde: stunde ? { u: `/stunden/${stunde.slug}`, t: klartext(stunde.data.titel), d: stunde.data.dauer } : null,
+      aufgaben: aufgaben.filter((a) => a.data.thema === t.data.thema).map((a) => ({ u: `/aufgaben/${a.slug}`, t: klartext(a.data.titel) })),
+      quizzes: quizzes.filter((q) => q.data.thema === t.data.thema).map((q) => ({ u: `/quizzes/${q.id}`, t: klartext(q.data.titel) })),
+      fehler: t.data.fehlvorstellungen.slice(0, 3).map(klartext),
+      fehlerU: `/fehlvorstellungen#thema-${slug}`,
+      uebung: generator ? uebungPfad(generator) : null,
+      whiteboard: (t.data.whiteboardAufgaben ?? []).length ? `/themen/${slug}/whiteboard` : null,
+    };
+  });
+const wegweiserJson = JSON.stringify(wegweiserThemen).replace(/</g, '\\u003c');
+
+const fehlAnzahl = themen.reduce((n, t) => n + t.data.fehlvorstellungen.length, 0);
+const programm = [
+  { zahl: stunden.length, wort: 'Stundenverläufe', href: '/stunden/', satz: 'Fertig geplant: Einstiegsfrage, Minutenplan, Weichen, Exit-Ticket.' },
+  { zahl: aufgaben.length, wort: 'Aufgabenfolgen', href: '/aufgaben/', satz: 'Folgen, in denen sich von Aufgabe zu Aufgabe genau eine Sache ändert.' },
+  { zahl: quizzes.length, wort: 'Diagnosefragen', href: '/quizzes/', satz: 'Jede falsche Antwort verrät einen bestimmten Denkfehler.' },
+  { zahl: themen.length, wort: 'Themen', href: '/themen/', satz: 'Von der Bruchrechnung bis zum Logarithmus, je Thema alles beisammen.' },
+  { zahl: fehlAnzahl, wort: 'Fehlvorstellungen', href: '/fehlvorstellungen', satz: 'Woher sie kommen und was dagegen hilft.' },
+  { zahl: werkzeuge.length, wort: 'Werkzeuge', href: '/werkzeuge', satz: 'Timer, Zufallsgruppen, Abstimmung, Exit-Ticket: im Browser, ohne Anmeldung.' },
+  { zahl: methoden.length, wort: 'Methoden', href: '/methoden', satz: 'Je drei Schritte für morgen früh, mit Stolperstein und Beleg.' },
+];
+
+const beispiele = [
+  'Bruchrechnung Klasse 6',
+  'Einstieg quadratische Funktionen',
+  'Warum ist 0,8 größer als 0,75?',
+  'Test Prozentrechnung 7b',
+  'Hypotenuse erkennen',
+  'Exit-Ticket',
+  'Zufallsgruppen',
+];
+---
+<BaseLayout
+  sourceFile="src/pages/vorschau/start.astro"
+  title="mathematik-unterrichten"
+  beschreibung={`Stundenverläufe, Aufgabenfolgen, Diagnosefragen und Werkzeuge für den Mathematikunterricht: ${stunden.length} fertige Stunden, ${aufgaben.length} Aufgabenfolgen, ${quizzes.length} Diagnosefragen, ${werkzeuge.length} Werkzeuge.`}
+  buehne
+  noindex
+>
+  <Fragment slot="kopf">
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </Fragment>
+
+  <div class="mu-af ss">
+    <header class="ss-kopf">
+      <a class="af-marke" href="/vorschau/start">mathematik<span>·</span>unterrichten</a>
+      <nav class="ss-kurz" aria-label="Hauptbereiche">
+        <a href="/themen/">Themen</a><a href="/stunden/">Stunden</a><a href="/aufgaben/">Aufgaben</a><a href="/werkzeuge">Werkzeuge</a>
+      </nav>
+      <button class="ss-menue-knopf" type="button" aria-expanded="false" aria-controls="ss-menue">
+        <span class="ss-striche" aria-hidden="true"><i></i><i></i></span><span>Menü</span>
+      </button>
+    </header>
+
+    <div class="ss-menue" id="ss-menue" hidden>
+      <div class="ss-menue-innen">
+        <button class="ss-zu" type="button" aria-label="Menü schließen">Schließen ×</button>
+        <div class="ss-spalten">
+          {gruppen.map((g) => (
+            <section>
+              <h2>{g.label}</h2>
+              <ul>
+                {g.punkte.map((p) => (
+                  <li><a href={p.href}><b>{p.label}</b>{p.hinweis && <small>{p.hinweis}</small>}</a></li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p class="ss-menue-fuss"><a href="/">Den Film zur Seite ansehen</a> · <a href="/suche">Erweiterte Suche</a></p>
+      </div>
+    </div>
+
+    <section class="ss-buehne" aria-labelledby="ss-titel">
+      <div class="ss-mitte">
+        <h1 id="ss-titel" class="ss-titel"><span>Mathematik</span> <span>unterrichten</span></h1>
+        <p class="ss-unter">Stunden, Aufgaben und Diagnosefragen für Lehrkräfte, vor allem für die Klassen 5 bis 10.</p>
+
+        <form class="ss-form" role="search" action="/suche" method="get" autocomplete="off">
+          <label for="ss-feld" class="ss-unsichtbar">Suchen: Thema, Klasse oder Frage</label>
+          <svg class="ss-lupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
+          <input
+            id="ss-feld"
+            name="q"
+            type="search"
+            spellcheck="false"
+            enterkeyhint="search"
+            placeholder={beispiele[0]}
+            aria-controls="ss-ergebnis"
+            aria-describedby="ss-hilfe"
+          />
+          <kbd class="ss-taste" title="Taste / setzt den Cursor ins Suchfeld">/</kbd>
+        </form>
+        <p id="ss-hilfe" class="ss-unsichtbar">Thema, Klasse oder eine ganze Frage eintippen. Die Treffer erscheinen beim Tippen; Pfeiltasten wählen, Eingabe öffnet.</p>
+
+        <nav class="ss-wege" aria-label="Schnelle Wege">
+          <a href="/stunden/">Ideen für morgen</a>
+          <span class="ss-klassen">Stoff nach Klasse: <a href="/themen/#klasse-5-6">5/6</a><a href="/themen/#klasse-7-8">7/8</a><a href="/themen/#klasse-9-10">9/10</a></span>
+          <a href="/quizzes/">Was denkt meine Klasse?</a>
+          <a href="/fehlvorstellungen">Typische Fehler</a>
+          <a href="/werkzeuge">Werkzeuge für die Stunde</a>
+        </nav>
+        <button class="ss-fragen" type="button" aria-controls="ss-wegweiser">Nicht sicher, wonach Sie suchen? <b>Kurz gefragt →</b></button>
+
+        <div id="ss-ergebnis" class="ss-ergebnis" hidden>
+          <p class="ss-status" role="status" aria-live="polite"></p>
+          <div class="ss-nachfrage" hidden></div>
+          <ol class="ss-liste"></ol>
+          <div class="ss-leer" hidden></div>
+          <button class="ss-mehr" type="button" hidden>Weitere Treffer zeigen</button>
+        </div>
+
+        <section id="ss-wegweiser" class="ss-wegweiser" hidden aria-live="polite">
+          <div class="ss-ww-kopf">
+            <p class="ss-ww-pfad"></p>
+            <button type="button" class="ss-ww-zu">Schließen ×</button>
+          </div>
+          <div class="ss-ww-buehne"></div>
+        </section>
+      </div>
+      <a class="ss-runter" href="#programm">Was hier liegt <span aria-hidden="true">↓</span></a>
+    </section>
+
+    <section id="programm" class="ss-programm" aria-labelledby="ss-programm-titel">
+      <div class="ss-schmal">
+        <p class="af-kicker">Das Programm</p>
+        <h2 id="ss-programm-titel" class="ss-h2">Was hier liegt</h2>
+        <ul class="ss-posten">
+          {programm.map((p) => (
+            <li class="ss-stufe">
+              <a href={p.href}>
+                <span class="ss-zahl">{p.zahl}</span>
+                <span class="ss-wort">{p.wort}</span>
+                <span class="ss-satz">{p.satz}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+        <div class="ss-ueber ss-stufe">
+          <p>
+            mathematik-unterrichten.de sammelt, was eine Mathematikstunde trägt: fertige Stundenverläufe nach dem
+            <a href="/konzept">KLAR-Ablauf</a>, Aufgabenfolgen mit Kommentar, diagnostische Fragen, die zeigen, wie eine Klasse
+            denkt, und Werkzeuge für Beamer und Tafel. Geschrieben von einem Fachleiter für Lehrkräfte, Referendarinnen und Referendare.
+            <a href="/ueber">Wer hier schreibt</a>.
+          </p>
+          <p class="ss-film"><a href="/">Den Film zur Seite ansehen →</a></p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="application/json" id="ss-daten" set:html={wegweiserJson} />
+  <script type="application/json" id="ss-beispiele" set:html={JSON.stringify(beispiele)} />
+</BaseLayout>
+
+<style is:global>
+  .ss { min-height: 100svh; }
+  .ss-unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Kopf ---------- */
+  .ss-kopf { position: relative; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 4.5rem; padding: 0 clamp(1.1rem, 4vw, 4rem); }
+  .ss-kopf .af-marke { color: var(--af-creme); }
+  .ss-kurz { display: flex; gap: clamp(1rem, 2.2vw, 2.2rem); margin-left: auto; font-family: var(--af-sans); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase; }
+  .ss-kurz a { text-decoration: none; color: rgb(246 242 232 / 0.6); transition: color .3s; }
+  .ss-kurz a:hover { color: var(--af-creme); }
+  .ss-menue-knopf { display: inline-flex; align-items: center; gap: 0.6rem; background: none; border: 1px solid rgb(246 242 232 / 0.18); color: var(--af-creme); font: 600 0.7rem var(--af-sans); letter-spacing: 0.24em; text-transform: uppercase; padding: 0.55rem 0.9rem; border-radius: 999px; cursor: pointer; transition: border-color .3s; }
+  .ss-menue-knopf:hover { border-color: var(--af-terra); }
+  .ss-striche { display: grid; gap: 4px; }
+  .ss-striche i { display: block; width: 14px; height: 1.5px; background: currentColor; }
+  @media (max-width: 760px) { .ss-kurz { display: none; } }
+  @media (max-width: 480px) {
+    .ss-kopf { gap: 0.8rem; }
+    .ss-kopf .af-marke { font-size: 0.8rem; letter-spacing: 0.2em; white-space: nowrap; min-width: 0; }
+    .ss-menue-knopf { flex: none; padding: 0.55rem 0.7rem; }
+    .ss-menue-knopf span:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  }
+
+  .ss-menue { position: fixed; inset: 0; z-index: 60; background: #050505; overflow-y: auto; opacity: 0; transition: opacity .35s var(--af-weich); }
+  .ss-menue.offen { opacity: 1; }
+  .ss-menue-innen { max-width: 72rem; margin: 0 auto; padding: clamp(1.2rem, 5vw, 4rem) clamp(1.1rem, 4vw, 4rem) 3rem; }
+  .ss-zu, .ss-ww-zu { display: block; margin-left: auto; background: none; border: 0; color: rgb(246 242 232 / 0.7); font: 600 0.72rem var(--af-sans); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; padding: 0.5rem 0; }
+  .ss-zu:hover, .ss-ww-zu:hover { color: var(--af-terra-hell); }
+  .ss-spalten { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 2.2rem 2.5rem; margin-top: 1.5rem; }
+  .ss-spalten section { opacity: 0; translate: 0 10px; transition: opacity .5s var(--af-weich), translate .5s var(--af-weich); }
+  .ss-menue.offen .ss-spalten section { opacity: 1; translate: 0 0; }
+  .ss-menue.offen .ss-spalten section:nth-child(2) { transition-delay: .08s; }
+  .ss-menue.offen .ss-spalten section:nth-child(3) { transition-delay: .16s; }
+  .ss-menue.offen .ss-spalten section:nth-child(4) { transition-delay: .24s; }
+  .ss-spalten h2 { font: 600 0.7rem var(--af-sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--af-terra-hell); margin: 0 0 0.9rem; }
+  .ss-spalten ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.85rem; }
+  .ss-spalten a { text-decoration: none; display: grid; gap: 0.1rem; }
+  .ss-spalten b { font: 600 1.45rem/1.15 var(--af-display); color: var(--af-creme); transition: color .25s; }
+  .ss-spalten a:hover b { color: var(--af-terra-hell); }
+  .ss-spalten small { font: 0.82rem var(--af-sans); color: var(--af-graphit); }
+  .ss-menue-fuss { margin-top: 2.5rem; font: 0.85rem var(--af-sans); color: var(--af-graphit); }
+  .ss-menue-fuss a { color: rgb(246 242 232 / 0.75); }
+
+  /* ---------- Bühne mit Suchschlitz ---------- */
+  .ss-buehne { position: relative; min-height: calc(100svh - 4.5rem); display: flex; flex-direction: column; padding: 0 clamp(1.1rem, 4vw, 2rem);
+    background: radial-gradient(ellipse 70% 55% at 50% 38%, #1a120d 0%, var(--af-nacht) 55%, #000 100%); }
+  .ss-mitte { width: min(100%, 44rem); margin: 0 auto; padding-top: clamp(3rem, 17vh, 10rem); padding-bottom: 5rem; transition: padding-top .6s var(--af-weich); }
+  .ss.aktiv .ss-mitte, .ss.fragt .ss-mitte { padding-top: clamp(1rem, 4vh, 2.5rem); }
+  .ss-titel { margin: 0; text-align: center; font: 600 clamp(2.3rem, 6.2vw, 4.4rem)/1 var(--af-display); letter-spacing: 0.02em; }
+  .ss-titel span:last-child { font-style: italic; color: var(--af-terra-hell); }
+  .ss-unter { margin: 0.9rem auto 0; text-align: center; max-width: 34rem; font: italic 1.05rem/1.5 var(--af-lese); color: rgb(246 242 232 / 0.62); }
+  .ss.aktiv .ss-titel, .ss.fragt .ss-titel { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+  .ss.aktiv .ss-unter, .ss.fragt .ss-unter { display: none; }
+
+  .ss-form { position: relative; margin-top: 2.2rem; }
+  .ss-form input { width: 100%; box-sizing: border-box; background: rgb(246 242 232 / 0.05); border: 1px solid rgb(246 242 232 / 0.22); border-radius: 999px; padding: 1.05rem 3.4rem 1.05rem 3.3rem; color: var(--af-creme); font: 1.12rem var(--af-lese); outline: none; transition: border-color .3s, background .3s, box-shadow .3s; -webkit-appearance: none; appearance: none; }
+  .ss-form input::placeholder { color: rgb(246 242 232 / 0.38); font-style: italic; }
+  .ss-form input:focus { border-color: var(--af-terra); background: rgb(246 242 232 / 0.08); box-shadow: 0 0 0 4px rgb(192 90 44 / 0.18), 0 18px 60px -20px rgb(192 90 44 / 0.45); }
+  .ss-form input::-webkit-search-cancel-button { filter: invert(1) opacity(.5); }
+  .ss-lupe { position: absolute; left: 1.25rem; top: 50%; width: 1.2rem; height: 1.2rem; translate: 0 -50%; fill: none; stroke: var(--af-terra-hell); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .ss-taste { position: absolute; right: 1.2rem; top: 50%; translate: 0 -50%; font: 600 0.75rem var(--af-sans); color: rgb(246 242 232 / 0.45); border: 1px solid rgb(246 242 232 / 0.2); border-radius: 0.35rem; padding: 0.1rem 0.45rem; }
+  .ss.aktiv .ss-taste, .ss-form input:focus ~ .ss-taste { opacity: 0; }
+  @media (hover: none) { .ss-taste { display: none; } }
+
+  .ss-wege { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem 1.4rem; margin-top: 1.6rem; font: 0.9rem var(--af-sans); }
+  .ss-wege a, .ss-klassen { color: rgb(246 242 232 / 0.72); text-decoration: none; }
+  .ss-wege a { border-bottom: 1px solid rgb(192 90 44 / 0.45); padding-bottom: 1px; transition: color .25s, border-color .25s; }
+  .ss-wege a:hover { color: var(--af-creme); border-color: var(--af-terra-hell); }
+  .ss-klassen { display: inline-flex; gap: 0.55rem; align-items: baseline; }
+  .ss-fragen { display: block; margin: 1.5rem auto 0; background: none; border: 0; color: rgb(246 242 232 / 0.55); font: italic 1rem var(--af-lese); cursor: pointer; }
+  .ss-fragen b { white-space: nowrap; font: 600 0.78rem var(--af-sans); letter-spacing: 0.16em; text-transform: uppercase; color: var(--af-terra-hell); margin-left: 0.4rem; font-style: normal; }
+  .ss-fragen:hover b { text-decoration: underline; }
+  .ss.aktiv .ss-wege, .ss.aktiv .ss-fragen, .ss.fragt .ss-wege, .ss.fragt .ss-fragen { display: none; }
+
+  /* nacheinander einblenden: Titel, Schlitz, Wege, Frage */
+  .ss-auftritt { opacity: 0; translate: 0 14px; transition: opacity .8s var(--af-weich), translate .8s var(--af-weich); }
+  .ss-auftritt.da { opacity: 1; translate: 0 0; }
+  .ss-wege.ss-auftritt > * { opacity: 0; transition: opacity .6s var(--af-weich); }
+  .ss-wege.da > * { opacity: 1; }
+  .ss-wege.da > *:nth-child(2) { transition-delay: .1s; } .ss-wege.da > *:nth-child(3) { transition-delay: .2s; }
+  .ss-wege.da > *:nth-child(4) { transition-delay: .3s; } .ss-wege.da > *:nth-child(5) { transition-delay: .4s; }
+
+  /* ---------- Treffer ---------- */
+  .ss-ergebnis { margin-top: 1.4rem; }
+  .ss-status { font: 0.8rem var(--af-sans); letter-spacing: 0.04em; color: var(--af-graphit); margin: 0 0 0.8rem 1.4rem; }
+  .ss-status b { color: rgb(246 242 232 / 0.85); font-weight: 600; }
+  .ss-status button { background: none; border: 0; padding: 0; color: var(--af-terra-hell); font: inherit; text-decoration: underline; cursor: pointer; }
+  .ss-nachfrage { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; margin: 0 0 1rem 1.4rem; font: italic 0.95rem var(--af-lese); color: rgb(246 242 232 / 0.75); }
+  .ss-nachfrage span { margin-right: 0.3rem; }
+  .ss-chip { background: rgb(246 242 232 / 0.04); border: 1px solid rgb(246 242 232 / 0.2); color: var(--af-creme); border-radius: 999px; padding: 0.35rem 0.85rem; font: 0.82rem var(--af-sans); cursor: pointer; transition: border-color .2s, background .2s; text-decoration: none; }
+  .ss-chip:hover, .ss-chip:focus-visible { border-color: var(--af-terra); background: rgb(192 90 44 / 0.12); outline: none; }
+  .ss-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.15rem; }
+  .ss-liste li { opacity: 0; translate: 0 8px; animation: ss-rein .45s var(--af-weich) forwards; }
+  @keyframes ss-rein { to { opacity: 1; translate: 0 0; } }
+  .ss-liste a { display: grid; gap: 0.2rem; padding: 0.85rem 1.4rem; border-radius: 1rem; text-decoration: none; border: 1px solid transparent; transition: background .2s, border-color .2s; }
+  .ss-liste a:hover, .ss-liste a:focus-visible, .ss-liste a.gewaehlt { background: rgb(246 242 232 / 0.05); border-color: rgb(192 90 44 / 0.4); outline: none; }
+  .ss-art { font: 600 0.66rem var(--af-sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-graphit); }
+  .ss-art.kern { color: var(--af-terra-hell); }
+  .ss-t { font: 600 1.3rem/1.2 var(--af-display); color: var(--af-creme); }
+  .ss-s { font: 0.88rem/1.5 var(--af-sans); color: rgb(246 242 232 / 0.58); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ss-liste a.gewaehlt .ss-t::after { content: '  ↵'; font: 0.8rem var(--af-sans); color: var(--af-graphit); }
+  .ss-mehr { display: block; margin: 1rem auto 0; background: none; border: 1px solid rgb(246 242 232 / 0.2); color: var(--af-creme); border-radius: 999px; padding: 0.55rem 1.2rem; font: 600 0.72rem var(--af-sans); letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; }
+  .ss-mehr:hover { border-color: var(--af-terra); }
+  .ss-leer { padding: 1.2rem 1.4rem; border-left: 2px solid var(--af-terra); background: rgb(246 242 232 / 0.03); border-radius: 0 1rem 1rem 0; }
+  .ss-leer p { margin: 0 0 0.9rem; font: 1rem/1.6 var(--af-lese); color: rgb(246 242 232 / 0.82); }
+  .ss-leer p.klein { font: 0.85rem var(--af-sans); color: var(--af-graphit); margin-bottom: 0.5rem; }
+  .ss-leer .ss-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+  /* ---------- Wegweiser ---------- */
+  .ss-wegweiser { margin-top: 2rem; }
+  .ss-ww-kopf { display: flex; align-items: center; gap: 1rem; border-bottom: 1px solid rgb(246 242 232 / 0.1); padding-bottom: 0.6rem; margin-bottom: 1.6rem; }
+  .ss-ww-pfad { flex: 1; margin: 0; font: 0.8rem var(--af-sans); color: var(--af-graphit); display: flex; flex-wrap: wrap; gap: 0.3rem 0.6rem; align-items: center; }
+  .ss-ww-pfad button { background: none; border: 0; padding: 0; color: rgb(246 242 232 / 0.75); font: inherit; text-decoration: underline; text-decoration-color: rgb(192 90 44 / 0.6); cursor: pointer; }
+  .ss-ww-zu { margin: 0; }
+  .ss-ww-frage { font: 600 clamp(1.7rem, 4vw, 2.4rem)/1.15 var(--af-display); margin: 0 0 1.3rem; }
+  .ss-ww-frage em { color: var(--af-terra-hell); }
+  .ss-ww-optionen { display: grid; gap: 0.55rem; }
+  .ss-ww-optionen.raster { grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); }
+  .ss-ww-opt { text-align: left; display: grid; gap: 0.15rem; background: rgb(246 242 232 / 0.035); border: 1px solid rgb(246 242 232 / 0.14); color: var(--af-creme); border-radius: 0.9rem; padding: 0.85rem 1.1rem; cursor: pointer; transition: border-color .2s, background .2s, translate .2s; opacity: 0; animation: ss-rein .45s var(--af-weich) forwards; }
+  .ss-ww-opt:hover, .ss-ww-opt:focus-visible { border-color: var(--af-terra); background: rgb(192 90 44 / 0.1); outline: none; translate: 4px 0; }
+  .ss-ww-opt b { font: 600 1.2rem/1.2 var(--af-display); }
+  .ss-ww-opt small { font: 0.82rem var(--af-sans); color: rgb(246 242 232 / 0.55); }
+  .ss-ww-weiter { margin-top: 1.2rem; font: 0.85rem var(--af-sans); color: var(--af-graphit); }
+  .ss-ww-weiter button { background: none; border: 0; padding: 0; color: rgb(246 242 232 / 0.75); font: inherit; text-decoration: underline; cursor: pointer; }
+  .ss-ww-intro { font: 1.02rem/1.6 var(--af-lese); color: rgb(246 242 232 / 0.8); margin: -0.4rem 0 1.4rem; }
+  .ss-ww-zitate { list-style: none; margin: -0.4rem 0 1.5rem; padding: 0; display: grid; gap: 0.4rem; }
+  .ss-ww-zitate li { font: italic 1rem/1.5 var(--af-lese); color: rgb(246 242 232 / 0.8); padding-left: 1rem; border-left: 2px solid rgb(192 90 44 / 0.6); }
+  .ss-ww-weg { list-style: none; margin: 0; padding: 0; counter-reset: weg; display: grid; gap: 0.3rem; }
+  .ss-ww-weg li { counter-increment: weg; display: grid; grid-template-columns: 2.6rem 1fr; gap: 0.2rem 0.6rem; padding: 0.9rem 0; border-top: 1px solid rgb(246 242 232 / 0.08); opacity: 0; animation: ss-rein .55s var(--af-weich) forwards; }
+  .ss-ww-weg li::before { content: counter(weg, upper-roman); grid-row: span 3; font: 600 1.6rem/1 var(--af-display); color: var(--af-terra-hell); }
+  .ss-ww-weg .wann { font: 600 0.66rem var(--af-sans); letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-graphit); }
+  .ss-ww-weg a { font: 600 1.25rem/1.25 var(--af-display); color: var(--af-creme); text-decoration: none; }
+  .ss-ww-weg a:hover { color: var(--af-terra-hell); }
+  .ss-ww-weg .warum { font: 0.88rem/1.5 var(--af-sans); color: rgb(246 242 232 / 0.6); }
+  .ss-ww-weg .mehr { font: 0.82rem var(--af-sans); color: var(--af-graphit); }
+  .ss-ww-weg .mehr a { font: inherit; color: rgb(246 242 232 / 0.75); text-decoration: underline; }
+  .ss-ww-schluss { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.6rem; }
+
+  .ss-runter { position: absolute; left: 50%; bottom: 1.4rem; translate: -50% 0; font: 600 0.68rem var(--af-sans); letter-spacing: 0.28em; text-transform: uppercase; color: rgb(246 242 232 / 0.45); text-decoration: none; transition: color .3s, opacity .4s; }
+  .ss-runter:hover { color: var(--af-creme); }
+  .ss.aktiv .ss-runter, .ss.fragt .ss-runter { opacity: 0; pointer-events: none; }
+
+  /* ---------- Was hier liegt ---------- */
+  .ss-programm { background: var(--af-schwarz); padding: clamp(4rem, 12vh, 8rem) 0 clamp(4rem, 10vh, 6rem); border-top: 1px solid rgb(246 242 232 / 0.06); }
+  .ss-schmal { max-width: 52rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 2rem); }
+  .ss-h2 { font: 600 clamp(2.2rem, 5vw, 3.4rem)/1.05 var(--af-display); margin: 0 0 2.4rem; }
+  .ss-posten { list-style: none; margin: 0; padding: 0; }
+  .ss-posten a { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0.1rem 1.4rem; align-items: baseline; padding: 1.15rem 0; border-top: 1px solid rgb(246 242 232 / 0.08); text-decoration: none; }
+  .ss-zahl { grid-row: span 2; font: 600 clamp(2.6rem, 6vw, 3.6rem)/0.9 var(--af-display); color: var(--af-terra-hell); text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+  .ss-wort { font: 600 1.55rem/1.1 var(--af-display); color: var(--af-creme); transition: color .25s; }
+  .ss-posten a:hover .ss-wort { color: var(--af-terra-hell); }
+  .ss-satz { font: 0.92rem/1.5 var(--af-sans); color: rgb(246 242 232 / 0.58); }
+  @media (max-width: 520px) { .ss-posten a { grid-template-columns: 4.2rem 1fr; gap: 0.1rem 1rem; } }
+  .ss-ueber { margin-top: 3rem; padding-top: 2rem; border-top: 1px solid rgb(246 242 232 / 0.08); }
+  .ss-ueber p { font: 1rem/1.75 var(--af-lese); color: rgb(246 242 232 / 0.68); margin: 0 0 1rem; }
+  .ss-ueber a { color: var(--af-creme); text-decoration-color: rgb(192 90 44 / 0.6); }
+  .ss-film a { font: 600 0.75rem var(--af-sans); letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; color: var(--af-terra-hell); }
+  .ss-schritte .ss-stufe { opacity: 0; translate: 0 18px; transition: opacity .8s var(--af-weich), translate .8s var(--af-weich); }
+  .ss-schritte .ss-stufe.da { opacity: 1; translate: 0 0; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ss-auftritt, .ss-wege.ss-auftritt > *, .ss-schritte .ss-stufe, .ss-liste li, .ss-ww-opt, .ss-ww-weg li, .ss-spalten section { opacity: 1 !important; translate: none !important; animation: none !important; transition: none !important; }
+  }
+</style>
+
+<script>
+  import { baueSuchmaschine, type Eintrag, type Ergebnis, type Suchmaschine } from '../../lib/suchmaschine';
+
+  type Link = { u: string; t: string };
+  type Thema = {
+    slug: string; titel: string; kurz: string; band: string; anker: string;
+    stunde: (Link & { d: number }) | null; aufgaben: Link[]; quizzes: Link[];
+    fehler: string[]; fehlerU: string; uebung: string | null; whiteboard: string | null;
+  };
+
+  const wurzel = document.querySelector<HTMLElement>('.ss')!;
+  const feld = document.getElementById('ss-feld') as HTMLInputElement;
+  const ergebnis = document.getElementById('ss-ergebnis')!;
+  const status = ergebnis.querySelector<HTMLElement>('.ss-status')!;
+  const nachfrage = ergebnis.querySelector<HTMLElement>('.ss-nachfrage')!;
+  const liste = ergebnis.querySelector<HTMLOListElement>('.ss-liste')!;
+  const leer = ergebnis.querySelector<HTMLElement>('.ss-leer')!;
+  const mehrKnopf = ergebnis.querySelector<HTMLButtonElement>('.ss-mehr')!;
+  const themen: Thema[] = JSON.parse(document.getElementById('ss-daten')!.textContent || '[]');
+  const beispiele: string[] = JSON.parse(document.getElementById('ss-beispiele')!.textContent || '[]');
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const BAND_KLASSEN: Record<string, number[]> = { '5/6': [5, 6], '7/8': [7, 8], '9/10': [9, 10], Oberstufe: [11, 12, 13] };
+  const ART: Record<string, string> = {
+    Stundenverlauf: 'Stundenverlauf', Thema: 'Thema', Aufgabe: 'Aufgabenfolge', Diagnosefrage: 'Diagnosefrage',
+    Fehlvorstellung: 'Typischer Fehler', 'Übungsgenerator': 'Übung zum Drucken', 'Whiteboard-Runde': 'Whiteboard-Runde',
+    Werkzeug: 'Werkzeug', Methode: 'Methode', Seite: 'Seite', Blog: 'Blog', 'KI-Prompt': 'KI-Prompt', Handreichung: 'Handreichung',
+  };
+  const KERN = new Set(['Stundenverlauf', 'Thema', 'Aufgabe', 'Diagnosefrage']);
+
+  const esc = (s: string) => s.replace(/[&<>"']/g, (z) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[z] as string);
+  const klassenText = (kl?: number[]) => {
+    if (!kl || !kl.length) return '';
+    if (kl[0] >= 11) return 'Oberstufe';
+    return kl.length === 1 ? `Kl. ${kl[0]}` : `Kl. ${kl[0]}–${kl[kl.length - 1]}`;
+  };
+
+  /* ---------- Auftritt: nacheinander ---------- */
+  const auftritt = [document.querySelector('.ss-titel'), document.querySelector('.ss-unter'), document.querySelector('.ss-form'), document.querySelector('.ss-wege'), document.querySelector('.ss-fragen')];
+  if (!ruhig) {
+    auftritt.forEach((el) => el?.classList.add('ss-auftritt'));
+    auftritt.forEach((el, i) => setTimeout(() => el?.classList.add('da'), 120 + i * 220));
+  }
+
+  /* ---------- Menü ---------- */
+  const menue = document.getElementById('ss-menue')!;
+  const menueKnopf = document.querySelector<HTMLButtonElement>('.ss-menue-knopf')!;
+  function menueZeigen(an: boolean) {
+    menueKnopf.setAttribute('aria-expanded', String(an));
+    if (an) {
+      menue.hidden = false;
+      requestAnimationFrame(() => menue.classList.add('offen'));
+      document.documentElement.style.overflow = 'hidden';
+      menue.querySelector<HTMLElement>('.ss-zu')?.focus();
+    } else {
+      menue.classList.remove('offen');
+      document.documentElement.style.overflow = '';
+      setTimeout(() => (menue.hidden = true), ruhig ? 0 : 300);
+      menueKnopf.focus();
+    }
+  }
+  menueKnopf.addEventListener('click', () => menueZeigen(menue.hidden));
+  menue.querySelector('.ss-zu')!.addEventListener('click', () => menueZeigen(false));
+
+  /* ---------- Platzhalter: Beispiele tippen sich selbst ---------- */
+  let beispielNr = 0;
+  let tippUhr: number | undefined;
+  function naechstesBeispiel() {
+    if (feld.value) return;
+    beispielNr = (beispielNr + 1) % beispiele.length;
+    const ziel = beispiele[beispielNr];
+    if (ruhig) {
+      feld.placeholder = ziel;
+      return;
+    }
+    let i = 0;
+    clearInterval(tippUhr);
+    tippUhr = window.setInterval(() => {
+      i++;
+      feld.placeholder = ziel.slice(0, i);
+      if (i >= ziel.length) clearInterval(tippUhr);
+    }, 45);
+  }
+  setInterval(naechstesBeispiel, 3600);
+
+  /* ---------- Suche ---------- */
+  let maschine: Suchmaschine | null = null;
+  let letztes: Ergebnis | null = null;
+  let gezeigt = 0;
+  let gewaehlt = -1;
+  const SEITE = 8;
+
+  async function laden() {
+    if (maschine) return maschine;
+    const antwort = await fetch('/suchindex.json');
+    maschine = baueSuchmaschine((await antwort.json()) as Eintrag[]);
+    return maschine;
+  }
+
+  function trefferHtml(e: Eintrag, i: number) {
+    const art = ART[e.b] ?? e.b;
+    const kl = klassenText(e.kl);
+    return `<li style="animation-delay:${Math.min(i, 8) * 45}ms"><a href="${esc(e.u)}" data-i="${i}">` +
+      `<span class="ss-art${KERN.has(e.b) ? ' kern' : ''}">${esc(art)}${kl ? ' · ' + kl : ''}</span>` +
+      `<span class="ss-t">${esc(e.t)}</span>` +
+      (e.s ? `<span class="ss-s">${esc(e.s)}</span>` : '') +
+      `</a></li>`;
+  }
+
+  function mehrZeigen() {
+    if (!letztes) return;
+    const naechste = letztes.treffer.slice(gezeigt, gezeigt + SEITE);
+    liste.insertAdjacentHTML('beforeend', naechste.map((t, j) => trefferHtml(t.e, gezeigt + j)).join(''));
+    gezeigt += naechste.length;
+    mehrKnopf.hidden = gezeigt >= letztes.treffer.length;
+    mehrKnopf.textContent = `Weitere ${Math.min(SEITE, letztes.treffer.length - gezeigt)} Treffer zeigen`;
+  }
+
+  function themenFuerKlassen(kl: number[]) {
+    return themen.filter((t) => BAND_KLASSEN[t.band]?.some((k) => kl.includes(k)));
+  }
+
+  /** Nachfragen, wenn die Anfrage zu viele Treffer hat. */
+  function nachfragen(r: Ergebnis, anfrage: string) {
+    nachfrage.textContent = '';
+    nachfrage.hidden = true;
+    if (r.treffer.length < 10) return;
+    const chips: [string, string][] = [];
+    let frage = '';
+    if (!r.klassen.length) {
+      // Nur Klassenbänder anbieten, in denen es tatsächlich Treffer gibt.
+      frage = 'Für welche Klasse?';
+      for (const [band, text] of [['5/6', 'Klasse 5 6'], ['7/8', 'Klasse 7 8'], ['9/10', 'Klasse 9 10'], ['Oberstufe', 'Oberstufe']]) {
+        const zahl = r.treffer.filter((t) => t.e.kl?.some((k) => BAND_KLASSEN[band].includes(k))).length;
+        if (zahl) chips.push([`${band} (${zahl})`, `${anfrage} ${text}`]);
+      }
+    } else {
+      // Nur Themen dieser Klasse anbieten, die unter den Treffern vorkommen.
+      frage = 'Zu welchem Thema?';
+      const adressen = r.treffer.map((t) => t.e.u).join(' ');
+      for (const t of themenFuerKlassen(r.klassen)) {
+        if (adressen.includes(`thema-${t.slug}`) || adressen.includes(`/themen/${t.slug}/`)) chips.push([t.titel, `${anfrage} ${t.kurz}`]);
+      }
+    }
+    if (chips.length < 2) return;
+    nachfrage.hidden = false;
+    nachfrage.innerHTML = `<span>${frage}</span>` + chips.map(([text, q]) => `<button type="button" class="ss-chip" data-q="${esc(q)}">${esc(text)}</button>`).join('');
+  }
+
+  function leerAntwort(r: Ergebnis, anfrage: string) {
+    const klassenThemen = r.klassen.length ? themenFuerKlassen(r.klassen) : [];
+    let html = r.luecke
+      ? `<p>${esc(r.luecke)}</p>`
+      : `<p>Zu „${esc(anfrage)}“ gibt es hier noch nichts.</p>`;
+    if (klassenThemen.length) {
+      html += `<p class="klein">Themen für diese Klasse:</p><div class="ss-chips">` +
+        klassenThemen.map((t) => `<a class="ss-chip" href="${t.anker}">${esc(t.titel)}</a>`).join('') + `</div>`;
+    } else {
+      html += `<p class="klein">Vielleicht hilft einer dieser Wege:</p><div class="ss-chips">` +
+        `<a class="ss-chip" href="/themen/">Alle Themen nach Klasse</a>` +
+        `<button type="button" class="ss-chip" data-wegweiser>Kurz gefragt</button>` +
+        `<a class="ss-chip" href="/kontakt">Thema wünschen</a></div>`;
+    }
+    leer.innerHTML = html;
+  }
+
+  async function suchen() {
+    const anfrage = feld.value.trim();
+    const url = new URL(location.href);
+    if (anfrage) url.searchParams.set('q', anfrage);
+    else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+
+    if (!anfrage) {
+      wurzel.classList.remove('aktiv');
+      ergebnis.hidden = true;
+      return;
+    }
+    wegweiserZeigen(false);
+    wurzel.classList.add('aktiv');
+    ergebnis.hidden = false;
+    const m = await laden();
+    if (feld.value.trim() !== anfrage) return; // inzwischen weitergetippt
+    const r = m.suchen(anfrage);
+    letztes = r;
+    gezeigt = 0;
+    gewaehlt = -1;
+    liste.textContent = '';
+    leer.hidden = r.modus !== 'leer';
+
+    const teile: string[] = [];
+    if (r.modus === 'leer') {
+      status.textContent = '';
+      leerAntwort(r, anfrage);
+    } else {
+      teile.push(`<b>${r.treffer.length}</b> ${r.treffer.length === 1 ? 'Treffer' : 'Treffer'}`);
+      if (r.klassen.length) teile.push(`für ${r.klassen[0] >= 11 ? 'die Oberstufe' : 'Klasse ' + (r.klassen.length > 1 ? r.klassen[0] + '–' + r.klassen[r.klassen.length - 1] : r.klassen[0])}`);
+      if (r.modus === 'locker') teile.push('– nichts passt ganz, das kommt am nächsten');
+      if (r.korrigiert.length) teile.push(`· gesucht wurde nach „${r.korrigiert.map(([, n]) => esc(n)).join('“, „')}“`);
+      if (r.luecke) teile.push(`· ${esc(r.luecke)}`);
+      status.innerHTML = teile.join(' ');
+      mehrZeigen();
+      waehlen(0);
+    }
+    nachfragen(r, anfrage);
+  }
+
+  function waehlen(i: number) {
+    const links = [...liste.querySelectorAll<HTMLAnchorElement>('a')];
+    links.forEach((a) => a.classList.remove('gewaehlt'));
+    if (!links.length) return;
+    gewaehlt = Math.max(0, Math.min(i, links.length - 1));
+    links[gewaehlt].classList.add('gewaehlt');
+  }
+
+  let suchUhr: number | undefined;
+  feld.addEventListener('input', () => {
+    clearTimeout(suchUhr);
+    suchUhr = window.setTimeout(suchen, 90);
+  });
+  feld.addEventListener('focus', () => { laden(); });
+  feld.closest('form')!.addEventListener('submit', (ev) => {
+    const ziel = liste.querySelectorAll<HTMLAnchorElement>('a')[gewaehlt];
+    if (ziel) {
+      ev.preventDefault();
+      location.href = ziel.href;
+    }
+  });
+  feld.addEventListener('keydown', (ev) => {
+    const links = liste.querySelectorAll<HTMLAnchorElement>('a');
+    if (!links.length) return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); waehlen(gewaehlt + 1); links[gewaehlt]?.scrollIntoView({ block: 'nearest' }); }
+    if (ev.key === 'ArrowUp') { ev.preventDefault(); waehlen(gewaehlt - 1); links[gewaehlt]?.scrollIntoView({ block: 'nearest' }); }
+  });
+  mehrKnopf.addEventListener('click', mehrZeigen);
+  ergebnis.addEventListener('click', (ev) => {
+    const ziel = ev.target as HTMLElement;
+    const chip = ziel.closest<HTMLButtonElement>('button[data-q]');
+    if (chip) {
+      feld.value = chip.dataset.q ?? '';
+      suchen();
+      feld.focus();
+    }
+    if (ziel.closest('[data-wegweiser]')) {
+      feld.value = '';
+      suchen();
+      wegweiserZeigen(true);
+    }
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (!menue.hidden) menueZeigen(false);
+      else if (!wegweiser.hidden) wegweiserZeigen(false);
+      else if (document.activeElement === feld && feld.value) { feld.value = ''; suchen(); }
+      return;
+    }
+    if (ev.key === '/' && document.activeElement !== feld && !(ev.target as HTMLElement).closest('input, textarea')) {
+      ev.preventDefault();
+      feld.focus();
+    }
+  });
+
+  /* ---------- Wegweiser: drei Fragen, dann ein Weg ---------- */
+  const wegweiser = document.getElementById('ss-wegweiser')!;
+  const wwBuehne = wegweiser.querySelector<HTMLElement>('.ss-ww-buehne')!;
+  const wwPfad = wegweiser.querySelector<HTMLElement>('.ss-ww-pfad')!;
+  type Ziel = 'stunde' | 'pruefen' | 'ueben' | 'fehler' | 'sofort' | 'einlesen';
+  const ZIELE: { id: Ziel; text: string; klein: string }[] = [
+    { id: 'stunde', text: 'Eine Stunde für morgen', klein: 'Fertiger Verlauf oder Bausteine dafür' },
+    { id: 'pruefen', text: 'Prüfen, was meine Klasse verstanden hat', klein: 'Diagnosefragen, Whiteboard-Runden' },
+    { id: 'ueben', text: 'Üben und wiederholen', klein: 'Aufgabenfolgen, Übungen zum Drucken' },
+    { id: 'fehler', text: 'Ein Fehler, der immer wiederkommt', klein: 'Woher er kommt und was hilft' },
+    { id: 'sofort', text: 'Jetzt sofort etwas für den Beamer', klein: 'Timer, Gruppen, Exit-Ticket' },
+    { id: 'einlesen', text: 'Mich einlesen', klein: 'Konzept, Methoden, Seminar' },
+  ];
+  const ZIEL_KURZ: Record<Ziel, string> = { stunde: 'Stunde für morgen', pruefen: 'Klasse prüfen', ueben: 'Üben', fehler: 'Hartnäckiger Fehler', sofort: 'Sofort', einlesen: 'Einlesen' };
+  const BAND_TEXT: Record<string, string> = { '5/6': 'Klasse 5/6', '7/8': 'Klasse 7/8', '9/10': 'Klasse 9/10', Oberstufe: 'Oberstufe' };
+  const antwort: { ziel?: Ziel; band?: string; thema?: Thema } = {};
+
+  function pfadZeigen() {
+    const teile: string[] = [];
+    teile.push(`<button type="button" data-zurueck="ziel">${antwort.ziel ? esc(ZIEL_KURZ[antwort.ziel]) : 'Worum geht es?'}</button>`);
+    if (antwort.band) teile.push(`→ <button type="button" data-zurueck="band">${esc(BAND_TEXT[antwort.band])}</button>`);
+    if (antwort.thema) teile.push(`→ <span>${esc(antwort.thema.titel)}</span>`);
+    wwPfad.innerHTML = antwort.ziel ? teile.join(' ') : 'Drei kurze Fragen, dann ein Vorschlag aus dem Material dieser Seite.';
+  }
+
+  function frageZeigen(frage: string, optionen: { wert: string; text: string; klein?: string }[], raster = false, nachsatz = '') {
+    pfadZeigen();
+    wwBuehne.innerHTML =
+      `<h2 class="ss-ww-frage">${frage}</h2>` +
+      `<div class="ss-ww-optionen${raster ? ' raster' : ''}">` +
+      optionen.map((o, i) => `<button type="button" class="ss-ww-opt" data-wert="${esc(o.wert)}" style="animation-delay:${i * 70}ms"><b>${esc(o.text)}</b>${o.klein ? `<small>${esc(o.klein)}</small>` : ''}</button>`).join('') +
+      `</div>` + nachsatz;
+    wwBuehne.querySelector<HTMLElement>('.ss-ww-opt')?.focus({ preventScroll: true });
+  }
+
+  function schritt() {
+    if (!antwort.ziel) {
+      frageZeigen('Worum geht es <em>gerade</em>?', ZIELE.map((z) => ({ wert: z.id, text: z.text, klein: z.klein })));
+      return;
+    }
+    if (antwort.ziel === 'sofort' || antwort.ziel === 'einlesen') return wegZeigen();
+    if (!antwort.band) {
+      const zahl = (b: string) => themen.filter((t) => t.band === b).length;
+      frageZeigen('Welche <em>Klasse</em>?', ['5/6', '7/8', '9/10', 'Oberstufe'].filter((b) => zahl(b)).map((b) => ({ wert: b, text: BAND_TEXT[b], klein: `${zahl(b)} Themen` })), true);
+      return;
+    }
+    if (!antwort.thema) {
+      const auswahl = themen.filter((t) => t.band === antwort.band);
+      frageZeigen('Welches <em>Thema</em>?', auswahl.map((t) => ({ wert: t.slug, text: t.titel, klein: zusammenfassung(t) })), true,
+        `<p class="ss-ww-weiter">Nicht dabei? <button type="button" data-suche>Selbst suchen</button></p>`);
+      return;
+    }
+    wegZeigen();
+  }
+
+  function zusammenfassung(t: Thema) {
+    const teile: string[] = [];
+    if (t.stunde) teile.push('Stunde');
+    if (t.quizzes.length) teile.push(`${t.quizzes.length} Diagnosefrage${t.quizzes.length > 1 ? 'n' : ''}`);
+    if (t.aufgaben.length) teile.push(`${t.aufgaben.length} Aufgabenfolge${t.aufgaben.length > 1 ? 'n' : ''}`);
+    return teile.join(' · ') || 'Überblick und Übungen';
+  }
+
+  type Schritt = { wann: string; link: Link; warum: string; mehr?: Link[] };
+  const s = (wann: string, link: Link | null | undefined, warum: string, mehr?: Link[]): Schritt | null => (link ? { wann, link, warum, mehr } : null);
+
+  function wegBauen(): { intro?: string; zitate?: string[]; schritte: Schritt[] } {
+    const z = antwort.ziel!;
+    const t = antwort.thema;
+    const exit = { u: '/werkzeuge/exit-ticket.html', t: 'Exit-Ticket' };
+    if (z === 'sofort') {
+      return {
+        intro: 'Alles läuft im Browser, ohne Anmeldung, auch am Beamer.',
+        schritte: [
+          s('Wenn die Stunde gleich beginnt', { u: '/schnellstart', t: 'Schnellstart' }, 'Was Sie brauchen, wenn die Stunde in zwanzig Minuten anfängt.'),
+          s('Für die Phasen', { u: '/werkzeuge/unterrichts-timer.html', t: 'Unterrichts-Timer' }, 'Phasen groß an die Wand, die Klasse sieht, wie viel Zeit bleibt.'),
+          s('Für Partner- und Gruppenarbeit', { u: '/werkzeuge/zufalls-gruppen.html', t: 'Zufallsgruppen' }, 'Gruppen ziehen und aufrufen, ohne Diskussion.'),
+          s('Am Ende der Stunde', exit, 'Drei Fragen, deren Antworten Sie in der nächsten Stunde aufgreifen.'),
+          s('Alles Weitere', { u: '/werkzeuge', t: 'Werkzeugkasten' }, 'Abstimmung, Karopapier, Zufallszahlen und mehr.'),
+        ].filter(Boolean) as Schritt[],
+      };
+    }
+    if (z === 'einlesen') {
+      return {
+        schritte: [
+          s('Der Ablauf', { u: '/konzept', t: 'Das KLAR-Konzept' }, 'Klären, Lösen lassen, Abgleichen, Rückkoppeln: wie die Stunden hier gebaut sind.'),
+          s('Für morgen früh', { u: '/methoden', t: 'Methodenkoffer' }, 'Je drei Schritte, ein Stolperstein, ein Beleg.'),
+          s('Wie Schüler denken', { u: '/fehlvorstellungen', t: 'Fehlvorstellungen' }, 'Typische Denkfehler je Thema, mit Ursache und Gegenmittel.'),
+          s('Für Referendariat und Seminar', { u: '/ausb/', t: 'Hamelner Seminar' }, 'Handreichungen zu Lernzielen, Verlaufsplan, Prüfungsunterricht.'),
+          s('Zum Weiterlesen', { u: '/blog', t: 'Blog' }, 'Didaktik kurz und praxisnah.'),
+        ].filter(Boolean) as Schritt[],
+      };
+    }
+    if (!t) return { schritte: [] };
+    const thema = { u: t.anker, t: `Alles zu ${t.titel}` };
+    const ersteQuiz = t.quizzes[0];
+    const weitereQuiz = t.quizzes.slice(1);
+    const wb = t.whiteboard ? { u: t.whiteboard, t: `Whiteboard-Runde: ${t.titel}` } : null;
+    const ueb = t.uebung ? { u: t.uebung, t: `Übungen zum Drucken: ${t.titel}` } : null;
+
+    if (z === 'stunde') {
+      if (t.stunde) {
+        return {
+          intro: `Zu ${t.titel} gibt es einen fertigen Verlauf (${t.stunde.d} Minuten). So würde ich vorgehen:`,
+          schritte: [
+            s('Lesen', t.stunde, 'Minutenplan, Einstiegsfrage, Weichen für den Fall, dass die Klasse anders antwortet.'),
+            s('Zum Einstieg', ersteQuiz, 'Zeigt in zwei Minuten, welcher Denkfehler in der Klasse steckt.', weitereQuiz),
+            s('Zum Üben in der Stunde', t.aufgaben[0], 'Aufgaben, in denen sich von einer zur nächsten genau eine Sache ändert.', t.aufgaben.slice(1)),
+            s('Am Ende', exit, 'Drei Fragen, deren Antworten die nächste Stunde vorbereiten.'),
+          ].filter(Boolean) as Schritt[],
+        };
+      }
+      return {
+        intro: `Einen fertigen Verlauf zu ${t.titel} gibt es noch nicht. Aus diesen Bausteinen ist eine Stunde schnell gebaut:`,
+        schritte: [
+          s('Zum Einstieg', ersteQuiz ?? wb, 'Erst prüfen, was die Klasse schon denkt.', weitereQuiz),
+          s('Erarbeiten und üben', t.aufgaben[0] ?? ueb, 'Eine Aufgabenfolge trägt eine ganze Phase.', t.aufgaben.slice(1)),
+          s('Der Bauplan', { u: '/konzept', t: 'Das KLAR-Konzept' }, 'Vier Schritte, in denen jede Stunde hier gebaut ist.'),
+          s('Alles zum Thema', thema, 'Überblick, Fehlvorstellungen und Übungen auf einer Seite.'),
+          s('Am Ende', exit, 'Drei Fragen, deren Antworten die nächste Stunde vorbereiten.'),
+        ].filter(Boolean) as Schritt[],
+      };
+    }
+    if (z === 'pruefen') {
+      return {
+        intro: 'Am besten antworten alle gleichzeitig: projizieren, abstimmen oder auf Mini-Whiteboards hochhalten.',
+        schritte: [
+          s('Eine Frage, alle antworten', ersteQuiz, 'Jede falsche Antwort verrät einen bestimmten Denkfehler.', weitereQuiz),
+          s('Mehrere kurze Aufgaben', wb, 'Klick für Klick projizieren, die Klasse antwortet auf Mini-Whiteboards.'),
+          s('Die Antworten deuten', { u: t.fehlerU, t: `Typische Fehler: ${t.titel}` }, 'Woher die falschen Antworten kommen und was dann hilft.'),
+          s('Am Ende der Stunde', exit, 'Prüft, was hängen geblieben ist.'),
+        ].filter(Boolean) as Schritt[],
+      };
+    }
+    if (z === 'ueben') {
+      return {
+        schritte: [
+          s('Aufgabenfolge', t.aufgaben[0], 'Mit Kommentar, worauf es bei jeder Aufgabe ankommt.', t.aufgaben.slice(1)),
+          s('Zum Drucken oder Projizieren', ueb, 'Zufallsaufgaben mit Lösungen, beliebig oft neu.'),
+          s('Mündlich mit der ganzen Klasse', wb, 'Kurze Aufgaben, alle antworten auf Mini-Whiteboards.'),
+          s('Alles zum Thema', thema, 'Überblick und weitere Übungen.'),
+        ].filter(Boolean) as Schritt[],
+      };
+    }
+    // fehler
+    return {
+      intro: t.fehler.length ? `Diese Fehler kommen bei ${t.titel} am häufigsten vor:` : undefined,
+      zitate: t.fehler,
+      schritte: [
+        s('Ursache und Gegenmittel', { u: t.fehlerU, t: `Fehlvorstellungen: ${t.titel}` }, 'Warum der Fehler so plausibel ist und was dagegen hilft.'),
+        s('Die Stunde dazu', t.stunde, 'Arbeitet genau an diesem Denkfehler, statt ihn nur zu korrigieren.'),
+        s('Wer ist betroffen?', ersteQuiz, 'Eine Frage zeigt, wie viele in der Klasse so denken.', weitereQuiz),
+      ].filter(Boolean) as Schritt[],
+    };
+  }
+
+  function wegZeigen() {
+    pfadZeigen();
+    const w = wegBauen();
+    const titel = antwort.thema ? `Ihr Weg: <em>${esc(antwort.thema.titel)}</em>` : `Ihr Weg: <em>${esc(ZIEL_KURZ[antwort.ziel!])}</em>`;
+    wwBuehne.innerHTML =
+      `<h2 class="ss-ww-frage">${titel}</h2>` +
+      (w.intro ? `<p class="ss-ww-intro">${esc(w.intro)}</p>` : '') +
+      (w.zitate?.length ? `<ul class="ss-ww-zitate">${w.zitate.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>` : '') +
+      `<ol class="ss-ww-weg">` +
+      w.schritte.map((x, i) =>
+        `<li style="animation-delay:${i * 160}ms"><span class="wann">${esc(x.wann)}</span><a href="${esc(x.link.u)}">${esc(x.link.t)}</a>` +
+        `<span class="warum">${esc(x.warum)}</span>` +
+        (x.mehr?.length ? `<span class="mehr">Außerdem: ${x.mehr.map((m) => `<a href="${esc(m.u)}">${esc(m.t)}</a>`).join(' · ')}</span>` : '') +
+        `</li>`).join('') +
+      `</ol>` +
+      `<div class="ss-ww-schluss"><button type="button" class="ss-chip" data-neu>Neu fragen</button>` +
+      (antwort.thema ? `<button type="button" class="ss-chip" data-zurueck="thema">Anderes Thema</button>` : '') + `</div>`;
+  }
+
+  function wegweiserZeigen(an: boolean) {
+    wegweiser.hidden = !an;
+    wurzel.classList.toggle('fragt', an);
+    if (an) {
+      schritt();
+      wegweiser.scrollIntoView({ block: 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
+    }
+  }
+
+  document.querySelector('.ss-fragen')!.addEventListener('click', () => {
+    delete antwort.ziel; delete antwort.band; delete antwort.thema;
+    wegweiserZeigen(true);
+  });
+  wegweiser.querySelector('.ss-ww-zu')!.addEventListener('click', () => {
+    wegweiserZeigen(false);
+    feld.focus({ preventScroll: true });
+  });
+  wegweiser.addEventListener('click', (ev) => {
+    const el = ev.target as HTMLElement;
+    const opt = el.closest<HTMLButtonElement>('.ss-ww-opt');
+    if (opt) {
+      const wert = opt.dataset.wert!;
+      if (!antwort.ziel) antwort.ziel = wert as Ziel;
+      else if (!antwort.band) antwort.band = wert;
+      else antwort.thema = themen.find((t) => t.slug === wert);
+      schritt();
+      return;
+    }
+    const zurueck = el.closest<HTMLButtonElement>('[data-zurueck]')?.dataset.zurueck;
+    if (zurueck === 'ziel') { delete antwort.ziel; delete antwort.band; delete antwort.thema; schritt(); }
+    if (zurueck === 'band') { delete antwort.band; delete antwort.thema; schritt(); }
+    if (zurueck === 'thema') { delete antwort.thema; schritt(); }
+    if (el.closest('[data-neu]')) { delete antwort.ziel; delete antwort.band; delete antwort.thema; schritt(); }
+    if (el.closest('[data-suche]')) { wegweiserZeigen(false); feld.focus(); }
+  });
+
+  /* ---------- Was hier liegt: beim Scrollen nacheinander ---------- */
+  const stufen = [...document.querySelectorAll<HTMLElement>('.ss-stufe')];
+  if (!ruhig && 'IntersectionObserver' in window) {
+    wurzel.classList.add('ss-schritte');
+    let warteschlange: HTMLElement[] = [];
+    let uhr: number | undefined;
+    const beobachter = new IntersectionObserver((eintraege) => {
+      for (const e of eintraege) if (e.isIntersecting) { warteschlange.push(e.target as HTMLElement); beobachter.unobserve(e.target); }
+      if (uhr) return;
+      uhr = window.setTimeout(() => {
+        warteschlange.forEach((el, i) => setTimeout(() => el.classList.add('da'), Math.min(i, 8) * 120));
+        warteschlange = [];
+        uhr = undefined;
+      }, 30);
+    }, { rootMargin: '0px 0px -8% 0px' });
+    stufen.forEach((el) => beobachter.observe(el));
+  }
+
+  /* ---------- Anfrage aus der Adresse übernehmen ---------- */
+  const q = new URLSearchParams(location.search).get('q');
+  if (q) { feld.value = q; suchen(); }
+</script>
