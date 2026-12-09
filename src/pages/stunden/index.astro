@@ -1,7 +1,18 @@
 ---
+/**
+ * Stundenverläufe als Kinoprogramm (seit 09.12.2026).
+ *
+ * Vorspann wie auf den Stunden selbst; danach die vier KLAR-Schritte als
+ * Filmstreifen; dann das Programm: je Klassenband ein Saal und die Stunden
+ * als Plakate – jedes mit seinem Ablauf K–L–A–R als kleiner, maßstäblicher
+ * Tonspur. Suche und Filter wie bisher. Wie die Pläne gemeint sind, liegt
+ * zugeklappt.
+ */
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import Bildband from '../../components/Bildband.astro';
+import '../../styles/leinwand.css';
+import { zahlwortGross } from '../../lib/zahlwort';
+import { mitFormelsatz } from '../../lib/formel';
 
 const stunden = (await getCollection('stunden', ({ data }) => !data.entwurf)).sort((a, b) => {
   const zahl = (s: string[]) => Math.min(...s.map((x) => parseInt(x, 10)).filter(Number.isFinite));
@@ -26,139 +37,266 @@ const bandLabel: Record<string, string> = {
   '9/10': 'Klasse 9–10',
   Oberstufe: 'Oberstufe',
 };
-const vorhandene = baender.filter((b) => stunden.some((s) => band(s.data.klassenstufe) === b));
+const gruppen = baender
+  .map((b) => ({ band: b, label: bandLabel[b], stunden: stunden.filter((s) => band(s.data.klassenstufe) === b) }))
+  .filter((g) => g.stunden.length > 0);
 const dauern = [...new Set(stunden.map((s) => s.data.dauer))].sort((a, b) => a - b);
+const anzahlWort = zahlwortGross(stunden.length);
 
-const schrittName: Record<string, string> = {
-  K: 'Klären',
-  L: 'Lösen lassen',
-  A: 'Abgleichen',
-  R: 'Rückkoppeln',
+const schnitt = (t: string) => {
+  const i = t.search(/\s[–—]\s|:\s/);
+  return i > 0 ? [t.slice(0, i), t.slice(i).replace(/^\s*[–—:]\s*/, '')] : [t, ''];
 };
+
+const schritte = [
+  { k: 'K', titel: 'Klären', satz: 'Eine diagnostische Frage, alle antworten gleichzeitig. Die Verteilung entscheidet, welcher Weg der richtige ist.' },
+  { k: 'L', titel: 'Lösen lassen', satz: 'Ein Problem, das fast lösbar ist – dann arbeitet die Klasse, und echte Denkwege entstehen.' },
+  { k: 'A', titel: 'Abgleichen', satz: 'Ausgewählte Lösungen in bewusster Reihenfolge: vom Irrweg zur tragfähigen Idee.' },
+  { k: 'R', titel: 'Rückkoppeln', satz: 'Sicherung, dann das Exit-Ticket: Trägt es jetzt – und was heißt das für die nächste Stunde?' },
+];
 ---
 
 <BaseLayout
   sourceFile="src/pages/stunden/index.astro"
   title="Fertige Stundenverläufe"
   beschreibung={`${stunden.length} vollständig geplante Mathematikstunden nach dem KLAR-Ablauf: mit diagnostischer Einstiegsfrage, Minutenplan, Werkzeugen, Weichen für den Fall, dass die Diagnose anders ausfällt, Exit-Ticket und Differenzierung.`}
+  buehne
 >
-  <Bildband bild="klassenzimmer" hoehe="min-h-[58vh]" aufmacher>
-    <p class="mu-dachzeile !text-accent-300">Unterrichtsdesign</p>
-    <h1 class="mt-4 font-display text-5xl font-extrabold leading-[1.0] md:text-6xl">Stunden, die man mitnehmen kann</h1>
-    <p class="mt-5 max-w-xl font-display text-xl font-light leading-snug text-ink-100">Vom ersten Satz bis zum Exit-Ticket geplant – mit Weichen für den Fall, dass die Klasse anders tickt als gedacht.</p>
-  </Bildband>
-  <section class="container-wide pt-10 pb-6">
-    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink-700 dark:text-ink-300">
-      {stunden.length} vollständig geplante Stunden nach dem <a href="/konzept" class="underline decoration-dotted underline-offset-2">KLAR-Ablauf</a>.
-      Jede beginnt mit einer diagnostischen Frage, an der alle gleichzeitig antworten, und
-      endet mit einem Exit-Ticket. Dazwischen: ein Minutenplan, die Werkzeuge zum Öffnen –
-      und Weichen für den Fall, dass die Klasse etwas anderes kann als gedacht.
-    </p>
+  <Fragment slot="kopf">
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="preload" href="/fonts/cormorant-garamond-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin />
+  </Fragment>
 
-    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-      <label class="flex-1">
-        <span class="sr-only">Stundenverläufe durchsuchen</span>
-        <input
-          id="st-suche"
-          type="search"
-          autocomplete="off"
-          placeholder="Suchen – z. B. Bruch, Steigung, Waage …"
-          class="w-full rounded-lg border border-ink-300 bg-surface px-4 py-2.5 text-ink-900 placeholder:text-ink-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:border-white/15 dark:bg-slate-950/60 dark:text-ink-50 dark:placeholder:text-ink-500"
-        />
-      </label>
-      <div class="flex flex-wrap gap-2" id="st-band" role="group" aria-label="Nach Klassenstufe filtern">
-        <button type="button" data-band="alle" aria-pressed="true" class="mu-chip">alle</button>
-        {vorhandene.map((b) => (
-          <button type="button" data-band={b} aria-pressed="false" class="mu-chip">{bandLabel[b]}</button>
-        ))}
+  <div class="mu-af sl">
+    <!-- ================= Vorspann ================= -->
+    <header class="af-vorspann">
+      <div class="af-balken af-balken-oben">
+        <a class="af-marke" href="/">mathematik<span>·</span>unterrichten</a>
+        <nav class="af-nav" aria-label="Hauptbereiche">
+          <a href="/aufgaben">Aufgaben</a><a href="/themen">Themen</a><a href="/stunden" aria-current="page">Stunden</a><a href="/suche">Suche</a>
+        </nav>
       </div>
-      <div class="flex flex-wrap gap-2" id="st-dauer" role="group" aria-label="Nach Länge filtern">
-        {dauern.map((m) => (
-          <button type="button" data-dauer={String(m)} aria-pressed="false" class="mu-chip">{m} min</button>
-        ))}
+      <div class="af-leinwand">
+        <p class="af-geister" aria-hidden="true">{stunden.length}</p>
+        <div class="af-titelkarte">
+          <p class="af-kicker">Fertige Stundenverläufe · {stunden.length} Stunden · nach KLAR</p>
+          <h1 class="af-titel">
+            <span class="af-zeile"><span class="af-innen af-z1">{anzahlWort} Stunden.</span></span>
+            <span class="af-zeile"><span class="af-innen af-z2">Vom ersten Satz bis zum <span class="sl-ganz">Exit-Ticket.</span></span></span>
+          </h1>
+          <div class="af-knoepfe">
+            <a class="af-knopf af-knopf-licht" href="#programm">Zum Programm</a>
+            <a class="af-knopf" href="#vorfuehrung">Die vier Schritte</a>
+          </div>
+        </div>
+        <div class="af-korn" aria-hidden="true"></div>
       </div>
-    </div>
-    <p id="st-status" class="mt-3 text-sm text-ink-500 dark:text-ink-400" role="status" aria-live="polite"></p>
-  </section>
+      <div class="af-balken af-balken-unten">
+        <p class="af-untertitel">Jede beginnt mit einer Frage, an der alle gleichzeitig antworten – und hat Weichen für den Fall, dass die Klasse anders tickt als gedacht.</p>
+      </div>
+    </header>
 
-  <section class="container-wide pb-16">
-    {stunden.length > 0 ? (
-      <div class="grid gap-6 md:grid-cols-2">
-        {stunden.map((s) => (
-          <article
-            class="st-eintrag relative flex flex-col rounded-2xl border border-ink-200/90 bg-surface p-6 shadow-sm transition hover:border-accent-300 hover:shadow-md dark:border-white/[0.08] dark:bg-white/[0.03] dark:hover:border-sky-400/30"
-            data-band={band(s.data.klassenstufe)}
-            data-dauer={String(s.data.dauer)}
-            data-text={`${s.data.titel} ${s.data.thema} ${s.data.kurz} ${s.data.stundenziel} ${s.data.tags.join(' ')}`}
-          >
-            <p class="text-xs font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">
-              {s.data.thema} · Klasse {s.data.klassenstufe.join('/')} · {s.data.dauer} min
-            </p>
-            <h2 class="mt-2 font-display text-xl font-semibold leading-snug text-ink-900 dark:text-ink-50">
-              <a href={`/stunden/${s.slug}`} class="after:absolute after:inset-0">{s.data.titel}</a>
-            </h2>
-            <p class="mt-3 flex-1 text-sm leading-relaxed text-ink-700 dark:text-ink-300">{s.data.kurz}</p>
-            <div class="mt-4 flex flex-wrap gap-1.5">
-              {['K', 'L', 'A', 'R'].filter((k) => s.data.phasen.some((f) => f.schritt === k)).map((k) => (
-                <span
-                  class="rounded-full bg-ink-100/80 px-2 py-0.5 font-mono text-[0.7rem] font-semibold text-ink-600 dark:bg-white/[0.06] dark:text-ink-300"
-                  title={schrittName[k]}
-                >
-                  {k}
-                </span>
-              ))}
-              <span class="ml-auto text-xs text-ink-500 dark:text-ink-400">
-                {s.data.phasen.length} Phasen · {s.data.exitTicket.length} Exit-Fragen
-              </span>
+    <!-- ================= Die Vorführung: vier Schritte ================= -->
+    <section class="af-streifen-buehne sl-vorfuehrung" id="vorfuehrung" aria-labelledby="sl-vf-titel">
+      <p class="af-kicker af-mitte" id="sl-vf-titel">Jede Stunde · vier Schritte</p>
+      <div class="af-streifen">
+        <ol>
+          {schritte.map((s, i) => (
+            <li style={`--i:${i}`}>
+              <div class="sl-bild" data-schritt={s.k}>
+                <span class="af-bildnr" aria-hidden="true">Schritt {i + 1}</span>
+                <span class="af-gross" aria-hidden="true">{s.k}</span>
+                <span class="af-st-titel">{s.titel}</span>
+                <span class="af-st-satz">{s.satz}</span>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div class="af-schmal">
+        <details class="af-lehrer">
+          <summary>
+            <span class="af-i" aria-hidden="true">i</span>
+            <span><b>Wie diese Pläne gemeint sind</b><small>Kein Drehbuch · die Weichen · was auf jeder Stundenseite steht</small></span>
+          </summary>
+          <div class="af-lehrer-inhalt">
+            <p>Nicht als Drehbuch. Der Minutenplan ist die eine Variante, die erfahrungsgemäß trägt; die Weichen sind die anderen. Entscheidend ist die erste Frage: Was die Klasse dort antwortet, bestimmt, welcher Weg der richtige ist. <strong>Eine Diagnose, die den Plan nicht ändern darf, ist keine.</strong></p>
+            <div class="af-karte">
+              <svg viewBox="0 0 40 24" aria-hidden="true"><circle cx="6" cy="12" r="4" /><circle cx="20" cy="12" r="4" /><circle cx="34" cy="12" r="4" class="voll" /><path d="M10 12h6M24 12h6" /></svg>
+              <p><b>Auf jeder Stundenseite</b>Die Einstiegsfrage mit gedeuteten Antworten – direkt in die Abstimmung zu schicken –, der Minutenplan mit Werkzeugen, die Weichen, das Exit-Ticket, Differenzierung und Stolpersteine.</p>
             </div>
-          </article>
-        ))}
+            <p class="af-hinweis">Mehr: <a href="/konzept">das KLAR-Konzept</a> · <a href="/methoden">Methodenkoffer</a> · <a href="/fehlvorstellungen">Fehlvorstellungs-Katalog</a> · <a href="/schnellstart">Schnellstart</a></p>
+          </div>
+        </details>
       </div>
-    ) : (
-      <p class="text-ink-600 dark:text-ink-300">
-        Noch keine Stundenverläufe. Lege eine neue Datei unter
-        <code class="rounded bg-ink-100 px-1.5 py-0.5 text-sm dark:bg-slate-800/85 dark:text-ink-100">src/content/stunden/</code> an.
-      </p>
-    )}
-  </section>
+    </section>
 
-  <section class="container-wide pb-20">
-    <div class="border-t-4 border-accent-500 bg-surface p-6 sm:p-8 dark:bg-[#1a191b]">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Wie diese Pläne gemeint sind</h2>
-      <p class="mt-3 max-w-3xl leading-relaxed text-ink-700 dark:text-ink-300">
-        Nicht als Drehbuch. Der Minutenplan ist die eine Variante, die erfahrungsgemäß trägt;
-        die Weichen sind die anderen. Entscheidend ist die erste Frage: Was die Klasse dort
-        antwortet, bestimmt, welcher Weg der richtige ist. Eine Diagnose, die den Plan nicht
-        ändern darf, ist keine.
-      </p>
-      <div class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <a href="/konzept" class="link-arrow">Das KLAR-Konzept </a>
-        <a href="/methoden" class="link-arrow">Methodenkoffer </a>
-        <a href="/fehlvorstellungen" class="link-arrow">Fehlvorstellungs-Katalog </a>
-        <a href="/schnellstart" class="link-arrow">Schnellstart </a>
+    <!-- ================= Das Programm ================= -->
+    <section class="sl-programm" id="programm" aria-labelledby="sl-pr-titel">
+      <div class="sl-breit">
+        <div class="sl-kopf">
+          <h2 class="sl-programm-titel" id="sl-pr-titel">Das Programm</h2>
+          <div class="sl-werkzeug">
+            <label class="sl-suche">
+              <span class="sr-only">Stundenverläufe durchsuchen</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></svg>
+              <input id="st-suche" type="search" autocomplete="off" placeholder="Bruch, Steigung, Waage …" />
+            </label>
+            <div class="sl-filter" id="st-band" role="group" aria-label="Nach Klassenstufe filtern">
+              <button type="button" data-band="alle" aria-pressed="true">alle</button>
+              {gruppen.map((g) => <button type="button" data-band={g.band} aria-pressed="false">{g.label}</button>)}
+            </div>
+            <div class="sl-filter" id="st-dauer" role="group" aria-label="Nach Länge filtern">
+              {dauern.map((m) => <button type="button" data-dauer={String(m)} aria-pressed="false">{m} min</button>)}
+            </div>
+          </div>
+          <p id="st-status" class="sl-status" role="status" aria-live="polite"></p>
+        </div>
+
+        {gruppen.length > 0 ? (
+          gruppen.map((g, gi) => (
+            <div class="sl-gruppe">
+              <div class="sl-saal">
+                <span class="sl-saal-nr" aria-hidden="true">{gi + 1}</span>
+                <h3>{g.label}</h3>
+                <span class="sl-saal-zahl">{g.stunden.length} {g.stunden.length === 1 ? 'Stunde' : 'Stunden'}</span>
+              </div>
+              <div class="sl-plakate">
+                {g.stunden.map((s) => {
+                  const zeilen = schnitt(s.data.titel);
+                  const gesamt = s.data.phasen.reduce((sum, p) => sum + p.dauer, 0) || 1;
+                  return (
+                    <div
+                      class="st-eintrag sl-eintrag"
+                      data-band={g.band}
+                      data-dauer={String(s.data.dauer)}
+                      data-text={`${s.data.titel} ${s.data.thema} ${s.data.kurz} ${s.data.stundenziel} ${s.data.tags.join(' ')}`}
+                    >
+                      <a class="sl-plakat" href={`/stunden/${s.slug}`}>
+                        <span class="sl-dauer" aria-hidden="true">{s.data.dauer}</span>
+                        <span class="sl-oben">
+                          <span>{s.data.thema}</span>
+                          <span class="sl-klasse">Kl. {s.data.klassenstufe.join('/')}</span>
+                        </span>
+                        <span class="sl-plakat-titel">
+                          <span set:html={mitFormelsatz(zeilen[0])} />
+                          {zeilen[1] && <em set:html={mitFormelsatz(zeilen[1])} />}
+                        </span>
+                        <span class="sl-kurz" set:html={mitFormelsatz(s.data.kurz)} />
+                        <span class="sl-unten">
+                          <span class="sl-spur" aria-label={`${s.data.phasen.length} Phasen: ${s.data.phasen.map((p) => p.schritt).join('–')}`}>
+                            {s.data.phasen.map((p) => <i data-schritt={p.schritt} style={`flex:${p.dauer} 1 0`}>{p.schritt}</i>)}
+                          </span>
+                          <span class="sl-zahlen">{s.data.dauer} min · {s.data.phasen.length} Phasen{s.data.weichen.length ? ` · ${s.data.weichen.length} Weichen` : ''}</span>
+                        </span>
+                      </a>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))
+        ) : (
+          <p>Noch keine Stundenverläufe veröffentlicht.</p>
+        )}
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- ================= Abspann ================= -->
+    <section class="sl-abspann">
+      <p class="af-kicker af-mitte">Nach dem Film</p>
+      <h2>Die eigene Stunde bauen?</h2>
+      <p class="sl-abspann-text">Die Bausteine liegen alle offen: diagnostische Fragen zum Einstieg, Aufgabenfolgen für die Erarbeitung, Werkzeuge für Abstimmung, Timer und Exit-Ticket.</p>
+      <div class="af-knoepfe sl-mitte">
+        <a href="/konzept" class="af-knopf af-knopf-licht">Das KLAR-Konzept</a>
+        <a href="/quizzes" class="af-knopf">Diagnostische Fragen</a>
+        <a href="/aufgaben" class="af-knopf">Aufgabenfolgen</a>
+        <a href="/werkzeuge" class="af-knopf">Werkzeuge</a>
+      </div>
+    </section>
+  </div>
 </BaseLayout>
 
 <style is:global>
-  .mu-chip {
-    @apply rounded-full border border-ink-200/90 bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-ink-700 transition;
+  .sl { --st-k: #e9e3d5; --st-l: #e0703c; --st-a: #a6a296; --st-r: #bfb39c; }
+  .sl [data-schritt='K'] { --st-farbe: var(--st-k); }
+  .sl [data-schritt='L'] { --st-farbe: var(--st-l); }
+  .sl [data-schritt='A'] { --st-farbe: var(--st-a); }
+  .sl [data-schritt='R'] { --st-farbe: var(--st-r); }
+  .sl-breit { max-width: 76rem; margin: 0 auto; padding: 0 clamp(1.1rem, 4vw, 3rem); }
+  .sl-mitte { justify-content: center; }
+  .sl-ganz { white-space: nowrap; }
+  .af-lehrer-inhalt p { margin: 0; }
+  .af-lehrer-inhalt a { color: var(--af-terra-hell); }
+
+  /* Vier Schritte im Streifen: Bilder ohne Link */
+  .sl-bild { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.55rem; width: clamp(11rem, 18vw, 15rem); min-height: 14rem; padding: 1.4rem 1rem 1.2rem; border-radius: 3px; overflow: hidden;
+    background: radial-gradient(ellipse 90% 70% at 50% 35%, #2a1a10, #0e0a08 75%); outline: 1px solid rgb(246 242 232 / 0.08); }
+  .sl-bild .af-bildnr { text-transform: uppercase; }
+  .sl-bild .af-gross { color: var(--st-farbe); }
+  .sl-vorfuehrung .af-schmal { margin-top: 2.5rem; }
+
+  /* ---------- Programm ---------- */
+  .sl-programm { padding: clamp(4rem, 10vh, 7rem) 0 2rem; }
+  .sl-kopf { display: grid; gap: 1.2rem; margin-bottom: 1rem; }
+  .sl-programm-titel { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(2.6rem, 6vw, 5rem); line-height: 1; color: #fff; text-shadow: 0 0 50px rgb(224 112 60 / 0.25); }
+  .sl-werkzeug { display: flex; flex-wrap: wrap; gap: 0.9rem; align-items: center; }
+  .sl-suche { flex: 1 1 16rem; display: flex; align-items: center; gap: 0.6rem; padding: 0 1rem; min-height: 3.1rem; border: 1px solid rgb(246 242 232 / 0.25); background: rgb(0 0 0 / 0.4); transition: border-color .3s, box-shadow .3s; }
+  .sl-suche:focus-within { border-color: var(--af-terra-hell); box-shadow: 0 0 30px -8px rgb(224 112 60 / 0.7); }
+  .sl-suche svg { width: 1.1rem; flex: none; fill: none; stroke: rgb(246 242 232 / 0.55); stroke-width: 2; stroke-linecap: round; }
+  .sl-suche input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font-family: var(--af-lese); font-style: italic; font-size: 1rem; }
+  .sl-suche input::placeholder { color: rgb(246 242 232 / 0.4); }
+  .sl-filter { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .sl-filter button { min-height: 3.1rem; padding: 0 1.1rem; border: 1px solid rgb(246 242 232 / 0.22); background: transparent; color: rgb(246 242 232 / 0.65); font-family: var(--af-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; transition: all .3s; }
+  .sl-filter button:hover { border-color: var(--af-creme); color: #fff; }
+  .sl-filter button[aria-pressed='true'] { background: var(--af-terra); border-color: var(--af-terra); color: #fff; box-shadow: 0 0 30px -8px rgb(224 112 60 / 0.8); }
+  .sl-status { min-height: 1.2em; margin: 0; font-family: var(--af-lese); font-style: italic; color: rgb(246 242 232 / 0.6); }
+
+  .sl-gruppe { margin-top: clamp(3rem, 8vh, 5rem); }
+  .sl-saal { display: flex; align-items: baseline; gap: 1.1rem; padding-bottom: 1rem; margin-bottom: 1.6rem; border-bottom: 1px solid rgb(246 242 232 / 0.12); }
+  .sl-saal-nr { font-family: var(--af-display); font-weight: 600; font-size: clamp(3.5rem, 8vw, 6rem); line-height: 0.8; color: transparent; -webkit-text-stroke: 1px var(--af-terra-hell); text-shadow: 0 0 40px rgb(224 112 60 / 0.35); }
+  .sl-saal h3 { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(1.8rem, 3.6vw, 2.8rem); color: #fff; }
+  .sl-saal-zahl { margin-left: auto; font-family: var(--af-sans); font-size: 0.7rem; letter-spacing: 0.24em; text-transform: uppercase; color: rgb(246 242 232 / 0.5); }
+
+  .sl-plakate { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: clamp(0.9rem, 2vw, 1.5rem); }
+  .sl-plakat { position: relative; display: flex; flex-direction: column; gap: 0.9rem; min-height: 24rem; height: 100%; padding: 1.25rem 1.25rem 1.05rem; overflow: hidden; isolation: isolate; text-decoration: none; border-radius: 3px;
+    background: radial-gradient(ellipse 110% 70% at 50% 110%, #3a1f10, transparent 60%), radial-gradient(ellipse 90% 60% at 60% 20%, #1d130e, #0a0807 75%);
+    box-shadow: inset 0 0 0 1px rgb(246 242 232 / 0.09), 0 30px 60px -40px #000; transition: transform .5s var(--af-weich), box-shadow .5s; }
+  .sl-plakat:hover, .sl-plakat:focus-visible { outline: none; transform: translateY(-8px) scale(1.015); box-shadow: inset 0 0 0 1px rgb(224 112 60 / 0.75), 0 30px 70px -25px rgb(224 112 60 / 0.6); }
+  .sl-dauer { position: absolute; z-index: -1; right: 0.08em; top: 1.6rem; font-family: var(--af-display); font-weight: 600; font-size: 11rem; line-height: 1; letter-spacing: -0.04em; color: transparent; -webkit-text-stroke: 1px rgb(224 112 60 / 0.38); text-shadow: 0 0 60px rgb(224 112 60 / 0.16); transition: -webkit-text-stroke-color .5s, transform .8s var(--af-weich); pointer-events: none; }
+  .sl-plakat:hover .sl-dauer { -webkit-text-stroke-color: rgb(224 112 60 / 0.75); transform: translateY(-0.04em) scale(1.04); }
+  .sl-oben { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; font-family: var(--af-sans); font-size: 0.62rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--af-terra-hell); }
+  .sl-klasse { color: rgb(246 242 232 / 0.55); white-space: nowrap; }
+  .sl-plakat-titel { margin-top: auto; display: flex; flex-direction: column; gap: 0.45rem; }
+  .sl-plakat-titel span { font-family: var(--af-display); font-weight: 600; font-size: clamp(1.55rem, 2.1vw, 1.9rem); line-height: 1.04; color: #fff; text-shadow: 0 0 30px #000; text-wrap: balance; }
+  .sl-plakat-titel em { font-family: var(--af-display); font-size: 1.15rem; line-height: 1.22; color: rgb(246 242 232 / 0.8); text-wrap: balance; }
+  .sl-kurz { font-family: var(--af-lese); font-style: italic; font-size: 0.82rem; line-height: 1.55; color: rgb(246 242 232 / 0.58); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .sl-unten { display: grid; gap: 0.6rem; padding-top: 0.85rem; border-top: 1px solid rgb(246 242 232 / 0.12); }
+  .sl-spur { display: flex; gap: 2px; }
+  .sl-spur i { min-width: 0; padding-bottom: 0.3rem; border-bottom: 4px solid var(--st-farbe); font-style: normal; font-family: var(--af-display); font-weight: 700; font-size: 0.78rem; line-height: 1; color: rgb(246 242 232 / 0.7); overflow: hidden; }
+  .sl-zahlen { font-family: var(--af-sans); font-size: 0.62rem; letter-spacing: 0.18em; text-transform: uppercase; color: rgb(246 242 232 / 0.5); }
+
+  /* Plakate laufen beim Scrollen nacheinander ein */
+  .mu-js .sl-schritte .sl-eintrag:not(.da) { opacity: 0; transform: translateY(40px) scale(0.96); filter: blur(8px); }
+  .sl-eintrag { transition: opacity .8s, transform .9s var(--af-weich), filter .8s; }
+  .sl-eintrag.mu-aus, .sl-gruppe.mu-aus { display: none !important; }
+
+  /* ---------- Abspann ---------- */
+  .sl-abspann { padding: clamp(5rem, 14vh, 9rem) clamp(1.1rem, 4vw, 3rem) clamp(5rem, 12vh, 8rem); text-align: center; background: radial-gradient(ellipse 60% 70% at 50% 60%, #1c120c, var(--af-schwarz) 70%); }
+  .sl-abspann h2 { margin: 0; font-family: var(--af-display); font-weight: 500; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.05; color: #fff; }
+  .sl-abspann-text { max-width: 36em; margin: 1.4rem auto 0; font-family: var(--af-lese); font-style: italic; line-height: 1.7; color: rgb(246 242 232 / 0.75); }
+
+  @media (max-width: 640px) {
+    .sl-plakat { min-height: 0; padding: 1rem 1rem 0.9rem; }
+    .sl-dauer { font-size: 8rem; top: 1.2rem; }
+    .sl-plakat-titel { margin-top: 3.2rem; }
+    .sl-plakat-titel span { font-size: 1.45rem; }
+    .sl-saal-zahl { display: none; }
+    .sl-filter button { min-height: 2.7rem; padding: 0 0.85rem; font-size: 0.64rem; letter-spacing: 0.12em; }
   }
-  .mu-chip:hover {
-    @apply border-accent-300 text-accent-800;
-  }
-  .mu-chip[aria-pressed='true'] {
-    @apply border-accent-500 bg-accent-600 text-white;
-  }
-  .dark .mu-chip {
-    @apply border-white/10 bg-white/[0.04] text-ink-200;
-  }
-  .dark .mu-chip[aria-pressed='true'] {
-    @apply border-teal-400/60 bg-teal-500/80 text-teal-950;
-  }
-  .mu-aus {
-    display: none !important;
+  @media (prefers-reduced-motion: reduce) {
+    .sl-plakat, .sl-dauer { transition: none; }
   }
 </style>
 
@@ -168,6 +306,7 @@ const schrittName: Record<string, string> = {
   const dauerFilter = document.getElementById('st-dauer');
   const status = document.getElementById('st-status');
   const eintraege = Array.from(document.querySelectorAll<HTMLElement>('.st-eintrag'));
+  const gruppen = Array.from(document.querySelectorAll<HTMLElement>('.sl-gruppe'));
   let band = 'alle';
   let dauer = 'alle';
 
@@ -183,7 +322,11 @@ const schrittName: Record<string, string> = {
       const passtDauer = dauer === 'alle' || e.dataset.dauer === dauer;
       const zeigen = passtSuche && passtBand && passtDauer;
       e.classList.toggle('mu-aus', !zeigen);
-      if (zeigen) sichtbar++;
+      if (zeigen) { sichtbar++; e.classList.add('da'); }
+    }
+    // Säle ohne sichtbare Plakate ausblenden
+    for (const g of gruppen) {
+      g.classList.toggle('mu-aus', g.querySelector('.st-eintrag:not(.mu-aus)') === null);
     }
     if (status) {
       status.textContent =
@@ -195,7 +338,7 @@ const schrittName: Record<string, string> = {
     }
   }
 
-  /** Ein Chip in der Gruppe ist aktiv; ein zweiter Klick hebt die Auswahl auf. */
+  /** Ein Knopf in der Gruppe ist aktiv; ein zweiter Klick hebt die Auswahl auf. */
   function gruppe(wurzel: HTMLElement | null, attribut: string, setzen: (wert: string) => void) {
     wurzel?.addEventListener('click', (e) => {
       const knopf = (e.target as HTMLElement).closest<HTMLButtonElement>(`button[data-${attribut}]`);
@@ -218,4 +361,40 @@ const schrittName: Record<string, string> = {
   feld?.addEventListener('input', anwenden);
   gruppe(bandFilter, 'band', (w) => { band = w; });
   gruppe(dauerFilter, 'dauer', (w) => { dauer = w; });
+
+  // Nacheinander einblenden – beim Scrollen, in Ladungen gestaffelt
+  const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const streifen = document.querySelector('.sl-vorfuehrung');
+  if (ruhig || !('IntersectionObserver' in window)) {
+    streifen?.classList.add('da');
+  } else {
+    document.querySelector('.sl-programm')?.classList.add('sl-schritte');
+    const io = new IntersectionObserver((liste) => {
+      let n = 0;
+      liste
+        .filter((e) => e.isIntersecting || e.boundingClientRect.top < 0) // auch, was beim schnellen Scrollen übersprungen wurde
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+        .forEach((e) => {
+          io.unobserve(e.target);
+          const el = e.target as HTMLElement;
+          const warte = Math.min(n++, 8) * 110;
+          setTimeout(() => el.classList.add('da'), warte);
+        });
+    }, { rootMargin: '0px 0px -8% 0px' });
+    eintraege.forEach((e) => io.observe(e));
+    if (streifen) io.observe(streifen);
+    // Was beim schnellen Scrollen übersprungen wurde, gleich zeigen.
+    let wartet = false;
+    window.addEventListener('scroll', () => {
+      if (wartet) return;
+      wartet = true;
+      requestAnimationFrame(() => {
+        wartet = false;
+        const h = window.innerHeight;
+        document.querySelectorAll<HTMLElement>('.sl-eintrag:not(.da), .sl-vorfuehrung:not(.da)').forEach((el) => {
+          if (el.getBoundingClientRect().top < h * 0.92) el.classList.add('da');
+        });
+      });
+    }, { passive: true });
+  }
 </script>
