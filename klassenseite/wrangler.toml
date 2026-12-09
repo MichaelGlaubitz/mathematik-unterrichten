@@ -1,0 +1,31 @@
+# Klassenseite · Cloudflare Worker
+#
+# Ausrollen:
+#   npx wrangler login
+#   npx wrangler deploy
+#
+# Kein Secret nötig: Den Löschschlüssel einer Seite bekommt nur, wer
+# sie anlegt; gespeichert wird davon nur ein Prüfwert.
+
+name = "klassenseite"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+workers_dev = true
+preview_urls = false
+
+# Ein Durable Object je Seite (mit Wecker für den Ablauf nach drei Tagen)
+# und eines, das nur zählt, wie viele Seiten je Minute entstehen.
+[[durable_objects.bindings]]
+name = "SEITE"
+class_name = "Seite"
+
+[[durable_objects.bindings]]
+name = "BREMSE"
+class_name = "Bremse"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Seite", "Bremse"]
+
+[observability]
+enabled = true

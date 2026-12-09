@@ -1,0 +1,372 @@
+---
+/**
+ * Die Klassenseite, wie die Schüler sie sehen: /k/#7B4Q.
+ *
+ * Bewusst ohne das Seitengerüst: kein Menü, kein Einwilligungsband, keine
+ * Statistik. Kinder sollen hier nur das sehen, was ihre Lehrkraft für sie
+ * zusammengestellt hat. Die Seite schickt nichts an einen Server: Sie holt mit
+ * dem Code die Liste der Bausteine und mit dem Thema die Inhalte; Antworten
+ * bleiben auf dem Gerät.
+ */
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f6f2e8" />
+    <title>Klassenseite · mathematik-unterrichten</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="stylesheet" href="/katex/katex.min.css" />
+  </head>
+  <body>
+    <main class="k">
+      <header class="k-kopf">
+        <span class="k-marke">mathematik<span>·</span>unterrichten</span>
+      </header>
+
+      <section id="k-lade" class="k-mitte" aria-live="polite"><p class="k-leise">Einen Moment …</p></section>
+
+      <section id="k-code" class="k-mitte" hidden>
+        <h1 class="k-titel">Deine <em>Klassenseite</em></h1>
+        <form class="k-codeform" autocomplete="off">
+          <label for="k-codefeld">Code von der Tafel</label>
+          <input id="k-codefeld" inputmode="text" autocapitalize="characters" maxlength="6" spellcheck="false" placeholder="z. B. 7B4Q" />
+          <button type="submit">Öffnen</button>
+        </form>
+        <p class="k-meldung" role="alert"></p>
+      </section>
+
+      <section id="k-seite" hidden>
+        <p class="k-klasse"></p>
+        <h1 class="k-titel"></h1>
+        <ol class="k-programm"></ol>
+      </section>
+
+      <section id="k-baustein" hidden>
+        <button type="button" class="k-zurueck">← Übersicht</button>
+        <div class="k-inhalt" aria-live="polite"></div>
+        <button type="button" class="k-weiter" hidden></button>
+      </section>
+
+      <footer class="k-fuss">
+        <p>Diese Seite speichert nichts über dich. Deine Antworten bleiben auf deinem Gerät.</p>
+        <p><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
+      </footer>
+    </main>
+
+    <style is:global>
+      :root { --creme: #f6f2e8; --nacht: #0b0b0c; --terra: #c05a2c; --graphit: #847f72; --linie: #d9d1bf; color-scheme: light; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; background: var(--creme); color: var(--nacht); }
+      body { font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 1.12rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+      .k { max-width: 40rem; margin: 0 auto; padding: 0 1.15rem calc(2rem + env(safe-area-inset-bottom)); min-height: 100svh; display: flex; flex-direction: column; }
+      .k-kopf { padding: 1.1rem 0 0.6rem; }
+      .k-marke { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--graphit); }
+      .k-marke span { color: var(--terra); margin: 0 0.15em; }
+      .k-mitte { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 12vh; }
+      .k-leise { color: var(--graphit); text-align: center; }
+      .k-titel { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: clamp(2.2rem, 9vw, 3.2rem); line-height: 1.02; margin: 0.2rem 0 1.4rem; letter-spacing: -0.01em; }
+      .k-titel em { color: var(--terra); }
+      .k-klasse { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--terra); margin: 1.6rem 0 0; }
+      .k-klasse:empty { display: none; }
+
+      .k-codeform { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
+      .k-codeform label { grid-column: 1 / -1; font-size: 0.9rem; color: var(--graphit); }
+      .k-codeform input { font: 600 2rem/1 'Source Sans 3', sans-serif; letter-spacing: 0.3em; text-transform: uppercase; padding: 0.6rem 0.8rem; border: 2px solid var(--nacht); border-radius: 0.5rem; background: #fff; min-width: 0; }
+      .k-codeform button, .k-knopf { font: 600 1.05rem 'Source Sans 3', sans-serif; padding: 0.75rem 1.2rem; border: 0; border-radius: 0.5rem; background: var(--nacht); color: var(--creme); cursor: pointer; text-decoration: none; display: inline-block; }
+      .k-meldung { color: var(--terra); min-height: 1.5em; margin-top: 0.8rem; }
+
+      .k-programm { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
+      .k-programm button { width: 100%; text-align: left; display: grid; grid-template-columns: 2.4rem 1fr auto; align-items: center; gap: 0.2rem 0.8rem; padding: 1rem 1rem; border: 1px solid var(--linie); border-radius: 0.7rem; background: #fffdf8; color: inherit; font: inherit; cursor: pointer; transition: border-color .2s, transform .2s; }
+      .k-programm button:hover, .k-programm button:focus-visible { border-color: var(--terra); }
+      .k-programm .nr { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.9rem; font-weight: 600; color: var(--terra); line-height: 1; grid-row: span 2; }
+      .k-programm b { font-size: 1.15rem; }
+      .k-programm small { grid-column: 2; color: var(--graphit); font-size: 0.92rem; }
+      .k-programm .pfeil { grid-row: 1 / span 2; grid-column: 3; color: var(--graphit); }
+      .k-programm .erledigt .nr::after { content: ' ✓'; font-size: 1rem; }
+      .k-programm li { animation: k-auf .5s both cubic-bezier(.2,.7,.2,1); }
+      @keyframes k-auf { from { opacity: 0; transform: translateY(10px); } }
+
+      #k-baustein { padding-top: 0.6rem; }
+      .k-zurueck { background: none; border: 0; color: var(--graphit); font: inherit; font-size: 0.95rem; padding: 0.4rem 0; cursor: pointer; }
+      .k-inhalt h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2rem; line-height: 1.05; margin: 0.6rem 0 0.2rem; }
+      .k-inhalt .unter { color: var(--graphit); margin: 0 0 1.2rem; font-size: 0.95rem; }
+      .k-frage { font-size: 1.3rem; font-weight: 600; margin: 1rem 0; }
+      .k-antworten { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+      .k-antworten button { width: 100%; text-align: left; display: flex; gap: 0.8rem; align-items: baseline; padding: 0.85rem 1rem; border: 1.5px solid var(--linie); border-radius: 0.6rem; background: #fff; font: inherit; color: inherit; cursor: pointer; }
+      .k-antworten button .bu { font-weight: 700; color: var(--terra); }
+      .k-antworten button[aria-pressed='true'] { border-color: var(--nacht); background: #fffaf0; box-shadow: inset 4px 0 0 var(--terra); }
+      .k-antworten.fertig button { cursor: default; }
+      .k-antworten button.richtig { border-color: #4b4740; box-shadow: inset 4px 0 0 var(--nacht); }
+      .k-antworten button.richtig .bu::after { content: ' ✓'; color: var(--nacht); }
+      .k-rueck { margin: 1rem 0; padding: 0.9rem 1rem; border-left: 4px solid var(--terra); background: #fff; border-radius: 0 0.5rem 0.5rem 0; }
+      .k-rueck b { display: block; margin-bottom: 0.2rem; }
+      .k-zeile { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: 1.2rem; }
+      .k-zaehler { color: var(--graphit); font-size: 0.92rem; }
+
+      .k-tabelle-rahmen { overflow-x: auto; margin: 0.6rem 0 1.4rem; -webkit-overflow-scrolling: touch; }
+      .k-tabelle { border-collapse: collapse; width: auto; min-width: 100%; background: #fff; font-size: 1.05rem; }
+      .k-tabelle th, .k-tabelle td { border: 1px solid var(--linie); padding: 0.5rem 0.6rem; text-align: left; vertical-align: middle; }
+      .k-tabelle th { font-size: 0.85rem; color: var(--graphit); font-weight: 600; background: #faf6ec; }
+      .k-tabelle td, .k-tabelle th { white-space: nowrap; }
+      .k-tabelle .nr { color: var(--graphit); width: 2.4rem; }
+      .k-tabelle .feld { min-width: 5rem; color: var(--graphit); }
+      .k-tabelle .feld.offen { color: var(--nacht); font-weight: 600; }
+      .k-tabelle button { font: inherit; font-size: 0.85rem; border: 1px solid var(--linie); background: var(--creme); border-radius: 0.35rem; padding: 0.15rem 0.5rem; cursor: pointer; color: var(--graphit); }
+      .k-inhalt h3 { font-size: 1.1rem; margin: 1.4rem 0 0.2rem; }
+      .k-inhalt .hinweis { color: #3d3a34; }
+      .k-liste { padding-left: 1.3rem; }
+      .k-liste li { margin: 0.6rem 0; }
+
+      .k-weiter { margin-top: 2rem; width: 100%; padding: 1rem; border: 0; border-radius: 0.6rem; background: var(--nacht); color: var(--creme); font: 600 1.05rem 'Source Sans 3', sans-serif; cursor: pointer; }
+      .k-fuss { margin-top: auto; padding-top: 3rem; color: var(--graphit); font-size: 0.82rem; text-align: center; }
+      .k-fuss a { color: inherit; }
+      .k-fuss p { margin: 0.2rem 0; }
+      .k-fehlerbild { text-align: center; }
+      .k-fehlerbild h1 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2.2rem; margin: 0 0 0.6rem; }
+      .k-fehlerbild p { color: #3d3a34; }
+      @media (prefers-reduced-motion: reduce) { .k-programm li { animation: none; } }
+    </style>
+
+    <script>
+      import { BAUSTEIN_NAME, codeLesen, istCode, dienstAdresse, KENNUNG, type Seite, type Baustein } from '../../lib/klassenseite';
+
+      type Option = { text: string; korrekt: boolean; erklaerung: string };
+      type Quiz = { kennung: string; titel: string; fragen: { frage: string; kontext: string | null; optionen: Option[] }[] };
+      type Teil =
+        | { art: 'absatz'; html: string }
+        | { art: 'tabelle'; kopf: string[]; gegebenBis: number; zeilen: { nummer: string; gegeben: string[]; gesucht: string[] }[] };
+      type Folge = { kennung: string; titel: string; vorbemerkung: string[]; abschnitte: { titel: string; teile: Teil[] }[]; nachdenken: string[]; anzahl: number };
+      type Daten = {
+        slug: string; titel: string; band: string;
+        einstieg: { frage: string; antworten: string[] } | null;
+        exit: string[] | null;
+        diagnose: Quiz[]; aufgaben: Folge[];
+        uebung: { u: string; t: string } | null;
+      };
+
+      const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+      const lade = $('k-lade'), codeTeil = $('k-code'), seiteTeil = $('k-seite'), bausteinTeil = $('k-baustein');
+      const inhalt = bausteinTeil.querySelector<HTMLElement>('.k-inhalt')!;
+      const weiter = bausteinTeil.querySelector<HTMLButtonElement>('.k-weiter')!;
+      const programm = seiteTeil.querySelector<HTMLOListElement>('.k-programm')!;
+      const meldung = codeTeil.querySelector<HTMLElement>('.k-meldung')!;
+      const BU = 'ABCDEFGH';
+
+      let seite: Seite | null = null;
+      let daten: Daten | null = null;
+      let bausteine: Baustein[] = [];
+      const erledigt = new Set<number>();
+
+      function zeige(teil: HTMLElement) {
+        for (const t of [lade, codeTeil, seiteTeil, bausteinTeil]) t.hidden = t !== teil;
+        window.scrollTo(0, 0);
+      }
+
+      function fehler(titel: string, text: string) {
+        lade.innerHTML = '';
+        const box = document.createElement('div');
+        box.className = 'k-fehlerbild';
+        box.innerHTML = '<h1></h1><p></p><p><button type="button" class="k-knopf">Anderen Code eingeben</button></p>';
+        box.querySelector('h1')!.textContent = titel;
+        box.querySelector('p')!.textContent = text;
+        box.querySelector('button')!.addEventListener('click', () => { history.replaceState(null, '', '/k/'); codeZeigen(); });
+        lade.append(box);
+        zeige(lade);
+      }
+
+      function codeZeigen(text = '') {
+        meldung.textContent = text;
+        zeige(codeTeil);
+        $<HTMLInputElement>('k-codefeld').focus();
+      }
+
+      async function laden() {
+        const roh = decodeURIComponent(location.hash.slice(1)) || new URLSearchParams(location.search).get('c') || '';
+        if (!roh) return codeZeigen();
+        const code = codeLesen(roh);
+        if (!istCode(code)) return codeZeigen('Diesen Code gibt es nicht. Er hat vier Zeichen, zum Beispiel 7B4Q.');
+        const dienst = dienstAdresse();
+        if (!dienst) return fehler('Gerade nicht erreichbar', 'Der Dienst für Klassenseiten ist hier noch nicht eingerichtet.');
+        lade.innerHTML = '<p class="k-leise">Einen Moment …</p>';
+        zeige(lade);
+        try {
+          const r = await fetch(`${dienst}/v1/seite/${code}`);
+          if (r.status === 404) return fehler('Diese Seite gibt es nicht mehr', 'Eine Klassenseite hält drei Tage. Frag deine Lehrerin oder deinen Lehrer nach dem neuen Code.');
+          if (!r.ok) throw new Error(String(r.status));
+          seite = (await r.json()).seite as Seite;
+          if (!KENNUNG.test(seite.thema)) throw new Error('thema');
+          const d = await fetch(`/k/daten/${seite.thema}.json`);
+          if (!d.ok) throw new Error('daten');
+          daten = (await d.json()) as Daten;
+        } catch {
+          return fehler('Gerade nicht erreichbar', 'Prüfe, ob dein Gerät im Netz ist, und versuche es gleich noch einmal.');
+        }
+        bausteine = seite.bausteine.filter(vorhanden);
+        document.title = `${seite.kurzname ? seite.kurzname + ' · ' : ''}${daten.titel}`;
+        uebersicht();
+      }
+
+      function vorhanden(b: Baustein): boolean {
+        if (!daten) return false;
+        if (b.art === 'einstieg') return !!daten.einstieg;
+        if (b.art === 'exit') return !!daten.exit;
+        if (b.art === 'uebung') return !!daten.uebung;
+        if (b.art === 'diagnose') return daten.diagnose.some((q) => q.kennung === b.kennung);
+        if (b.art === 'aufgaben') return daten.aufgaben.some((a) => a.kennung === b.kennung);
+        return false;
+      }
+
+      function detail(b: Baustein): string {
+        if (b.art === 'einstieg') return 'Eine Frage, eine Antwort';
+        if (b.art === 'diagnose') { const q = daten!.diagnose.find((x) => x.kennung === b.kennung)!; return `${q.fragen.length} Fragen mit Erklärung`; }
+        if (b.art === 'aufgaben') { const a = daten!.aufgaben.find((x) => x.kennung === b.kennung)!; return `${a.anzahl} Aufgaben${b.loesung ? ', mit Lösungen' : ''}`; }
+        if (b.art === 'uebung') return 'Immer neue Aufgaben';
+        return `${daten!.exit!.length} Fragen zum Abgeben`;
+      }
+
+      function uebersicht() {
+        seiteTeil.querySelector('.k-klasse')!.textContent = seite!.kurzname ? `Klasse ${seite!.kurzname}`.replace(/^Klasse (Klasse|Kurs)/i, '$1') : '';
+        seiteTeil.querySelector('.k-titel')!.textContent = daten!.titel;
+        programm.innerHTML = '';
+        bausteine.forEach((b, i) => {
+          const li = document.createElement('li');
+          li.style.animationDelay = `${i * 110}ms`;
+          li.innerHTML = `<button type="button" class="${erledigt.has(i) ? 'erledigt' : ''}"><span class="nr">${i + 1}</span><b></b><small></small><span class="pfeil" aria-hidden="true">→</span></button>`;
+          li.querySelector('b')!.textContent = BAUSTEIN_NAME[b.art];
+          li.querySelector('small')!.textContent = detail(b);
+          li.querySelector('button')!.addEventListener('click', () => oeffnen(i));
+          programm.append(li);
+        });
+        zeige(seiteTeil);
+      }
+
+      function oeffnen(i: number) {
+        const b = bausteine[i];
+        erledigt.add(i);
+        inhalt.innerHTML = '';
+        if (b.art === 'einstieg') einstieg();
+        if (b.art === 'diagnose') diagnose(daten!.diagnose.find((q) => q.kennung === b.kennung)!);
+        if (b.art === 'aufgaben') aufgaben(daten!.aufgaben.find((a) => a.kennung === b.kennung)!, !!b.loesung);
+        if (b.art === 'uebung') uebung();
+        if (b.art === 'exit') exit();
+        const n = bausteine[i + 1];
+        weiter.hidden = false;
+        weiter.textContent = n ? `Weiter: ${BAUSTEIN_NAME[n.art]} →` : 'Zur Übersicht';
+        weiter.onclick = () => (n ? oeffnen(i + 1) : uebersicht());
+        zeige(bausteinTeil);
+      }
+
+      const kopf = (titel: string, unter: string) => `<h2>${titel}</h2><p class="unter">${unter}</p>`;
+
+      function antwortListe(texte: string[]) {
+        return `<ul class="k-antworten">${texte.map((t, i) => `<li><button type="button" aria-pressed="false" data-i="${i}"><span class="bu">${BU[i]}</span><span>${t}</span></button></li>`).join('')}</ul>`;
+      }
+
+      function einstieg() {
+        const e = daten!.einstieg!;
+        inhalt.innerHTML = kopf('Zum Einstieg', 'Wähle die Antwort, die du für richtig hältst.') + `<p class="k-frage">${e.frage}</p>` + antwortListe(e.antworten) + '<p class="k-rueck" hidden></p>';
+        const rueck = inhalt.querySelector<HTMLElement>('.k-rueck')!;
+        inhalt.querySelectorAll<HTMLButtonElement>('.k-antworten button').forEach((knopf) =>
+          knopf.addEventListener('click', () => {
+            inhalt.querySelectorAll('.k-antworten button').forEach((k) => k.setAttribute('aria-pressed', String(k === knopf)));
+            rueck.hidden = false;
+            rueck.innerHTML = `<b>Du hast ${BU[Number(knopf.dataset.i)]} gewählt.</b>Halte deine Antwort bereit. Ihr besprecht gleich, warum.`;
+          })
+        );
+      }
+
+      function diagnose(q: Quiz) {
+        let nr = 0;
+        let richtig = 0;
+        const zeigeFrage = () => {
+          const f = q.fragen[nr];
+          inhalt.innerHTML =
+            kopf('Teste dich', `Frage ${nr + 1} von ${q.fragen.length}`) +
+            `<div class="k-frage">${f.frage}</div>` + (f.kontext ? `<p>${f.kontext}</p>` : '') +
+            antwortListe(f.optionen.map((o) => o.text)) + '<div class="k-rueck" hidden></div><div class="k-zeile" hidden><span class="k-zaehler"></span><button type="button" class="k-knopf"></button></div>';
+          const liste = inhalt.querySelector<HTMLElement>('.k-antworten')!;
+          const rueck = inhalt.querySelector<HTMLElement>('.k-rueck')!;
+          const zeile = inhalt.querySelector<HTMLElement>('.k-zeile')!;
+          liste.querySelectorAll<HTMLButtonElement>('button').forEach((knopf) =>
+            knopf.addEventListener('click', () => {
+              if (liste.classList.contains('fertig')) return;
+              liste.classList.add('fertig');
+              const o = f.optionen[Number(knopf.dataset.i)];
+              if (o.korrekt) richtig++;
+              knopf.setAttribute('aria-pressed', 'true');
+              liste.querySelectorAll<HTMLButtonElement>('button').forEach((k, i) => { if (f.optionen[i].korrekt) k.classList.add('richtig'); });
+              rueck.hidden = false;
+              const sagtSchon = /^(<[^>]+>)*\s*(Richtig|Falsch|Nicht ganz|Genau)/i.test(o.erklaerung);
+              rueck.innerHTML = (sagtSchon ? '' : `<b>${o.korrekt ? 'Richtig.' : 'Nicht ganz.'}</b>`) + o.erklaerung;
+              zeile.hidden = false;
+              const letzte = nr === q.fragen.length - 1;
+              zeile.querySelector('.k-zaehler')!.textContent = `${richtig} von ${nr + 1} richtig`;
+              const k = zeile.querySelector<HTMLButtonElement>('button')!;
+              k.textContent = letzte ? 'Fertig' : 'Nächste Frage';
+              k.onclick = () => { if (letzte) ende(); else { nr++; zeigeFrage(); window.scrollTo(0, 0); } };
+            })
+          );
+        };
+        const ende = () => {
+          inhalt.innerHTML = kopf('Teste dich', 'Geschafft.') + `<p class="k-frage">${richtig} von ${q.fragen.length} richtig.</p><p>Schau dir die Fragen noch einmal an, bei denen du danebenlagst – die Erklärung sagt, wo der Denkfehler steckt.</p><p><button type="button" class="k-knopf">Noch einmal</button></p>`;
+          inhalt.querySelector('button')!.addEventListener('click', () => { nr = 0; richtig = 0; zeigeFrage(); });
+        };
+        zeigeFrage();
+      }
+
+      function aufgaben(a: Folge, mitLoesung: boolean) {
+        const teile: string[] = [kopf('Aufgaben', `${a.anzahl} Aufgaben${mitLoesung ? ' · Lösungen zum Aufdecken' : ''}`)];
+        if (a.vorbemerkung.length) teile.push(`<div class="hinweis">${a.vorbemerkung.map((p) => `<p>${p}</p>`).join('')}</div>`);
+        for (const ab of a.abschnitte) {
+          teile.push(`<h3>${ab.titel}</h3>`);
+          for (const t of ab.teile) {
+            if (t.art === 'absatz') { teile.push(`<p class="hinweis">${t.html}</p>`); continue; }
+            teile.push(
+              `<div class="k-tabelle-rahmen"><table class="k-tabelle"><thead><tr><th class="nr">Nr.</th>${t.kopf.map((k) => `<th>${k}</th>`).join('')}</tr></thead><tbody>` +
+              t.zeilen.map((z) =>
+                `<tr><td class="nr">${z.nummer}</td>${z.gegeben.map((g) => `<td>${g}</td>`).join('')}` +
+                z.gesucht.map((l, i) => `<td class="feld"${mitLoesung ? ` data-loesung="${encodeURIComponent(l)}"` : ''}>${mitLoesung && i === 0 ? '<button type="button">Lösung</button>' : ''}</td>`).join('') +
+                `</tr>`).join('') +
+              `</tbody></table></div>`
+            );
+          }
+        }
+        if (a.nachdenken.length) teile.push(`<h3>Zum Nachdenken</h3><ol class="k-liste">${a.nachdenken.map((f) => `<li>${f}</li>`).join('')}</ol>`);
+        if (!mitLoesung) teile.push('<p class="unter">Schreib deine Lösungen ins Heft.</p>');
+        inhalt.innerHTML = teile.join('');
+        inhalt.querySelectorAll<HTMLButtonElement>('.k-tabelle button').forEach((k) =>
+          k.addEventListener('click', () => {
+            k.closest('tr')!.querySelectorAll<HTMLElement>('.feld').forEach((f) => { f.innerHTML = decodeURIComponent(f.dataset.loesung || ''); f.classList.add('offen'); });
+          })
+        );
+      }
+
+      function uebung() {
+        const u = daten!.uebung!;
+        inhalt.innerHTML = kopf('Üben', 'Immer neue Aufgaben, so viele du willst.') + `<p><a class="k-knopf"></a></p>`;
+        const a = inhalt.querySelector('a')!;
+        a.href = u.u;
+        a.textContent = `${u.t} öffnen →`;
+      }
+
+      function exit() {
+        inhalt.innerHTML = kopf('Zum Schluss', 'Beantworte die Fragen auf einem Zettel und gib ihn ab.') + `<ol class="k-liste">${daten!.exit!.map((f) => `<li>${f}</li>`).join('')}</ol>`;
+      }
+
+      bausteinTeil.querySelector('.k-zurueck')!.addEventListener('click', uebersicht);
+      codeTeil.querySelector('form')!.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const code = codeLesen($<HTMLInputElement>('k-codefeld').value);
+        if (!istCode(code)) { meldung.textContent = 'Der Code hat vier Zeichen, zum Beispiel 7B4Q.'; return; }
+        location.hash = code;
+      });
+      window.addEventListener('hashchange', () => { erledigt.clear(); laden(); });
+      laden();
+    </script>
+  </body>
+</html>

@@ -145,6 +145,17 @@ const beispiele = [
         <h1 id="ss-titel" class="ss-titel"><span>Mathematik</span> <span>unterrichten</span></h1>
         <p class="ss-unter">Stunden, Aufgaben und Diagnosefragen für Lehrkräfte, vor allem für die Klassen 5 bis 10.</p>
 
+        <div class="ss-wahl" role="group" aria-labelledby="ss-wahl-frage">
+          <p id="ss-wahl-frage" class="ss-wahl-frage">Wofür brauchen Sie etwas?</p>
+          <div class="ss-wahl-knoepfe">
+            <a class="ss-wahl-knopf" href="#fuer-mich" data-zweig="ich"><b>Für mich</b><small>Eine Stunde vorbereiten, Material finden</small></a>
+            <a class="ss-wahl-knopf" href="#fuer-klasse" data-zweig="klasse"><b>Für meine Klasse</b><small>Eine Seite für die Schüler, per QR-Code</small></a>
+          </div>
+        </div>
+
+        <p class="ss-gewaehlt" hidden><a href="#" data-zur-wahl>←</a> <span></span> <a href="#" data-zur-wahl class="ss-aendern">ändern</a></p>
+
+        <div id="ss-ich" class="ss-zweig" hidden>
         <form class="ss-form" role="search" action="/suche" method="get" autocomplete="off">
           <label for="ss-feld" class="ss-unsichtbar">Suchen: Thema, Klasse oder Frage</label>
           <svg class="ss-lupe" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
@@ -186,6 +197,11 @@ const beispiele = [
           </div>
           <div class="ss-ww-buehne"></div>
         </section>
+        </div>
+
+        <div id="ss-klasse" class="ss-zweig" hidden>
+          <div class="ss-bau" aria-live="polite"></div>
+        </div>
       </div>
       <a class="ss-runter" href="#programm">Was hier liegt <span aria-hidden="true">↓</span></a>
     </section>
@@ -216,6 +232,18 @@ const beispiele = [
         </div>
       </div>
     </section>
+
+    <div id="ss-wand" class="ss-wand" hidden>
+      <button type="button" class="ss-wand-zu">Schließen ×</button>
+      <div class="ss-wand-innen">
+        <div class="ss-wand-qr"></div>
+        <div class="ss-wand-text">
+          <p class="ss-wand-klein">Mit der Kamera scannen oder eingeben:</p>
+          <p class="ss-wand-adresse"></p>
+          <p class="ss-wand-code"></p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script type="application/json" id="ss-daten" set:html={wegweiserJson} />
@@ -303,6 +331,75 @@ const beispiele = [
   .ss-wege.da > *:nth-child(2) { transition-delay: .1s; } .ss-wege.da > *:nth-child(3) { transition-delay: .2s; }
   .ss-wege.da > *:nth-child(4) { transition-delay: .3s; } .ss-wege.da > *:nth-child(5) { transition-delay: .4s; }
 
+  /* ---------- Die erste Frage: für mich oder für meine Klasse ---------- */
+  .ss-wahl { margin-top: 2.6rem; }
+  .ss-wahl-frage { text-align: center; font: italic 1.15rem var(--af-lese); color: rgb(246 242 232 / 0.7); margin: 0 0 1.1rem; }
+  .ss-wahl-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
+  @media (max-width: 560px) { .ss-wahl-knoepfe { grid-template-columns: 1fr; } }
+  .ss-wahl-knopf { display: grid; gap: 0.35rem; padding: 1.4rem 1.5rem; border: 1px solid rgb(246 242 232 / 0.18); border-radius: 1.1rem; background: rgb(246 242 232 / 0.035); text-decoration: none; transition: border-color .25s, background .25s, translate .25s; }
+  .ss-wahl-knopf:hover, .ss-wahl-knopf:focus-visible { border-color: var(--af-terra); background: rgb(192 90 44 / 0.1); translate: 0 -2px; outline: none; }
+  .ss-wahl-knopf b { font: 600 clamp(1.6rem, 3.4vw, 2rem)/1.05 var(--af-display); color: var(--af-creme); }
+  .ss-wahl-knopf small { font: 0.9rem/1.4 var(--af-sans); color: rgb(246 242 232 / 0.58); }
+  .ss.zweig-ich .ss-wahl, .ss.zweig-klasse .ss-wahl { display: none; }
+  .ss.zweig-ich .ss-mitte, .ss.zweig-klasse .ss-mitte { padding-top: clamp(1rem, 4vh, 2.5rem); }
+  .ss.zweig-ich .ss-titel, .ss.zweig-klasse .ss-titel { font-size: clamp(1.6rem, 3.5vw, 2.2rem); }
+  .ss.zweig-ich .ss-unter, .ss.zweig-klasse .ss-unter { display: none; }
+  .ss.zweig-ich .ss-runter, .ss.zweig-klasse .ss-runter { opacity: 0; pointer-events: none; }
+  .ss-gewaehlt { text-align: center; margin: 0.9rem 0 0; font: 600 0.7rem var(--af-sans); letter-spacing: 0.24em; text-transform: uppercase; color: var(--af-terra-hell); }
+  .ss-gewaehlt a { color: rgb(246 242 232 / 0.55); text-decoration: none; letter-spacing: 0.1em; }
+  .ss-gewaehlt a:hover { color: var(--af-creme); }
+  .ss-gewaehlt .ss-aendern { text-transform: none; letter-spacing: 0; font: italic 0.85rem var(--af-lese); text-decoration: underline; text-decoration-color: rgb(192 90 44 / 0.5); margin-left: 0.4rem; }
+
+  /* ---------- Baukasten für die Klassenseite ---------- */
+  .ss-bau { margin-top: 1.6rem; }
+  .ss-bau-liste { list-style: none; margin: 0 0 1.4rem; padding: 0; display: grid; gap: 0.5rem; }
+  .ss-bau-posten label { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.1rem 0.7rem; align-items: start; padding: 0.85rem 1.1rem; border: 1px solid rgb(246 242 232 / 0.14); border-radius: 0.9rem; background: rgb(246 242 232 / 0.03); cursor: pointer; transition: border-color .2s, background .2s; opacity: 0; animation: ss-rein .45s var(--af-weich) forwards; }
+  .ss-bau-posten label:hover { border-color: rgb(192 90 44 / 0.6); }
+  .ss-bau-posten input[type=checkbox] { grid-row: span 2; width: 1.15rem; height: 1.15rem; margin: 0.25rem 0 0; accent-color: var(--af-terra); }
+  .ss-bau-posten:has(input:checked) label { border-color: rgb(192 90 44 / 0.55); background: rgb(192 90 44 / 0.08); }
+  .ss-bau-posten b { font: 600 1.2rem/1.2 var(--af-display); color: var(--af-creme); }
+  .ss-bau-posten small { font: 0.84rem/1.4 var(--af-sans); color: rgb(246 242 232 / 0.55); }
+  .ss-bau-posten .ss-loesung { grid-column: 2; display: inline-flex; gap: 0.45rem; align-items: center; margin-top: 0.4rem; font: 0.82rem var(--af-sans); color: rgb(246 242 232 / 0.7); }
+  .ss-bau-posten .ss-loesung input { accent-color: var(--af-terra); }
+  .ss-bau-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0 0 1.4rem; font: 0.9rem var(--af-sans); color: rgb(246 242 232 / 0.7); }
+  .ss-bau-name input { width: 7rem; background: rgb(246 242 232 / 0.05); border: 1px solid rgb(246 242 232 / 0.22); border-radius: 0.6rem; padding: 0.5rem 0.75rem; color: var(--af-creme); font: 1rem var(--af-sans); }
+  .ss-bau-name input:focus { border-color: var(--af-terra); outline: none; }
+  .ss-bau-los { display: inline-flex; align-items: center; gap: 0.6rem; background: var(--af-terra); color: #fff; border: 0; border-radius: 999px; padding: 0.95rem 1.6rem; font: 600 0.8rem var(--af-sans); letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer; transition: background .2s; }
+  .ss-bau-los:hover { background: var(--af-terra-hell); }
+  .ss-bau-los[disabled] { opacity: 0.5; cursor: wait; }
+  .ss-bau-hinweis { font: 0.82rem/1.5 var(--af-sans); color: var(--af-graphit); margin: 1rem 0 0; }
+  .ss-bau-fehler { font: 0.95rem/1.5 var(--af-sans); color: var(--af-terra-hell); margin: 1rem 0 0; }
+  .ss-fertig { display: grid; grid-template-columns: minmax(0, 15rem) 1fr; gap: 1.6rem; align-items: center; }
+  @media (max-width: 560px) { .ss-fertig { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+  .ss-qr { background: var(--af-creme); padding: 0.9rem; border-radius: 0.9rem; width: 100%; max-width: 15rem; aspect-ratio: 1; }
+  .ss-qr svg { display: block; width: 100%; height: 100%; }
+  .ss-fertig-code { font: 600 clamp(3rem, 9vw, 4.4rem)/1 var(--af-sans); letter-spacing: 0.18em; color: var(--af-creme); margin: 0.2rem 0 0.4rem; }
+  .ss-fertig-adresse { font: 0.95rem var(--af-sans); color: rgb(246 242 232 / 0.7); margin: 0 0 0.3rem; word-break: break-all; }
+  .ss-fertig-ablauf { font: italic 0.95rem var(--af-lese); color: rgb(246 242 232 / 0.6); margin: 0 0 1.1rem; }
+  .ss-fertig-knoepfe { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  @media (max-width: 560px) { .ss-fertig-knoepfe { justify-content: center; } }
+  @media (max-aspect-ratio: 1/1) { .ss-wand-qr { width: min(80vw, 50vh); } }
+  .ss-konto { margin-top: 1.8rem; padding: 0.9rem 1.1rem; border-left: 2px solid var(--af-terra); background: rgb(246 242 232 / 0.03); border-radius: 0 0.8rem 0.8rem 0; font: 0.9rem/1.5 var(--af-sans); color: rgb(246 242 232 / 0.7); }
+  .ss-meine { margin: 0 0 2rem; }
+  .ss-meine h3 { font: 600 0.68rem var(--af-sans); letter-spacing: 0.26em; text-transform: uppercase; color: var(--af-graphit); margin: 0 0 0.6rem; }
+  .ss-meine ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+  .ss-meine li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.9rem; padding: 0.55rem 0; border-top: 1px solid rgb(246 242 232 / 0.08); font: 0.9rem var(--af-sans); color: rgb(246 242 232 / 0.75); }
+  .ss-meine .code { font-weight: 700; letter-spacing: 0.14em; color: var(--af-creme); }
+  .ss-meine .rest { color: var(--af-graphit); font-size: 0.8rem; }
+  .ss-meine .ss-chip { padding: 0.25rem 0.7rem; font-size: 0.78rem; }
+  .ss-meine li > span:nth-child(2) { flex: 1; }
+
+  /* ---------- An die Wand ---------- */
+  .ss-wand[hidden] { display: none; }
+  .ss-wand { position: fixed; inset: 0; z-index: 70; background: #050505; display: grid; place-items: center; padding: 2rem; }
+  .ss-wand-zu { position: absolute; top: 1.2rem; right: 1.6rem; background: none; border: 0; color: rgb(246 242 232 / 0.6); font: 600 0.75rem var(--af-sans); letter-spacing: 0.24em; text-transform: uppercase; cursor: pointer; }
+  .ss-wand-innen { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: clamp(2rem, 5vw, 5rem); }
+  .ss-wand-qr { background: #fff; padding: 1.4rem; border-radius: 1.2rem; width: min(64vh, 44vw, 36rem); aspect-ratio: 1; }
+  .ss-wand-qr svg { display: block; width: 100%; height: 100%; }
+  .ss-wand-klein { font: italic 1.3rem var(--af-lese); color: rgb(246 242 232 / 0.65); margin: 0 0 0.6rem; }
+  .ss-wand-adresse { font: 600 clamp(1.3rem, 2.6vw, 2rem) var(--af-sans); color: var(--af-creme); margin: 0; }
+  .ss-wand-code { font: 700 clamp(3.5rem, 9vw, 8rem)/1 var(--af-sans); letter-spacing: 0.16em; color: var(--af-terra-hell); margin: 0.6rem 0 0; }
+
   /* ---------- Treffer ---------- */
   .ss-ergebnis { margin-top: 1.4rem; }
   .ss-status { font: 0.8rem var(--af-sans); letter-spacing: 0.04em; color: var(--af-graphit); margin: 0 0 0.8rem 1.4rem; }
@@ -382,12 +479,13 @@ const beispiele = [
   .ss-schritte .ss-stufe.da { opacity: 1; translate: 0 0; }
 
   @media (prefers-reduced-motion: reduce) {
-    .ss-auftritt, .ss-wege.ss-auftritt > *, .ss-schritte .ss-stufe, .ss-liste li, .ss-ww-opt, .ss-ww-weg li, .ss-spalten section { opacity: 1 !important; translate: none !important; animation: none !important; transition: none !important; }
+    .ss-auftritt, .ss-wege.ss-auftritt > *, .ss-schritte .ss-stufe, .ss-liste li, .ss-ww-opt, .ss-ww-weg li, .ss-spalten section, .ss-bau-posten label { opacity: 1 !important; translate: none !important; animation: none !important; transition: none !important; }
   }
 </style>
 
 <script>
   import { baueSuchmaschine, type Eintrag, type Ergebnis, type Suchmaschine } from '../../lib/suchmaschine';
+  import { dienstAdresse, schuelerAdresse, ablaufText, type Baustein } from '../../lib/klassenseite';
 
   type Link = { u: string; t: string };
   type Thema = {
@@ -424,11 +522,61 @@ const beispiele = [
   };
 
   /* ---------- Auftritt: nacheinander ---------- */
-  const auftritt = [document.querySelector('.ss-titel'), document.querySelector('.ss-unter'), document.querySelector('.ss-form'), document.querySelector('.ss-wege'), document.querySelector('.ss-fragen')];
-  if (!ruhig) {
-    auftritt.forEach((el) => el?.classList.add('ss-auftritt'));
-    auftritt.forEach((el, i) => setTimeout(() => el?.classList.add('da'), 120 + i * 220));
+  function nacheinander(els: (Element | null)[], start = 120, abstand = 220) {
+    if (ruhig) return;
+    els.forEach((el) => { el?.classList.remove('da'); el?.classList.add('ss-auftritt'); });
+    requestAnimationFrame(() => els.forEach((el, i) => setTimeout(() => el?.classList.add('da'), start + i * abstand)));
   }
+  nacheinander([document.querySelector('.ss-titel'), document.querySelector('.ss-unter'), document.querySelector('.ss-wahl-frage'), ...document.querySelectorAll('.ss-wahl-knopf')]);
+
+  /* ---------- Die erste Frage: für mich oder für meine Klasse ---------- */
+  type Zweig = 'ich' | 'klasse';
+  const zweigIch = document.getElementById('ss-ich')!;
+  const zweigKlasse = document.getElementById('ss-klasse')!;
+  const gewaehltZeile = document.querySelector<HTMLElement>('.ss-gewaehlt')!;
+  let zweig: Zweig | null = null;
+
+  function zweigZeigen(z: Zweig | null, { verlauf = true } = {}) {
+    if (z === zweig) return;
+    zweig = z;
+    wurzel.classList.toggle('zweig-ich', z === 'ich');
+    wurzel.classList.toggle('zweig-klasse', z === 'klasse');
+    zweigIch.hidden = z !== 'ich';
+    zweigKlasse.hidden = z !== 'klasse';
+    gewaehltZeile.hidden = !z;
+    gewaehltZeile.querySelector('span')!.textContent = z === 'ich' ? 'Für mich' : z === 'klasse' ? 'Für meine Klasse' : '';
+    if (verlauf) {
+      const url = new URL(location.href);
+      url.hash = z === 'ich' ? 'fuer-mich' : z === 'klasse' ? 'fuer-klasse' : '';
+      if (!z) url.searchParams.delete('q');
+      history.pushState(null, '', url);
+    }
+    if (z === 'ich') {
+      nacheinander([zweigIch.querySelector('.ss-form'), zweigIch.querySelector('.ss-wege'), zweigIch.querySelector('.ss-fragen')], 60, 180);
+      if (matchMedia('(hover: hover)').matches) feld.focus({ preventScroll: true });
+    }
+    if (z === 'klasse') bauStart();
+    if (!z) {
+      feld.value = '';
+      wurzel.classList.remove('aktiv', 'fragt');
+      ergebnis.hidden = true;
+      wegweiser.hidden = true;
+      nacheinander([document.querySelector('.ss-wahl-frage'), ...document.querySelectorAll('.ss-wahl-knopf')], 0, 140);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  document.querySelectorAll<HTMLAnchorElement>('[data-zweig]').forEach((a) =>
+    a.addEventListener('click', (ev) => { ev.preventDefault(); zweigZeigen(a.dataset.zweig as Zweig); })
+  );
+  gewaehltZeile.querySelectorAll('[data-zur-wahl]').forEach((a) =>
+    a.addEventListener('click', (ev) => { ev.preventDefault(); zweigZeigen(null); })
+  );
+  const zweigAusAdresse = (): Zweig | null => (location.hash === '#fuer-mich' ? 'ich' : location.hash === '#fuer-klasse' ? 'klasse' : null);
+  window.addEventListener('popstate', () => {
+    if (location.hash === '#programm') return;
+    zweigZeigen(zweigAusAdresse(), { verlauf: false });
+  });
 
   /* ---------- Menü ---------- */
   const menue = document.getElementById('ss-menue')!;
@@ -637,6 +785,7 @@ const beispiele = [
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') {
+      if (!wand.hidden) { wandZeigen(null); return; }
       if (!menue.hidden) menueZeigen(false);
       else if (!wegweiser.hidden) wegweiserZeigen(false);
       else if (document.activeElement === feld && feld.value) { feld.value = ''; suchen(); }
@@ -644,6 +793,7 @@ const beispiele = [
     }
     if (ev.key === '/' && document.activeElement !== feld && !(ev.target as HTMLElement).closest('input, textarea')) {
       ev.preventDefault();
+      if (zweig !== 'ich') zweigZeigen('ich');
       feld.focus();
     }
   });
@@ -810,12 +960,11 @@ const beispiele = [
     const titel = antwort.thema ? `Ihr Weg: <em>${esc(antwort.thema.titel)}</em>` : `Ihr Weg: <em>${esc(ZIEL_KURZ[antwort.ziel!])}</em>`;
     wwBuehne.innerHTML =
       `<h2 class="ss-ww-frage">${titel}</h2>` +
-      (w.intro ? `<p class="ss-ww-intro">${esc(w.intro)}</p>` : '') +
+      (w.intro && w.zitate?.length ? `<p class="ss-ww-intro">${esc(w.intro)}</p>` : '') +
       (w.zitate?.length ? `<ul class="ss-ww-zitate">${w.zitate.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>` : '') +
       `<ol class="ss-ww-weg">` +
       w.schritte.map((x, i) =>
-        `<li style="animation-delay:${i * 160}ms"><span class="wann">${esc(x.wann)}</span><a href="${esc(x.link.u)}">${esc(x.link.t)}</a>` +
-        `<span class="warum">${esc(x.warum)}</span>` +
+        `<li style="animation-delay:${i * 160}ms"><span class="wann">${esc(x.wann)}</span><a href="${esc(x.link.u)}" title="${esc(x.warum)}">${esc(x.link.t)}</a>` +
         (x.mehr?.length ? `<span class="mehr">Außerdem: ${x.mehr.map((m) => `<a href="${esc(m.u)}">${esc(m.t)}</a>`).join(' · ')}</span>` : '') +
         `</li>`).join('') +
       `</ol>` +
@@ -877,7 +1026,215 @@ const beispiele = [
     stufen.forEach((el) => beobachter.observe(el));
   }
 
+  /* ---------- Für meine Klasse: der Baukasten ---------- */
+  const bau = zweigKlasse.querySelector<HTMLElement>('.ss-bau')!;
+  const wand = document.getElementById('ss-wand')!;
+  const MEINE = 'mu-klassenseiten';
+  type Meine = { code: string; schluessel: string; titel: string; kurzname: string; ablauf: number };
+  const bauWahl: { band?: string; thema?: Thema } = {};
+  let zuletzt: Meine | null = null;
+
+  const meineLesen = (): Meine[] => {
+    try {
+      return (JSON.parse(localStorage.getItem(MEINE) || '[]') as Meine[]).filter((m) => m.ablauf > Date.now());
+    } catch { return []; }
+  };
+  const meineSchreiben = (liste: Meine[]) => { try { localStorage.setItem(MEINE, JSON.stringify(liste)); } catch { /* nur Komfort */ } };
+  const kennung = (u: string) => u.split('/').filter(Boolean).pop() || '';
+  const restText = (ms: number) => {
+    const h = Math.round((ms - Date.now()) / 3600000);
+    return h >= 24 ? `noch ${Math.round(h / 24)} Tag${Math.round(h / 24) === 1 ? '' : 'e'}` : `noch ${Math.max(h, 1)} Std.`;
+  };
+
+  function bauFrage(frage: string, optionen: { wert: string; text: string; klein?: string }[], raster = false, oben = '') {
+    bau.innerHTML = oben +
+      `<h2 class="ss-ww-frage">${frage}</h2><div class="ss-ww-optionen${raster ? ' raster' : ''}">` +
+      optionen.map((o, i) => `<button type="button" class="ss-ww-opt" data-wert="${esc(o.wert)}" style="animation-delay:${i * 60}ms"><b>${esc(o.text)}</b>${o.klein ? `<small>${esc(o.klein)}</small>` : ''}</button>`).join('') +
+      `</div>`;
+  }
+
+  function meineHtml(): string {
+    const liste = meineLesen();
+    meineSchreiben(liste);
+    if (!liste.length) return '';
+    return `<div class="ss-meine"><h3>Ihre Klassenseiten</h3><ul>` +
+      liste.map((m) => `<li><span class="code">${esc(m.code)}</span><span>${esc(m.kurzname ? m.kurzname + ' · ' : '')}${esc(m.titel)} <span class="rest">${restText(m.ablauf)}</span></span>` +
+        `<button type="button" class="ss-chip" data-zeige="${esc(m.code)}">QR-Code</button></li>`).join('') +
+      `</ul></div>`;
+  }
+
+  function bauStart() {
+    delete bauWahl.band; delete bauWahl.thema;
+    bauSchritt();
+  }
+
+  function bauSchritt() {
+    if (!bauWahl.band) {
+      const zahl = (b: string) => themen.filter((t) => t.band === b).length;
+      bauFrage('Welche <em>Klasse</em>?', ['5/6', '7/8', '9/10', 'Oberstufe'].filter((b) => zahl(b)).map((b) => ({ wert: b, text: BAND_TEXT[b] })), true, meineHtml());
+      return;
+    }
+    if (!bauWahl.thema) {
+      const zurueck = `<p class="ss-ww-pfad" style="margin-bottom:1rem"><button type="button" data-bau-zurueck="band">${esc(BAND_TEXT[bauWahl.band])}</button></p>`;
+      bauFrage('Welches <em>Thema</em>?', themen.filter((t) => t.band === bauWahl.band).map((t) => ({ wert: t.slug, text: t.titel })), true, zurueck);
+      return;
+    }
+    bausteineZeigen(bauWahl.thema);
+  }
+
+  type Wahl = { baustein: Baustein; name: string; klein: string; an: boolean; loesung?: boolean };
+  function moeglich(t: Thema): Wahl[] {
+    const w: Wahl[] = [];
+    if (t.stunde) w.push({ baustein: { art: 'einstieg' }, name: 'Einstiegsfrage', klein: 'Eine Frage, alle wählen eine Antwort', an: true });
+    t.quizzes.forEach((q, i) => w.push({ baustein: { art: 'diagnose', kennung: kennung(q.u) }, name: 'Diagnosefrage', klein: q.t, an: i === 0 }));
+    t.aufgaben.forEach((a, i) => w.push({ baustein: { art: 'aufgaben', kennung: kennung(a.u) }, name: 'Aufgabenfolge', klein: a.t, an: i === 0, loesung: false }));
+    if (t.uebung) w.push({ baustein: { art: 'uebung' }, name: 'Übung', klein: 'Immer neue Aufgaben zum Selbstrechnen', an: !t.aufgaben.length });
+    if (t.stunde) w.push({ baustein: { art: 'exit' }, name: 'Exit-Ticket', klein: 'Zwei, drei Fragen zum Abgeben', an: true });
+    return w;
+  }
+
+  let wahlen: Wahl[] = [];
+  function bausteineZeigen(t: Thema) {
+    wahlen = moeglich(t);
+    bau.innerHTML =
+      `<p class="ss-ww-pfad" style="margin-bottom:1rem"><button type="button" data-bau-zurueck="band">${esc(BAND_TEXT[t.band])}</button> → <button type="button" data-bau-zurueck="thema">${esc(t.titel)}</button></p>` +
+      `<h2 class="ss-ww-frage">Was soll auf die <em>Seite</em>?</h2>` +
+      `<ul class="ss-bau-liste">` +
+      wahlen.map((w, i) =>
+        `<li class="ss-bau-posten"><label style="animation-delay:${i * 70}ms"><input type="checkbox" data-i="${i}"${w.an ? ' checked' : ''} /><b>${esc(w.name)}</b><small>${esc(w.klein)}</small>` +
+        (w.baustein.art === 'aufgaben' ? `<span class="ss-loesung"><input type="checkbox" data-loesung="${i}" /> Lösungen zum Aufdecken</span>` : '') +
+        `</label></li>`).join('') +
+      `</ul>` +
+      `<p class="ss-bau-name"><label for="ss-kurzname">Klasse oder Kurs (zeigen die Schüler oben):</label><input id="ss-kurzname" maxlength="16" placeholder="z. B. 7b" /></p>` +
+      `<button type="button" class="ss-bau-los">Seite erstellen →</button>` +
+      `<p class="ss-bau-hinweis">Die Seite hält drei Tage. Gespeichert wird nur, welche Bausteine darauf liegen. Die Schüler schicken nichts ab.</p>` +
+      `<p class="ss-bau-fehler" role="alert" hidden></p>`;
+  }
+
+  async function erstellen() {
+    const t = bauWahl.thema!;
+    const knopf = bau.querySelector<HTMLButtonElement>('.ss-bau-los')!;
+    const fehlerZeile = bau.querySelector<HTMLElement>('.ss-bau-fehler')!;
+    const bausteine = wahlen
+      .filter((_, i) => bau.querySelector<HTMLInputElement>(`input[data-i="${i}"]`)!.checked)
+      .map((w) => {
+        const i = wahlen.indexOf(w);
+        const l = bau.querySelector<HTMLInputElement>(`input[data-loesung="${i}"]`);
+        return l ? { ...w.baustein, loesung: l.checked } : w.baustein;
+      });
+    const zeigeFehler = (text: string) => { fehlerZeile.hidden = false; fehlerZeile.textContent = text; knopf.disabled = false; };
+    if (!bausteine.length) return zeigeFehler('Bitte mindestens einen Baustein wählen.');
+    const dienst = dienstAdresse();
+    if (!dienst) return zeigeFehler('Der Dienst für Klassenseiten ist hier noch nicht eingerichtet.');
+    const kurzname = bau.querySelector<HTMLInputElement>('#ss-kurzname')!.value.trim();
+    knopf.disabled = true;
+    fehlerZeile.hidden = true;
+    try {
+      const r = await fetch(`${dienst}/v1/seite`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ thema: t.slug, kurzname, bausteine }),
+      });
+      const a = await r.json();
+      if (!r.ok || !a.ok) return zeigeFehler(a.grund || 'Das hat nicht geklappt. Bitte noch einmal.');
+      const m: Meine = { code: a.code, schluessel: a.schluessel, titel: t.titel, kurzname, ablauf: a.ablauf };
+      meineSchreiben([m, ...meineLesen()].slice(0, 30));
+      fertigZeigen(m);
+    } catch {
+      zeigeFehler('Der Dienst ist gerade nicht erreichbar. Bitte gleich noch einmal versuchen.');
+    }
+  }
+
+  let qrGeladen: Promise<void> | null = null;
+  function qrLaden(): Promise<void> {
+    qrGeladen ??= new Promise((ok, nein) => {
+      const sk = document.createElement('script');
+      sk.src = '/k/qrcode.js';
+      sk.onload = () => ok();
+      sk.onerror = () => nein();
+      document.head.append(sk);
+    });
+    return qrGeladen;
+  }
+  /** Der QR-Code als SVG mit einem Pfad, gezeichnet aus der Modulmatrix. */
+  async function qrSvg(text: string): Promise<string> {
+    await qrLaden();
+    const qr = (window as unknown as { qrcode: (t: number, e: string) => { addData(d: string): void; make(): void; getModuleCount(): number; isDark(r: number, c: number): boolean } }).qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount();
+    let d = '';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+    return `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" role="img" aria-label="QR-Code" shape-rendering="crispEdges"><path d="${d}" fill="#0b0b0c"/></svg>`;
+  }
+
+  async function fertigZeigen(m: Meine) {
+    zuletzt = m;
+    const adresse = schuelerAdresse(m.code);
+    const kurz = adresse.replace(/^https?:\/\//, '');
+    bau.innerHTML =
+      `<h2 class="ss-ww-frage">Die Seite ist <em>fertig</em>.</h2>` +
+      `<div class="ss-fertig"><div class="ss-qr"></div><div>` +
+      `<p class="ss-fertig-code">${esc(m.code)}</p>` +
+      `<p class="ss-fertig-adresse">${esc(kurz)}</p>` +
+      `<p class="ss-fertig-ablauf">Hält bis ${esc(ablaufText(m.ablauf))}.</p>` +
+      `<div class="ss-fertig-knoepfe"><button type="button" class="ss-bau-los" data-wand>Groß an die Wand</button>` +
+      `<a class="ss-chip" href="${esc(adresse)}" target="_blank" rel="noopener">Seite ansehen</a>` +
+      `<button type="button" class="ss-chip" data-neu-bau>Neue Seite</button>` +
+      `<button type="button" class="ss-chip" data-loeschen="${esc(m.code)}">Löschen</button></div>` +
+      `</div></div>` +
+      `<p class="ss-konto">Länger als drei Tage behalten? Dafür braucht es ein Konto. Das kommt als Nächstes.</p>`;
+    try { bau.querySelector('.ss-qr')!.innerHTML = await qrSvg(adresse); }
+    catch { bau.querySelector('.ss-qr')!.textContent = 'QR-Code konnte nicht geladen werden.'; }
+  }
+
+  async function wandZeigen(m: Meine | null) {
+    if (!m) { wand.hidden = true; document.documentElement.style.overflow = ''; return; }
+    const adresse = schuelerAdresse(m.code);
+    wand.querySelector('.ss-wand-adresse')!.textContent = adresse.replace(/^https?:\/\//, '').replace(/#.*$/, '');
+    wand.querySelector('.ss-wand-code')!.textContent = m.code;
+    wand.querySelector('.ss-wand-qr')!.innerHTML = await qrSvg(adresse);
+    wand.hidden = false;
+    document.documentElement.style.overflow = 'hidden';
+    wand.querySelector<HTMLElement>('.ss-wand-zu')!.focus();
+  }
+  wand.querySelector('.ss-wand-zu')!.addEventListener('click', () => wandZeigen(null));
+
+  async function loeschen(code: string) {
+    const m = meineLesen().find((x) => x.code === code);
+    if (!m || !confirm(`Seite ${code} jetzt löschen? Die Schüler können sie danach nicht mehr öffnen.`)) return;
+    const dienst = dienstAdresse();
+    try {
+      if (dienst) await fetch(`${dienst}/v1/seite/${code}`, { method: 'DELETE', headers: { 'x-schluessel': m.schluessel } });
+    } catch { /* lokal trotzdem entfernen */ }
+    meineSchreiben(meineLesen().filter((x) => x.code !== code));
+    bauStart();
+  }
+
+  bau.addEventListener('click', (ev) => {
+    const el = ev.target as HTMLElement;
+    const opt = el.closest<HTMLButtonElement>('.ss-ww-opt');
+    if (opt) {
+      if (!bauWahl.band) bauWahl.band = opt.dataset.wert;
+      else bauWahl.thema = themen.find((t) => t.slug === opt.dataset.wert);
+      bauSchritt();
+      bau.scrollIntoView({ block: 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
+      return;
+    }
+    const zurueck = el.closest<HTMLElement>('[data-bau-zurueck]')?.dataset.bauZurueck;
+    if (zurueck === 'band') { delete bauWahl.band; delete bauWahl.thema; bauSchritt(); return; }
+    if (zurueck === 'thema') { delete bauWahl.thema; bauSchritt(); return; }
+    if (el.closest('.ss-bau-los:not([data-wand])')) { erstellen(); return; }
+    if (el.closest('[data-wand]') && zuletzt) { wandZeigen(zuletzt); return; }
+    if (el.closest('[data-neu-bau]')) { bauStart(); return; }
+    const zeige = el.closest<HTMLElement>('[data-zeige]')?.dataset.zeige;
+    if (zeige) { const m = meineLesen().find((x) => x.code === zeige); if (m) fertigZeigen(m); return; }
+    const weg = el.closest<HTMLElement>('[data-loeschen]')?.dataset.loeschen;
+    if (weg) loeschen(weg);
+  });
+
   /* ---------- Anfrage aus der Adresse übernehmen ---------- */
   const q = new URLSearchParams(location.search).get('q');
-  if (q) { feld.value = q; suchen(); }
+  if (q) { zweigZeigen('ich', { verlauf: false }); feld.value = q; suchen(); }
+  else if (zweigAusAdresse()) zweigZeigen(zweigAusAdresse(), { verlauf: false });
 </script>
