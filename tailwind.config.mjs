@@ -74,9 +74,10 @@ export default {
         },
       },
       fontFamily: {
-        // Große Gedanken serifenlos, Lesetext in Baskerville (siehe Skill magazin-reportage)
-        display: ['"Inter Tight"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-        sans: ['"Inter Tight"', 'Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+        // Hausschriften (Neugestaltung 12/2026): Überschriften in Cormorant Garamond,
+        // Bedienung und Kleintext in Source Sans 3, langer Lesetext in Libre Baskerville.
+        display: ['"Cormorant Garamond"', '"Libre Baskerville"', 'Georgia', 'serif'],
+        sans: ['"Source Sans 3"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'sans-serif'],
         serif: ['"Libre Baskerville"', 'Baskerville', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
