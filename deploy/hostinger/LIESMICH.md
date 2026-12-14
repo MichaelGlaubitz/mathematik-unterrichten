@@ -15,7 +15,7 @@ Vorschau sendet `X-Robots-Tag: noindex`, taucht also in keiner Suchmaschine auf.
 | Dateien der Seite | `/srv/sites/mathematik-unterrichten/html/` |
 | nginx-Einstellungen | `/srv/sites/mathematik-unterrichten/nginx.conf` (Vorlage: `deploy/hostinger/nginx.conf`) |
 | Dienste | `mathematik` und `muvorschau` in `/srv/sites/docker-compose.yml` (Vorlage: `deploy/hostinger/compose-dienst.yml`) |
-| Sicherung der Compose-Datei | `/srv/sites/docker-compose.yml.vor-mathematik-2026-12-14_233646` |
+| Sicherung der Compose-Datei | `/srv/sites/docker-compose.yml.vor-mathematik-2026-12-14_234410` (Stand direkt vor dem Einfügen, mit dem Dienst `sternbilder`; die ältere Sicherung `…_233646` ist acht Minuten älter und hat `sternbilder` noch nicht, also nicht die zum Zurückkopieren) |
 | Frühere Fassungen der Seite | `/srv/upload-sicherungen/<Zeitstempel>/mathematik-unterrichten-html/` |
 
 Beide Dienste sind nginx-Container auf denselben Dateien. `muvorschau` hört auf
@@ -31,9 +31,11 @@ npm run build
 bash deploy/hostinger/veroeffentlichen.sh
 ```
 
-Das Skript überträgt `dist/` nach `html.neu`, legt die bisherige Fassung nach
-`/srv/upload-sicherungen/<Zeitstempel>/` und tauscht dann um. Ein Neustart ist
-nicht nötig. Die letzte Fassung holt man zurück mit:
+Das Skript übernimmt die laufende Fassung als Hardlink-Kopie nach `html.neu`,
+überträgt nur Dateien mit geänderter Prüfsumme (meist unter einer Minute;
+`--voll` überträgt alle 347 MB, etwa sechs Minuten), legt die bisherige
+Fassung nach `/srv/upload-sicherungen/<Zeitstempel>/` und tauscht dann um.
+Ein Neustart ist nicht nötig. Während des Hochladens `dist/` nicht neu bauen. Die letzte Fassung holt man zurück mit:
 
 ```bash
 bash deploy/hostinger/veroeffentlichen.sh --zurueck
@@ -74,9 +76,12 @@ bash deploy/hostinger/veroeffentlichen.sh --zurueck
 - **Hauptdomain zurück zu GitHub Pages:** In `.env` `TE_MATHEMATIK=false` setzen,
   `docker compose up -d mathematik`, die DNS-Einträge aus Schritt 1 zurückstellen.
 - **Alles rückgängig:** `docker compose rm -sf mathematik muvorschau`, dann die
-  Sicherung zurückkopieren:
+  beiden Blöcke `mathematik:` und `muvorschau:` (mit ihrem Kommentar davor) aus
+  `/srv/sites/docker-compose.yml` löschen. Das ist sicherer als die Sicherung
+  zurückzukopieren, weil andere Sitzungen die Datei inzwischen weiter geändert
+  haben können. Ist sie seitdem unverändert, geht auch:
   ```bash
-  cp /srv/sites/docker-compose.yml.vor-mathematik-2026-12-14_233646 /srv/sites/docker-compose.yml
+  cp /srv/sites/docker-compose.yml.vor-mathematik-2026-12-14_234410 /srv/sites/docker-compose.yml
   ```
   Der Ordner `/srv/sites/mathematik-unterrichten` kann bleiben; er stört nichts.
 

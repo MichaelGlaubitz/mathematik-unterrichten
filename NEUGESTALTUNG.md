@@ -77,7 +77,9 @@ hinzugekommen. Die Bilder sind die vorhandenen fal.ai-Bilder aus
 - `npm run test`: 681 Tests bestanden. Es bleiben nur die 4 bekannten Fehler in
   `whiteboardRunden.test.ts`.
 - Playwright bei 1280 und 390 px, 12 Seiten: kein seitliches Überlaufen, keine
-  Skriptfehler. Geprüft sind auch die Bedienelemente: Graph umschalten, Zoom,
+  Skriptfehler. Die Kopfleisten wurden zusätzlich bei 360 und 320 px
+  nachgemessen. Dieselben Prüfungen laufen auch gegen die Vorschau auf dem
+  Server, und die Dateien dort sind byte-gleich mit `dist/` (690 Dateien). Geprüft sind auch die Bedienelemente: Graph umschalten, Zoom,
   Diagnose-Antworten, Reiter, Menü öffnen und schließen.
 
 ## Vorher / nachher
@@ -139,6 +141,11 @@ Die ganze neue Startseite auf einen Blick:
 - **Code:** `git switch kino-vorschau` (oder `main`). Der Branch
   `neugestaltung` kann einfach liegen bleiben.
 - **Server:** siehe `deploy/hostinger/LIESMICH.md`, Abschnitt „Zurück“. Kurz:
-  `docker compose rm -sf mathematik muvorschau` in `/srv/sites`, dann
-  `docker-compose.yml.vor-mathematik-2026-12-14_233646` zurückkopieren. Sonst
-  wurde auf dem Server nichts verändert.
+  `docker compose rm -sf mathematik muvorschau` in `/srv/sites`, dann die
+  beiden Dienst-Blöcke aus `docker-compose.yml` löschen. Die Sicherung
+  `docker-compose.yml.vor-mathematik-2026-12-14_234410` ist der Stand direkt
+  davor. Eine andere Sitzung hat in derselben Nacht den Dienst `sternbilder`
+  eingetragen; er ist in dieser Sicherung enthalten. Sonst wurde auf dem
+  Server nichts verändert, außer dem neuen Ordner
+  `/srv/sites/mathematik-unterrichten` und den Sicherungen unter
+  `/srv/upload-sicherungen/`.
