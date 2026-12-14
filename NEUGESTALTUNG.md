@@ -111,15 +111,8 @@ Die ganze neue Startseite auf einen Blick:
 
 ## Was offen ist
 
-1. **Der Branch ist nicht auf GitHub.** `git push` scheiterte: Der Credential
-   Manager hatte kein Terminal, das `gh`-Token ist abgelaufen, und SSH zu
-   github.com wurde abgewiesen. Anmelden durfte ich mich nicht. Bitte einmal
-   selbst ausführen:
-   ```bash
-   git push -u origin neugestaltung
-   ```
-   Mit dem Branch gehen auch die 2 noch nicht gepushten Commits von
-   `kino-vorschau` nach GitHub.
+1. ~~Branch nach GitHub pushen~~ – erledigt am 15.12.2026:
+   `origin/neugestaltung`. Ein Pull Request nach `main` ist noch nicht angelegt.
 2. **Hauptdomain umstellen**, wenn die Vorschau gefällt. Die Schritte stehen in
    `deploy/hostinger/LIESMICH.md`: nur die A-Einträge für @ und www ändern,
    dann `TE_MATHEMATIK=true`.
