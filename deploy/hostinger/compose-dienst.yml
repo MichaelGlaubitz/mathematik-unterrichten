@@ -1,0 +1,49 @@
+  # mathematik-unterrichten.de: statische Astro-Seite (Neugestaltung, seit
+  # 15.12.2026 auf dem VPS). Hochgeladen wird mit deploy/hostinger/veroeffentlichen.sh
+  # aus C:\dev\mathematik-unterrichten; ein Neustart ist dafuer nicht noetig.
+  # Zwei Dienste auf denselben Dateien:
+  #   muvorschau  - https://mu-vorschau.sternenpilger.de (Wildcard *.sternenpilger.de
+  #                 zeigt schon hierher), sofort aktiv, noindex
+  #   mathematik  - die Hauptdomain. ERST EINSCHALTEN, WENN DER DNS HIERHER ZEIGT:
+  #                 A-Eintraege von @ und www auf 72.62.150.219, dann in
+  #                 /srv/sites/.env TE_MATHEMATIK=true und
+  #                 "docker compose up -d mathematik". MX/TXT nicht anfassen
+  #                 (Mail laeuft ueber webspace.bz).
+  # Test an Traefik vorbei: curl -H "Host: mathematik-unterrichten.de" http://127.0.0.1:8070/
+  # Zurueck: TE_MATHEMATIK=false, "docker compose up -d mathematik"; DNS wieder
+  # auf GitHub Pages (185.199.108-111.153, www CNAME michaelglaubitz.github.io).
+  mathematik:
+    image: nginx:1.27-alpine
+    container_name: site-mathematik
+    restart: unless-stopped
+    networks: [proxy]
+    volumes:
+      - /srv/sites/mathematik-unterrichten:/srv/mu:ro
+      - /srv/sites/mathematik-unterrichten/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports: ["127.0.0.1:8070:80"]
+    labels:
+      - traefik.enable=${TE_MATHEMATIK:-false}
+      - traefik.docker.network=n8n_default
+      - traefik.http.routers.mathematik.rule=Host(`mathematik-unterrichten.de`) || Host(`www.mathematik-unterrichten.de`)
+      - traefik.http.routers.mathematik.entrypoints=websecure
+      - traefik.http.routers.mathematik.tls=true
+      - traefik.http.routers.mathematik.tls.certresolver=mytlschallenge
+      - traefik.http.services.mathematik.loadbalancer.server.port=80
+
+  muvorschau:
+    image: nginx:1.27-alpine
+    container_name: site-mathematik-vorschau
+    restart: unless-stopped
+    networks: [proxy]
+    volumes:
+      - /srv/sites/mathematik-unterrichten:/srv/mu:ro
+      - /srv/sites/mathematik-unterrichten/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=n8n_default
+      - traefik.http.routers.muvorschau.rule=Host(`mu-vorschau.sternenpilger.de`)
+      - traefik.http.routers.muvorschau.entrypoints=websecure
+      - traefik.http.routers.muvorschau.tls=true
+      - traefik.http.routers.muvorschau.tls.certresolver=mytlschallenge
+      - traefik.http.services.muvorschau.loadbalancer.server.port=80
+
