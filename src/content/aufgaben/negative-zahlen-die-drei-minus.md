@@ -30,44 +30,46 @@ Nützliches Bild für alles Folgende: der **Zahlenstrahl**. Die erste Zahl ist d
 
 ## Folge A: Über die Null hinaus
 
-Nur der Subtrahend wächst. Rechne der Reihe nach und achte darauf, was beim Übergang passiert.
+In jeder Aufgabe steht vorne die 5. Nur die Zahl hinter dem Minus, der Subtrahend, wird von Zeile zu Zeile um 1 größer. Rechne der Reihe nach und achte darauf, was passiert, wenn du unter die Null kommst.
 
 | Nr. | Aufgabe | Ergebnis |
 |----:|:--------|:---------|
-| 1 | $5 - 1$ | $4$ |
+| 1 | $5 - 2$ | $3$ |
 | 2 | $5 - 3$ | $2$ |
-| 3 | $5 - 5$ | $0$ |
-| 4 | $5 - 6$ | $-1$ |
-| 5 | $5 - 8$ | $-3$ |
-| 6 | $5 - 12$ | $-7$ |
+| 3 | $5 - 4$ | $1$ |
+| 4 | $5 - 5$ | $0$ |
+| 5 | $5 - 6$ | $-1$ |
+| 6 | $5 - 7$ | $-2$ |
 
 *Frage nach Nr. 6:* Was ändert sich an der Rechnung, wenn das Ergebnis negativ wird – und was bleibt gleich?
 
 ## Folge B: Minus und Minus
 
-Jetzt wird der Subtrahend negativ. Vergleiche jede Zeile mit der darüber.
+Jetzt steht vorne immer die 6. Die Zahl hinter dem Minus wird von Zeile zu Zeile um 1 kleiner, bis sie negativ ist. Vergleiche jede Zeile mit der darüber.
 
 | Nr. | Aufgabe | Ergebnis |
 |----:|:--------|:---------|
-| 7 | $6 - 3$ | $3$ |
-| 8 | $6 - 2$ | $4$ |
-| 9 | $6 - 1$ | $5$ |
-| 10 | $6 - 0$ | $6$ |
-| 11 | $6 - (-1)$ | $7$ |
+| 7 | $6 - 2$ | $4$ |
+| 8 | $6 - 1$ | $5$ |
+| 9 | $6 - 0$ | $6$ |
+| 10 | $6 - (-1)$ | $7$ |
+| 11 | $6 - (-2)$ | $8$ |
 | 12 | $6 - (-3)$ | $9$ |
 
 *Frage nach Nr. 12:* Die zweite Zahl wird von Zeile zu Zeile kleiner. Was macht das Ergebnis? Und warum muss deshalb $6 - (-3)$ größer als 6 sein?
 
 ## Folge C: Addition mit negativen Zahlen
 
+Vorne steht immer $-4$. Die Zahl, die dazukommt, wird von Zeile zu Zeile um 2 kleiner, bis sie negativ ist.
+
 | Nr. | Aufgabe | Ergebnis |
 |----:|:--------|:---------|
-| 13 | $(-4) + 9$ | $5$ |
+| 13 | $(-4) + 6$ | $2$ |
 | 14 | $(-4) + 4$ | $0$ |
-| 15 | $(-4) + 1$ | $-3$ |
+| 15 | $(-4) + 2$ | $-2$ |
 | 16 | $(-4) + 0$ | $-4$ |
 | 17 | $(-4) + (-2)$ | $-6$ |
-| 18 | $(-4) + (-9)$ | $-13$ |
+| 18 | $(-4) + (-4)$ | $-8$ |
 
 *Frage nach Nr. 18:* Bei welchen dieser Aufgaben wird das Ergebnis größer als −4, bei welchen kleiner? Woran erkennst du das, bevor du rechnest?
 
@@ -124,9 +126,11 @@ Hier treten alle drei Bedeutungen des Minuszeichens in einer Aufgabe auf.
 
 **Der Kern.** Negative Zahlen sind für Lernende kein Rechenproblem, sondern ein Zeichenproblem. Solange dasselbe Symbol drei Dinge bedeutet und diese Bedeutungen nie getrennt wurden, bleibt jede Vorzeichenregel eine willkürliche Setzung, die man vergessen kann – und regelmäßig vergisst.
 
-**Was variiert in Folge A?** Nur der Subtrahend, und zwar so, dass die Klasse über die Null hinausrechnet, ohne dass jemand vorher eine Regel angekündigt hätte. Die Zeilen 1 bis 3 sind bekannt, Zeile 4 ist der Sprung. Weil er in einer laufenden Reihe kommt, wird er als Fortsetzung erlebt und nicht als neues Thema.
+**Was variiert in Folge A?** Nur der Subtrahend, und zwar in Einerschritten, sodass die Klasse über die Null hinausrechnet, ohne dass jemand vorher eine Regel angekündigt hätte. Die Zeilen 1 bis 4 sind bekannt, Zeile 5 ist der Sprung. Die gleichmäßige Schrittweite ist Absicht: Nur wenn das Ergebnis vor der Null in festen Schritten fällt, ist $-1$ die Fortsetzung, der man nicht ausweichen kann. Weil er in einer laufenden Reihe kommt, wird er als Fortsetzung erlebt und nicht als neues Thema.
 
-**Was variiert in Folge B?** Der Subtrahend nimmt gleichmäßig ab – 3, 2, 1, 0 und dann weiter ins Negative. Genau hier entsteht die Einsicht: Wenn der Subtrahend kleiner wird, wird das Ergebnis größer. Also *muss* $6 - (-1)$ größer als 6 sein. Das ist keine Regel, die man glauben muss, sondern eine Fortsetzung, der man nicht ausweichen kann. Erfahrungsgemäß ist das der Moment, in dem die Klasse still wird.
+**Was variiert in Folge B?** Der Subtrahend nimmt gleichmäßig ab – 2, 1, 0 und dann weiter ins Negative. Genau hier entsteht die Einsicht: Wenn der Subtrahend kleiner wird, wird das Ergebnis größer. Also *muss* $6 - (-1)$ größer als 6 sein. Das ist keine Regel, die man glauben muss, sondern eine Fortsetzung, der man nicht ausweichen kann. Erfahrungsgemäß ist das der Moment, in dem die Klasse still wird.
+
+**Was variiert in Folge C?** Nur der zweite Summand, in Zweierschritten von $+6$ bis $-4$. Das Ergebnis fällt im selben Takt, über die Null hinweg und unter $-4$. Wer den Takt gesehen hat, kann die Frage nach Nr. 18 ohne Rechnung beantworten: Kommt etwas Positives dazu, liegt das Ergebnis über $-4$, kommt etwas Negatives dazu, darunter. Nr. 18 ist eine Falle für die Merkregel „Minus und Minus gibt Plus“: Wer sie hier anwendet, schreibt $+8$.
 
 **Was variiert in Folge D?** Dieselbe Bewegung noch einmal, jetzt multiplikativ. Die erste Tabelle zeigt „positiv mal negativ“, die zweite „negativ mal negativ“. Der Vergleich der beiden Tabellen – gleiche Bewegung, entgegengesetzte Richtung – trägt die Vorzeichenregel. Wichtig: **beide Tabellen nebeneinander** an die Tafel, nicht nacheinander.
 

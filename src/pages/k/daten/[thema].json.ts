@@ -12,6 +12,9 @@ import path from 'node:path';
 import { leseBlatt } from '../../../lib/arbeitsblatt';
 import { gesetzt, gesetzterAbsatz } from '../../../lib/formelsatz';
 import { uebungsgeneratoren, uebungPfad } from '../../../lib/uebungsgeneratoren';
+import { saetzeTrennen, loesungsWert } from '../../../lib/klassenseitePruefen';
+import { FACHBEGRIFFE } from '../../../lib/fachbegriffe';
+import { rechnungAusTex } from '../../../lib/zahlenstrahlLaeufer';
 
 function slugify(s: string): string {
   return s
@@ -72,12 +75,12 @@ export async function getStaticPaths() {
               titel: gesetzt(ab.titel),
               teile: ab.teile.map((s) =>
                 s.art === 'absatz'
-                  ? { art: 'absatz', html: gesetzterAbsatz(s.text) }
+                  ? { art: 'absatz', saetze: saetzeTrennen(s.text).map(gesetzterAbsatz) }
                   : {
                       art: 'tabelle',
                       kopf: s.tabelle.kopf.map(gesetzt),
                       gegebenBis: s.tabelle.gegebenBis,
-                      zeilen: s.tabelle.zeilen.map((z) => ({ nummer: z.nummer, gegeben: z.gegeben.map(gesetzt), gesucht: z.gesucht.map(gesetzt) })),
+                      zeilen: s.tabelle.zeilen.map((z) => ({ nummer: z.nummer, gegeben: z.gegeben.map(gesetzt), gesucht: z.gesucht.map(gesetzt), pruef: z.gesucht.map(loesungsWert), rechnung: z.gegeben[0] ? rechnungAusTex(z.gegeben[0]) : null })),
                     }
               ),
             })),
@@ -87,7 +90,14 @@ export async function getStaticPaths() {
         }),
       uebung: generator ? { u: uebungPfad(generator), t: generator.titel } : null,
     };
-    return { params: { thema: slug }, props: { daten } };
+    // Nur die Fachbegriffe mitschicken, die in diesem Thema wirklich vorkommen.
+    const text = JSON.stringify(daten);
+    const begriffe = FACHBEGRIFFE.filter((b) => b.formen.some((f) => new RegExp(String.raw`(^|[^\p{L}])${f}([^\p{L}]|$)`, 'u').test(text))).map((b) => ({
+      wort: b.wort,
+      formen: b.formen,
+      html: gesetzterAbsatz(b.erklaerung),
+    }));
+    return { params: { thema: slug }, props: { daten: { ...daten, begriffe } } };
   });
 }
 

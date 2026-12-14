@@ -103,3 +103,13 @@ describe('Das Blatt aus dem Bestand', () => {
     for (const z of zellen) expect(z).not.toBe('');
   });
 });
+
+describe('Zeilenenden', () => {
+  it('liest ein Blatt mit Windows-Zeilenenden genauso wie mit Unix-Zeilenenden', () => {
+    for (const datei of dateien) {
+      const lf = lies(datei).replace(/\r\n?/g, '\n');
+      const crlf = lf.replace(/\n/g, '\r\n');
+      expect(leseBlatt(crlf), datei).toEqual(leseBlatt(lf));
+    }
+  });
+});

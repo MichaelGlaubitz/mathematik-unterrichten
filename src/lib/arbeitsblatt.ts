@@ -73,7 +73,8 @@ const IST_TRENNZEILE = /^\|[\s:|-]+\|$/;
 
 /** Liest ein Arbeitsblatt aus dem Markdown einer Aufgabenfolge. */
 export function leseBlatt(markdown: string): Blatt {
-  const koerper = markdown.replace(/^---\n[\s\S]*?\n---\n/, '');
+  // Windows-Zeilenenden (git autocrlf) würden sonst Kopfzeile und Tabellen unsichtbar machen.
+  const koerper = markdown.replace(/\r\n?/g, '\n').replace(/^---\n[\s\S]*?\n---\n/, '');
   const zeilen = koerper.split('\n');
 
   const vorbemerkung: string[] = [];

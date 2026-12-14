@@ -52,13 +52,13 @@
       </section>
 
       <footer class="k-fuss">
-        <p>Diese Seite speichert nichts über dich. Deine Antworten bleiben auf deinem Gerät.</p>
+        <p>Diese Seite speichert nichts über dich. Deine Antworten bleiben auf deinem Gerät, bis du sie selbst abgibst.</p>
         <p><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
       </footer>
     </main>
 
     <style is:global>
-      :root { --creme: #f6f2e8; --nacht: #0b0b0c; --terra: #c05a2c; --graphit: #847f72; --linie: #d9d1bf; color-scheme: light; }
+      :root { --creme: #f6f2e8; --nacht: #0b0b0c; --terra: #c05a2c; --graphit: #847f72; --linie: #d9d1bf; --knopf: #57524a; --knopf-hover: #45413a; --terra-tief: #b0512a; color-scheme: light; }
       * { box-sizing: border-box; }
       [hidden] { display: none !important; }
       html, body { margin: 0; background: var(--creme); color: var(--nacht); }
@@ -76,8 +76,10 @@
 
       .k-codeform { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
       .k-codeform label { grid-column: 1 / -1; font-size: 0.9rem; color: var(--graphit); }
-      .k-codeform input { font: 600 2rem/1 'Source Sans 3', sans-serif; letter-spacing: 0.3em; text-transform: uppercase; padding: 0.6rem 0.8rem; border: 2px solid var(--nacht); border-radius: 0.5rem; background: #fff; min-width: 0; }
-      .k-codeform button, .k-knopf { font: 600 1.05rem 'Source Sans 3', sans-serif; padding: 0.75rem 1.2rem; border: 0; border-radius: 0.5rem; background: var(--nacht); color: var(--creme); cursor: pointer; text-decoration: none; display: inline-block; }
+      .k-codeform input { font: 600 2rem/1 'Source Sans 3', sans-serif; letter-spacing: 0.3em; text-transform: uppercase; padding: 0.6rem 0.8rem; border: 2px solid var(--knopf); border-radius: 0.5rem; background: #fff; min-width: 0; }
+      .k-codeform button, .k-knopf { font: 600 1.05rem 'Source Sans 3', sans-serif; padding: 0.75rem 1.2rem; border: 0; border-radius: 0.5rem; background: var(--knopf); color: var(--creme); cursor: pointer; text-decoration: none; display: inline-block; transition: background .2s; }
+      .k-codeform button:hover, .k-knopf:hover, .k-codeform button:focus-visible, .k-knopf:focus-visible { background: var(--knopf-hover); }
+      .k-knopfzeile { margin: 1.6rem 0 0; }
       .k-meldung { color: var(--terra); min-height: 1.5em; margin-top: 0.8rem; }
 
       .k-programm { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.7rem; }
@@ -122,7 +124,94 @@
       .k-liste { padding-left: 1.3rem; }
       .k-liste li { margin: 0.6rem 0; }
 
-      .k-weiter { margin-top: 2rem; width: 100%; padding: 1rem; border: 0; border-radius: 0.6rem; background: var(--nacht); color: var(--creme); font: 600 1.05rem 'Source Sans 3', sans-serif; cursor: pointer; }
+      .k-punkte { list-style: none; display: flex; gap: 0.4rem; padding: 0; margin: 0 0 1.2rem; }
+      .k-punkte li { flex: 1; max-width: 3rem; height: 4px; border-radius: 2px; background: var(--linie); }
+      .k-punkte li.war { background: #d9a98f; }
+      .k-punkte li.jetzt { background: var(--terra); }
+      .k-schritt-titel { font-size: 1.25rem !important; margin-top: 0.4rem !important; }
+      .k-schritt-zeile { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1.8rem; }
+      .k-leise-knopf { background: none; border: 1px solid var(--linie); border-radius: 0.5rem; padding: 0.7rem 1rem; font: 600 0.98rem 'Source Sans 3', sans-serif; color: var(--graphit); cursor: pointer; }
+      .k-leise-knopf:hover, .k-leise-knopf:focus-visible { border-color: var(--terra); color: var(--nacht); }
+      .k-auf { animation: k-auf .45s both cubic-bezier(.2,.7,.2,1); }
+      @media (prefers-reduced-motion: reduce) { .k-auf, .k-programm li { animation: none; } }
+      .k-satz { margin: 0 0 0.9rem; }
+      .k-begriff { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline dotted var(--terra); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+      .k-begriff[aria-expanded='true'] { color: var(--terra); }
+      .k-erkl { margin: -0.3rem 0 1rem; padding: 0.7rem 0.9rem; background: #fff; border-left: 3px solid var(--terra); border-radius: 0 0.5rem 0.5rem 0; font-size: 1rem; }
+      .k-erkl p { margin: 0; display: inline; }
+      .k-eintrag td { transition: background .25s, opacity .25s; }
+      .k-eintrag tr.spaeter td { opacity: 0.35; }
+      .k-eintrag tr.jetzt td { background: #fff3e8; }
+      .k-eintrag tr.jetzt td.nr { box-shadow: inset 4px 0 0 var(--terra); color: var(--terra); font-weight: 700; }
+      .k-eintrag tr.fertig td { background: #fffdf8; }
+      .k-eintrag .feld { white-space: nowrap; }
+      .k-eintrag input { width: 6.5rem; font: 1.05rem 'Source Sans 3', sans-serif; padding: 0.35rem 0.5rem; border: 1.5px solid var(--linie); border-radius: 0.4rem; background: #fff; color: var(--nacht); }
+      .k-eintrag input:disabled { background: transparent; border-color: transparent; color: var(--nacht); }
+      .k-eintrag tr.jetzt input { border-color: var(--terra); }
+      .k-eintrag input:focus { outline: 2px solid rgb(192 90 44 / 0.35); outline-offset: 1px; }
+      .k-eintrag input.falsch { border-color: #8a3d1d; background: #fbeee6; }
+      .k-vergleich { display: block; font-size: 0.85rem; color: var(--graphit); margin-top: 0.2rem; white-space: normal; }
+      .k-tab-knopf { width: 1%; text-align: center; }
+      .k-tabelle .k-pruefen { font: 600 0.92rem 'Source Sans 3', sans-serif; padding: 0.35rem 0.8rem; border: 0; border-radius: 0.4rem; background: var(--knopf); color: var(--creme); cursor: pointer; }
+      .k-haken { color: var(--terra); font-weight: 700; }
+      .k-haken.offen { color: var(--graphit); font-weight: 400; }
+      .k-weg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+      .k-tab-rueck { min-height: 1.5em; margin: -0.8rem 0 1rem; color: #8a3d1d; font-size: 1rem; }
+      .k-klein { padding: 0.35rem 0.8rem; font-size: 0.92rem; margin-left: 0.4rem; }
+      .k-strahl { margin: 0.4rem 0 1.4rem; padding: 0.9rem 1rem 0.7rem; background: #fff; border: 1px solid var(--linie); border-radius: 0.7rem; }
+      .k-strahl-eingabe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .k-strahl-eingabe input { width: 3.6rem; text-align: center; font: 600 1.15rem 'Source Sans 3', sans-serif; padding: 0.4rem 0.3rem; border: 1.5px solid var(--linie); border-radius: 0.4rem; background: var(--creme); color: var(--nacht); }
+      .k-strahl-op { width: 2.6rem; height: 2.6rem; font: 700 1.4rem 'Source Sans 3', sans-serif; border: 1.5px solid var(--terra); border-radius: 50%; background: #fff3e8; color: var(--terra); cursor: pointer; }
+      .k-strahl-eingabe .k-knopf { padding: 0.5rem 1rem; }
+      .k-strahl-zoom { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; }
+      .k-strahl-zoom > span { font-size: 0.8rem; color: var(--graphit); margin-right: 0.15rem; }
+      .k-strahl-zoom button { width: 2.4rem; height: 2.4rem; font: 600 1.2rem 'Source Sans 3', sans-serif; border: 1px solid var(--linie); border-radius: 0.4rem; background: var(--creme); color: var(--graphit); cursor: pointer; }
+      .k-strahl-bild svg { display: block; width: 100%; height: auto; margin-top: 0.3rem; }
+      .k-strahl .achse { stroke: var(--nacht); stroke-width: 2; }
+      .k-strahl .pfeil { fill: var(--nacht); }
+      .k-strahl .strich { stroke: var(--graphit); stroke-width: 1.5; }
+      .k-strahl .strich.null { stroke: var(--nacht); stroke-width: 2.5; }
+      .k-strahl .zahl { font: 13px 'Source Sans 3', sans-serif; fill: var(--graphit); text-anchor: middle; }
+      .k-strahl .zahl.null { fill: var(--nacht); font-weight: 700; }
+      .k-strahl .start { fill: #fff; stroke: var(--graphit); stroke-width: 2; }
+      .k-strahl .ziel { fill: var(--terra); }
+      .k-strahl .bogen { fill: none; stroke: var(--terra); stroke-width: 2.5; stroke-linecap: round; transition: opacity .25s; }
+      .k-strahl .laeufer { transition: transform .3s cubic-bezier(.3,.7,.3,1); }
+      .k-strahl .laeufer circle { fill: var(--terra); }
+      .k-strahl .laeufer .blick { fill: var(--nacht); }
+      .k-strahl figcaption { min-height: 2.8em; margin-top: 0.2rem; font-size: 1rem; color: #3d3a34; }
+      .k-nowrap { white-space: nowrap; }
+      .k-ablauf p .katex, .k-ablauf li .katex { white-space: nowrap; }
+      .k-frage-satz { margin-top: 1.4rem; }
+      .k-verweise { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.3rem 0 0.6rem; }
+      .k-verweise .k-klein { margin-left: 0; }
+      .k-verweis { overflow-x: auto; margin: 0 0 0.8rem; }
+      .k-klein-tab { font-size: 0.92rem; margin: 0 0 0.5rem; }
+      .k-klein-tab td, .k-klein-tab th { padding: 0.3rem 0.6rem; }
+      .k-exit textarea, .k-abgabe textarea { display: block; width: 100%; box-sizing: border-box; margin: 0.5rem 0 1.2rem; font: 1rem/1.45 'Source Sans 3', sans-serif; padding: 0.6rem 0.75rem; border: 1px solid var(--knopf); border-radius: 0.5rem; background: #fff; color: var(--nacht); resize: vertical; }
+      .k-abgabe textarea { font: 0.88rem/1.4 ui-monospace, 'Cascadia Mono', Menlo, monospace; background: #fffdf8; }
+      .k-abgabe label { display: block; font-weight: 600; margin: 1.4rem 0 0.35rem; }
+      .k-abgabe input { width: 100%; font: 1.05rem 'Source Sans 3', sans-serif; padding: 0.65rem 0.8rem; border: 1px solid var(--knopf); border-radius: 0.5rem; background: #fff; color: var(--nacht); }
+      .k-abgabe-liste { margin: 0 0 0.8rem; padding-left: 1.2rem; }
+      .k-abgabe-liste li { margin: 0.3rem 0; }
+      .k-abgabe-hinweis { color: var(--graphit); font-size: 0.95rem; }
+      .k-abgabe-fertig { border-top: 1px solid var(--graphit); margin-top: 0.6rem; padding-top: 0.6rem; }
+      .k-programm .k-abgabe-punkt { background: transparent; border-style: dashed; border-color: var(--graphit); }
+      .k-antwort textarea { display: block; width: 100%; box-sizing: border-box; font: 1rem/1.45 'Source Sans 3', sans-serif; padding: 0.6rem 0.75rem; border: 1px solid var(--knopf); border-radius: 0.5rem; background: #fff; color: var(--nacht); resize: vertical; }
+      .k-antwort.fertig textarea { background: transparent; border-color: var(--linie); }
+      .k-antwort { border-bottom: 1px solid var(--graphit); margin-bottom: 1.6rem; }
+      .k-antwort-zeile { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; margin: 0.55rem 0 1.1rem; }
+      .k-klein-knopf { font-size: 0.92rem; padding: 0.45rem 0.9rem; }
+      .k-antwort.fertig .k-klein-knopf { background: none; color: var(--graphit); border: 1px solid var(--linie); }
+      .k-antwort-hinweis { font-size: 0.92rem; color: var(--graphit); }
+      .k-strahl-hilfe { margin: 0.4rem 0 1.2rem; }
+      .k-strahl-schalter { margin: 0 0 0.8rem; }
+      .k-vorschau .feld input { opacity: 0.45; }
+      .k-vorschau-platz:empty { display: none; }
+      .k-strahl-schalter .k-klein { margin-left: 0; }
+      @media (prefers-reduced-motion: reduce) { .k-strahl .laeufer, .k-strahl .bogen { transition: none; } }
+      .k-weiter { margin-top: 2rem; width: 100%; padding: 1rem; border: 0; border-radius: 0.6rem; background: var(--terra-tief); color: #fffaf2; font: 600 1.05rem 'Source Sans 3', sans-serif; cursor: pointer; transition: background .2s; }
+      .k-weiter:hover, .k-weiter:focus-visible { background: #9a4724; }
       .k-fuss { margin-top: auto; padding-top: 3rem; color: var(--graphit); font-size: 0.82rem; text-align: center; }
       .k-fuss a { color: inherit; }
       .k-fuss p { margin: 0.2rem 0; }
@@ -134,12 +223,16 @@
 
     <script>
       import { BAUSTEIN_NAME, codeLesen, istCode, dienstAdresse, KENNUNG, type Seite, type Baustein } from '../../lib/klassenseite';
+      import { stimmt, type Pruefwert } from '../../lib/klassenseitePruefen';
+      import { zahlenstrahlLaeufer, strahlAufgabe, type Rechnung } from '../../lib/zahlenstrahlLaeufer';
+      import { abgabeCode, codeZeilen, antwortSchluessel, type Abgabe, type AbgabeTeil, type ZeilenStand } from '../../lib/abgabe';
 
       type Option = { text: string; korrekt: boolean; erklaerung: string };
       type Quiz = { kennung: string; titel: string; fragen: { frage: string; kontext: string | null; optionen: Option[] }[] };
       type Teil =
-        | { art: 'absatz'; html: string }
-        | { art: 'tabelle'; kopf: string[]; gegebenBis: number; zeilen: { nummer: string; gegeben: string[]; gesucht: string[] }[] };
+        | { art: 'absatz'; saetze: string[] }
+        | { art: 'tabelle'; kopf: string[]; gegebenBis: number; zeilen: { nummer: string; gegeben: string[]; gesucht: string[]; pruef: (Pruefwert | null)[]; rechnung?: Rechnung | null }[] };
+      type Begriff = { wort: string; formen: string[]; html: string };
       type Folge = { kennung: string; titel: string; vorbemerkung: string[]; abschnitte: { titel: string; teile: Teil[] }[]; nachdenken: string[]; anzahl: number };
       type Daten = {
         slug: string; titel: string; band: string;
@@ -147,6 +240,7 @@
         exit: string[] | null;
         diagnose: Quiz[]; aufgaben: Folge[];
         uebung: { u: string; t: string } | null;
+        begriffe: Begriff[];
       };
 
       const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -161,6 +255,46 @@
       let daten: Daten | null = null;
       let bausteine: Baustein[] = [];
       const erledigt = new Set<number>();
+      let seitenCode = '';
+
+      /* ---------- Was der Schüler getan hat ----------
+         Bleibt erhalten, wenn er einen Baustein verlässt und wiederkommt, und
+         übersteht ein Neuladen (sessionStorage: nur dieser Tab, weg beim Schließen).
+         Die Seite verschickt es nicht; das tut nur der Schüler selbst mit „Abgeben“. */
+      type FolgenStand = { nr: number; gezeigt: Map<number, number>; eintrag: Map<string, string>; zeileFertig: Set<string>; zeileStand: Map<string, ZeilenStand>; antworten: Map<string, string> };
+      const stand = { einstieg: null as number | null, diagnose: new Map<string, (number | null)[]>(), folgen: new Map<string, FolgenStand>(), exit: [] as string[], name: '' };
+      const standSchluessel = () => `k-stand-${seitenCode}`;
+
+      function folgeStand(k: string): FolgenStand {
+        let s = stand.folgen.get(k);
+        if (!s) stand.folgen.set(k, (s = { nr: 0, gezeigt: new Map(), eintrag: new Map(), zeileFertig: new Set(), zeileStand: new Map(), antworten: new Map() }));
+        return s;
+      }
+
+      function merken() {
+        if (!seitenCode) return;
+        try {
+          sessionStorage.setItem(standSchluessel(), JSON.stringify({
+            einstieg: stand.einstieg, name: stand.name, exit: stand.exit, erledigt: [...erledigt], diagnose: [...stand.diagnose],
+            folgen: [...stand.folgen].map(([k, s]) => [k, { nr: s.nr, gezeigt: [...s.gezeigt], eintrag: [...s.eintrag], zeileFertig: [...s.zeileFertig], zeileStand: [...s.zeileStand], antworten: [...s.antworten] }]),
+          }));
+        } catch { /* voller oder gesperrter Speicher: dann eben nur bis zum Neuladen */ }
+      }
+
+      function erinnern() {
+        stand.einstieg = null; stand.diagnose.clear(); stand.folgen.clear(); stand.exit = []; stand.name = ''; erledigt.clear();
+        try {
+          const d = JSON.parse(sessionStorage.getItem(standSchluessel()) ?? 'null');
+          if (!d) return;
+          stand.einstieg = Number.isInteger(d.einstieg) ? d.einstieg : null;
+          stand.name = typeof d.name === 'string' ? d.name : '';
+          stand.exit = Array.isArray(d.exit) ? d.exit.map((x: unknown) => (typeof x === 'string' ? x : '')) : [];
+          for (const i of d.erledigt ?? []) erledigt.add(i);
+          for (const [k, f] of d.diagnose ?? []) stand.diagnose.set(k, f);
+          for (const [k, s] of d.folgen ?? []) stand.folgen.set(k, { nr: s.nr ?? 0, gezeigt: new Map(s.gezeigt), eintrag: new Map(s.eintrag), zeileFertig: new Set(s.zeileFertig), zeileStand: new Map(s.zeileStand), antworten: new Map(s.antworten) });
+        } catch { /* kaputter Stand: neu anfangen */ }
+      }
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') merken(); });
 
       function zeige(teil: HTMLElement) {
         for (const t of [lade, codeTeil, seiteTeil, bausteinTeil]) t.hidden = t !== teil;
@@ -171,7 +305,7 @@
         lade.innerHTML = '';
         const box = document.createElement('div');
         box.className = 'k-fehlerbild';
-        box.innerHTML = '<h1></h1><p></p><p><button type="button" class="k-knopf">Anderen Code eingeben</button></p>';
+        box.innerHTML = '<h1></h1><p></p><p class="k-knopfzeile"><button type="button" class="k-knopf">Anderen Code eingeben</button></p>';
         box.querySelector('h1')!.textContent = titel;
         box.querySelector('p')!.textContent = text;
         box.querySelector('button')!.addEventListener('click', () => { history.replaceState(null, '', '/k/'); codeZeigen(); });
@@ -207,6 +341,8 @@
           return fehler('Gerade nicht erreichbar', 'Prüfe, ob dein Gerät im Netz ist, und versuche es gleich noch einmal.');
         }
         bausteine = seite.bausteine.filter(vorhanden);
+        seitenCode = code;
+        erinnern();
         document.title = `${seite.kurzname ? seite.kurzname + ' · ' : ''}${daten.titel}`;
         uebersicht();
       }
@@ -233,15 +369,17 @@
         seiteTeil.querySelector('.k-klasse')!.textContent = seite!.kurzname ? `Klasse ${seite!.kurzname}`.replace(/^Klasse (Klasse|Kurs)/i, '$1') : '';
         seiteTeil.querySelector('.k-titel')!.textContent = daten!.titel;
         programm.innerHTML = '';
-        bausteine.forEach((b, i) => {
+        const punkt = (i: number, name: string, unter: string, los: () => void, klasse = '') => {
           const li = document.createElement('li');
           li.style.animationDelay = `${i * 110}ms`;
-          li.innerHTML = `<button type="button" class="${erledigt.has(i) ? 'erledigt' : ''}"><span class="nr">${i + 1}</span><b></b><small></small><span class="pfeil" aria-hidden="true">→</span></button>`;
-          li.querySelector('b')!.textContent = BAUSTEIN_NAME[b.art];
-          li.querySelector('small')!.textContent = detail(b);
-          li.querySelector('button')!.addEventListener('click', () => oeffnen(i));
+          li.innerHTML = `<button type="button" class="${klasse}"><span class="nr">${i + 1}</span><b></b><small></small><span class="pfeil" aria-hidden="true">→</span></button>`;
+          li.querySelector('b')!.textContent = name;
+          li.querySelector('small')!.textContent = unter;
+          li.querySelector('button')!.addEventListener('click', los);
           programm.append(li);
-        });
+        };
+        bausteine.forEach((b, i) => punkt(i, BAUSTEIN_NAME[b.art], detail(b), () => oeffnen(i), erledigt.has(i) ? 'erledigt' : ''));
+        if (mitAbgabe()) punkt(bausteine.length, 'Abgeben', 'Deine Ergebnisse an deine Lehrkraft schicken', abgeben, 'k-abgabe-punkt');
         zeige(seiteTeil);
       }
 
@@ -249,15 +387,16 @@
         const b = bausteine[i];
         erledigt.add(i);
         inhalt.innerHTML = '';
+        const n = bausteine[i + 1];
+        weiter.hidden = false;
+        weiter.textContent = n ? `Weiter: ${BAUSTEIN_NAME[n.art]} →` : mitAbgabe() ? 'Weiter: Abgeben →' : 'Zur Übersicht';
+        weiter.onclick = () => (n ? oeffnen(i + 1) : mitAbgabe() ? abgeben() : uebersicht());
+        merken();
         if (b.art === 'einstieg') einstieg();
         if (b.art === 'diagnose') diagnose(daten!.diagnose.find((q) => q.kennung === b.kennung)!);
         if (b.art === 'aufgaben') aufgaben(daten!.aufgaben.find((a) => a.kennung === b.kennung)!, !!b.loesung);
         if (b.art === 'uebung') uebung();
         if (b.art === 'exit') exit();
-        const n = bausteine[i + 1];
-        weiter.hidden = false;
-        weiter.textContent = n ? `Weiter: ${BAUSTEIN_NAME[n.art]} →` : 'Zur Übersicht';
-        weiter.onclick = () => (n ? oeffnen(i + 1) : uebersicht());
         zeige(bausteinTeil);
       }
 
@@ -276,15 +415,27 @@
             inhalt.querySelectorAll('.k-antworten button').forEach((k) => k.setAttribute('aria-pressed', String(k === knopf)));
             rueck.hidden = false;
             rueck.innerHTML = `<b>Du hast ${BU[Number(knopf.dataset.i)]} gewählt.</b>Halte deine Antwort bereit. Ihr besprecht gleich, warum.`;
+            stand.einstieg = Number(knopf.dataset.i);
+            merken();
           })
         );
+        if (stand.einstieg !== null) inhalt.querySelectorAll<HTMLButtonElement>('.k-antworten button')[stand.einstieg]?.click();
+      }
+
+      /** Fisher–Yates: In den Daten steht die richtige Antwort fast immer vorn. Hier wird bei jedem
+          Anzeigen neu gemischt, so steht sie überall und bei jedem Kind woanders. */
+      function gemischt<T>(liste: T[]): T[] {
+        const a = liste.slice();
+        for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+        return a;
       }
 
       function diagnose(q: Quiz) {
         let nr = 0;
         let richtig = 0;
         const zeigeFrage = () => {
-          const f = q.fragen[nr];
+          const roh = q.fragen[nr];
+          const f = { ...roh, optionen: gemischt(roh.optionen) };
           inhalt.innerHTML =
             kopf('Teste dich', `Frage ${nr + 1} von ${q.fragen.length}`) +
             `<div class="k-frage">${f.frage}</div>` + (f.kontext ? `<p>${f.kontext}</p>` : '') +
@@ -298,6 +449,9 @@
               liste.classList.add('fertig');
               const o = f.optionen[Number(knopf.dataset.i)];
               if (o.korrekt) richtig++;
+              // Für die Abgabe zählt die erste Wahl (nach dem Mischen auf die Reihenfolge der Daten zurückgerechnet).
+              const wahl = stand.diagnose.get(q.kennung) ?? q.fragen.map(() => null);
+              if (wahl[nr] === null) { wahl[nr] = roh.optionen.indexOf(o); stand.diagnose.set(q.kennung, wahl); merken(); }
               knopf.setAttribute('aria-pressed', 'true');
               liste.querySelectorAll<HTMLButtonElement>('button').forEach((k, i) => { if (f.optionen[i].korrekt) k.classList.add('richtig'); });
               rueck.hidden = false;
@@ -313,49 +467,661 @@
           );
         };
         const ende = () => {
-          inhalt.innerHTML = kopf('Teste dich', 'Geschafft.') + `<p class="k-frage">${richtig} von ${q.fragen.length} richtig.</p><p>Schau dir die Fragen noch einmal an, bei denen du danebenlagst – die Erklärung sagt, wo der Denkfehler steckt.</p><p><button type="button" class="k-knopf">Noch einmal</button></p>`;
+          inhalt.innerHTML = kopf('Teste dich', 'Geschafft.') + `<p class="k-frage">${richtig} von ${q.fragen.length} richtig.</p><p>Schau dir die Fragen noch einmal an, bei denen du danebenlagst – die Erklärung sagt, wo der Denkfehler steckt.</p><p class="k-knopfzeile"><button type="button" class="k-knopf">Noch einmal</button></p>`;
           inhalt.querySelector('button')!.addEventListener('click', () => { nr = 0; richtig = 0; zeigeFrage(); });
         };
         zeigeFrage();
       }
 
-      function aufgaben(a: Folge, mitLoesung: boolean) {
-        const teile: string[] = [kopf('Aufgaben', `${a.anzahl} Aufgaben${mitLoesung ? ' · Lösungen zum Aufdecken' : ''}`)];
-        if (a.vorbemerkung.length) teile.push(`<div class="hinweis">${a.vorbemerkung.map((p) => `<p>${p}</p>`).join('')}</div>`);
-        for (const ab of a.abschnitte) {
-          teile.push(`<h3>${ab.titel}</h3>`);
-          for (const t of ab.teile) {
-            if (t.art === 'absatz') { teile.push(`<p class="hinweis">${t.html}</p>`); continue; }
-            teile.push(
-              `<div class="k-tabelle-rahmen"><table class="k-tabelle"><thead><tr><th class="nr">Nr.</th>${t.kopf.map((k) => `<th>${k}</th>`).join('')}</tr></thead><tbody>` +
-              t.zeilen.map((z) =>
-                `<tr><td class="nr">${z.nummer}</td>${z.gegeben.map((g) => `<td>${g}</td>`).join('')}` +
-                z.gesucht.map((l, i) => `<td class="feld"${mitLoesung ? ` data-loesung="${encodeURIComponent(l)}"` : ''}>${mitLoesung && i === 0 ? '<button type="button">Lösung</button>' : ''}</td>`).join('') +
-                `</tr>`).join('') +
-              `</tbody></table></div>`
-            );
+      /* ---------- Fachbegriffe: antippen, Erklärung erscheint darunter ---------- */
+      const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+      function begriffeMarkieren(wurzel: HTMLElement, schonDa: Set<string>) {
+        const liste = daten!.begriffe;
+        if (!liste.length) return;
+        const formen = liste.flatMap((b, i) => b.formen.map((f) => ({ f, i }))).sort((x, y) => y.f.length - x.f.length);
+        const muster = new RegExp(`(?<!\\p{L})(${formen.map((x) => x.f).join('|')})(?!\\p{L})`, 'u');
+        const gang = document.createTreeWalker(wurzel, NodeFilter.SHOW_TEXT, {
+          acceptNode: (n) => ((n.parentElement?.closest('.katex, button, a, .k-erkl') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT)),
+        });
+        const knoten: Text[] = [];
+        while (gang.nextNode()) knoten.push(gang.currentNode as Text);
+        for (let t of knoten) {
+          let m: RegExpExecArray | null;
+          while (t && (m = muster.exec(t.data))) {
+            const i = formen.find((x) => x.f === m![1])!.i;
+            if (schonDa.has(liste[i].wort)) { break; }
+            schonDa.add(liste[i].wort);
+            const rest = t.splitText(m.index);
+            const danach = rest.splitText(m[1].length);
+            const knopf = document.createElement('button');
+            knopf.type = 'button';
+            knopf.className = 'k-begriff';
+            knopf.dataset.b = String(i);
+            knopf.setAttribute('aria-expanded', 'false');
+            knopf.textContent = rest.data;
+            rest.replaceWith(knopf);
+            // Ein Satzzeichen direkt dahinter bleibt am Wort, sonst landet es allein in der nächsten Zeile.
+            const zeichen = /^[,.;:!?)“”"’]+/.exec(danach.data)?.[0];
+            if (zeichen) {
+              const klammer = document.createElement('span');
+              klammer.className = 'k-nowrap';
+              knopf.replaceWith(klammer);
+              klammer.append(knopf, document.createTextNode(zeichen));
+              danach.data = danach.data.slice(zeichen.length);
+            }
+            t = danach;
           }
         }
-        if (a.nachdenken.length) teile.push(`<h3>Zum Nachdenken</h3><ol class="k-liste">${a.nachdenken.map((f) => `<li>${f}</li>`).join('')}</ol>`);
-        if (!mitLoesung) teile.push('<p class="unter">Schreib deine Lösungen ins Heft.</p>');
-        inhalt.innerHTML = teile.join('');
-        inhalt.querySelectorAll<HTMLButtonElement>('.k-tabelle button').forEach((k) =>
+        wurzel.querySelectorAll<HTMLButtonElement>('.k-begriff').forEach((k) => {
+          if (k.dataset.an) return;
+          k.dataset.an = '1';
           k.addEventListener('click', () => {
-            k.closest('tr')!.querySelectorAll<HTMLElement>('.feld').forEach((f) => { f.innerHTML = decodeURIComponent(f.dataset.loesung || ''); f.classList.add('offen'); });
-          })
-        );
+            const block = k.closest('p, li')!;
+            const offen = block.nextElementSibling?.classList.contains('k-erkl') && (block.nextElementSibling as HTMLElement).dataset.b === k.dataset.b;
+            block.parentElement!.querySelectorAll(`.k-erkl[data-b="${k.dataset.b}"]`).forEach((x) => x.remove());
+            k.setAttribute('aria-expanded', String(!offen));
+            if (offen) return;
+            const b = liste[Number(k.dataset.b)];
+            const box = document.createElement('div');
+            box.className = 'k-erkl k-auf';
+            box.dataset.b = k.dataset.b;
+            box.innerHTML = `<b></b> ${b.html.replace(/^<p>|<\/p>$/g, '')}`;
+            box.querySelector('b')!.textContent = b.wort + ':';
+            block.after(box);
+          });
+        });
+      }
+
+      /* ---------- Aufgaben: ein Schritt nach dem anderen ----------
+         Jeder Schritt (Vorweg, Folge A, Folge B, …, Zum Nachdenken) zeigt
+         zuerst nur seinen ersten Satz. Jedes Tippen auf „Weiter“ bringt den
+         nächsten Satz. Eine Tabelle wird Zeile für Zeile ausgefüllt: Die
+         aktuelle Zeile ist hervorgehoben, die Eingabe wird geprüft, wo die
+         Lösung eine Zahl ist. */
+      type Einheit =
+        | { art: 'satz'; html: string }
+        | { art: 'frage'; html: string; key: string }
+        | { art: 'antwort'; html: string; key: string }
+        | { art: 'tabelle'; t: Extract<Teil, { art: 'tabelle' }>; id: string };
+
+      function aufgaben(a: Folge, mitLoesung: boolean) {
+        type Schritt = { titel: string; kurz: string; einheiten: Einheit[]; si?: number };
+        const schritte: Schritt[] = [];
+        if (a.vorbemerkung.length) schritte.push({ titel: 'Vorweg', kurz: 'Vorweg', einheiten: a.vorbemerkung.map((html) => ({ art: 'satz', html })) });
+        a.abschnitte.forEach((ab, si) => {
+          const einheiten: Einheit[] = [];
+          ab.teile.forEach((t, ti) => {
+            // „Frage nach Nr. …:“ verlangt eine Antwort, bevor es weitergeht; alles andere ist Lesetext.
+            if (t.art === 'absatz') t.saetze.forEach((html, k) => einheiten.push(/^(<p>)?\s*<em>Frage[^<]*:<\/em>/.test(html) ? { art: 'antwort', html, key: `${a.kennung}|${si}|${ti}|${k}` } : { art: 'satz', html }));
+            else einheiten.push({ art: 'tabelle', t, id: `${a.kennung}|${si}|${ti}` });
+          });
+          schritte.push({ titel: ab.titel, kurz: ab.titel.split(':')[0].trim(), einheiten, si });
+        });
+        if (a.nachdenken.length) schritte.push({ titel: 'Zum Nachdenken', kurz: 'Zum Nachdenken', einheiten: a.nachdenken.map((html, k) => ({ art: 'frage', html, key: `${a.kennung}|nachdenken|${k}` })) });
+
+        // Was schon gezeigt und eingetragen ist, bleibt beim Zurückblättern erhalten (nur im Speicher dieser Seite).
+        const st = folgeStand(a.kennung);
+        const { gezeigt, eintrag, zeileFertig, zeileStand, antworten } = st;
+        let nr = Math.min(st.nr, schritte.length - 1);
+
+        // Zahlenstrahl mit Läufer: nur für Folgen, die das Bild „Startpunkt – Blickrichtung –
+        // Schrittweite“ einführen. Dort steht er fest unter dem Satz, der ihn einführt (mit dem
+        // Beispiel aus dem Text). In den anderen Schritten lässt er sich unter den Aufgaben
+        // einblenden und zeigt dann die Aufgabe, an der man gerade rechnet – ohne sie vorzurechnen.
+        const istStrahlSatz = (html: string) => html.includes('Zahlenstrahl') && html.includes('Blickrichtung');
+        const mitStrahl = JSON.stringify(a).includes('Blickrichtung');
+        let strahlVorweg: HTMLElement | null = null;
+        let strahl: HTMLElement | null = null;
+        let strahlOffen = false;
+        let aufgabeJetzt: Rechnung | null = null;
+        const strahlHolen = () => (strahl ??= zahlenstrahlLaeufer());
+        const strahlZurAufgabe = () => { if (strahl && strahlOffen && aufgabeJetzt) strahlAufgabe(strahl, aufgabeJetzt); };
+
+        const zeigeSchritt = () => {
+          const sch = schritte[nr];
+          st.nr = nr;
+          merken();
+          aufgabeJetzt = null;
+          const letzter = nr === schritte.length - 1;
+          const punkte = schritte.length > 1
+            ? `<ol class="k-punkte" aria-label="Schritt ${nr + 1} von ${schritte.length}">${schritte.map((_, i) => `<li class="${i < nr ? 'war' : i === nr ? 'jetzt' : ''}"></li>`).join('')}</ol>`
+            : '';
+          inhalt.innerHTML =
+            kopf('Aufgaben', `Schritt ${nr + 1} von ${schritte.length}`) + punkte +
+            `<h3 class="k-schritt-titel">${sch.titel}</h3>` +
+            `<div class="k-ablauf"></div><div class="k-vorschau-platz"></div>` +
+            (mitStrahl && !sch.einheiten.some((x) => x.art === 'satz' && istStrahlSatz(x.html))
+              ? `<div class="k-strahl-hilfe"><p class="k-strahl-schalter"><button type="button" class="k-leise-knopf k-klein" aria-expanded="false">Zahlenstrahl einblenden</button></p><div class="k-strahl-platz"></div></div>`
+              : '') +
+            `<div class="k-schritt-zeile">${nr > 0 ? '<button type="button" class="k-leise-knopf" data-zurueck>← Zurück</button>' : '<span></span>'}` +
+            `<button type="button" class="k-knopf" data-vor></button></div>`;
+          const ablauf = inhalt.querySelector<HTMLElement>('.k-ablauf')!;
+          const vor = inhalt.querySelector<HTMLButtonElement>('[data-vor]')!;
+          const begriffe = new Set<string>();
+          let liste: HTMLOListElement | null = null;
+          let wartetAufTabelle = false;
+          let wartetAufAntwort = false;
+          // Die Tabelle steht schon unter den einleitenden Sätzen, damit man sieht, worauf sie sich beziehen.
+          const vorschauPlatz = inhalt.querySelector<HTMLElement>('.k-vorschau-platz')!;
+          let vorschau: { e: Einheit; starten: () => void } | null = null;
+          // Den Zahlenstrahl gibt es in Schritten mit Tabelle erst, wenn gerechnet wird.
+          const strahlHilfe = inhalt.querySelector<HTMLElement>('.k-strahl-hilfe');
+          if (strahlHilfe) strahlHilfe.hidden = sch.einheiten.some((x) => x.art === 'tabelle');
+
+          const knopfStellen = () => {
+            const n = gezeigt.get(nr) ?? 0;
+            const naechste = sch.einheiten[n];
+            if (wartetAufTabelle || wartetAufAntwort) { vor.hidden = true; weiter.hidden = true; return; }
+            if (naechste) {
+              vor.hidden = false;
+              weiter.hidden = true;
+              const fragen = sch.einheiten.filter((x) => x.art === 'frage').length;
+              vor.textContent = naechste.art === 'frage' ? `Nächste Frage (${n + 1} von ${fragen})` : naechste.art === 'tabelle' ? 'Jetzt rechnen' : 'Weiter';
+            } else if (!letzter) {
+              vor.hidden = false;
+              weiter.hidden = true;
+              vor.textContent = `Weiter: ${schritte[nr + 1].kurz} →`;
+            } else {
+              vor.hidden = true;
+              weiter.hidden = false;
+            }
+          };
+
+          // Eine Frage, die sich auf eine andere Folge oder Aufgabe bezieht („In Folge A …“,
+          // „Aufgabe 36 …“), bekommt Knöpfe, die diese Aufgaben samt den eigenen Ergebnissen
+          // einblenden. Was im selben Schritt schon dasteht, wird nicht noch einmal angeboten.
+          const verweiseAnhaengen = (ziel: HTMLElement, html: string) => {
+            const text = html.replace(/<[^>]*>/g, ' ');
+            const ziele: { titel: string; teile: { si: number; ti: number; zeilen: number[] }[] }[] = [];
+            const gesehen = new Set<string>();
+            for (const m of text.matchAll(/Folge ([A-Z])\b/g)) {
+              const si = a.abschnitte.findIndex((ab) => ab.titel.startsWith(`Folge ${m[1]}`));
+              if (si < 0 || si === sch.si || gesehen.has(`F${si}`)) continue;
+              gesehen.add(`F${si}`);
+              const teile = a.abschnitte[si].teile.flatMap((t, ti) => (t.art === 'tabelle' ? [{ si, ti, zeilen: t.zeilen.map((_, zi) => zi) }] : []));
+              if (teile.length) ziele.push({ titel: `Folge ${m[1]}`, teile });
+            }
+            for (const m of text.matchAll(/(?:Aufgabe|Nr\.)\s*(\d+)/g)) {
+              a.abschnitte.forEach((ab, si) => ab.teile.forEach((t, ti) => {
+                if (t.art !== 'tabelle' || si === sch.si || gesehen.has(`F${si}`) || gesehen.has(`N${m[1]}`)) return;
+                const zi = t.zeilen.findIndex((z) => z.nummer === m[1]);
+                if (zi < 0) return;
+                gesehen.add(`N${m[1]}`);
+                ziele.push({ titel: `Aufgabe ${m[1]}`, teile: [{ si, ti, zeilen: [zi] }] });
+              }));
+            }
+            if (!ziele.length) return;
+            const leiste = document.createElement('div');
+            leiste.className = 'k-verweise';
+            const platz = document.createElement('div');
+            ziele.forEach((zl) => {
+              const k = document.createElement('button');
+              k.type = 'button';
+              k.className = 'k-leise-knopf k-klein';
+              k.setAttribute('aria-expanded', 'false');
+              k.textContent = `${zl.titel} einblenden`;
+              const tafel = document.createElement('div');
+              tafel.className = 'k-verweis k-auf';
+              tafel.hidden = true;
+              tafel.innerHTML = zl.teile.map(({ si, ti, zeilen }) => {
+                const t = a.abschnitte[si].teile[ti] as Extract<Teil, { art: 'tabelle' }>;
+                const id = `${a.kennung}|${si}|${ti}`;
+                const zelle = (zi: number, fi: number) => {
+                  const z = t.zeilen[zi];
+                  const ein = eintrag.get(`${id}|${zi}|${fi}`);
+                  const ok = ein != null && zeileFertig.has(`${id}|${zi}`) && (!z.pruef[fi] || stimmt(ein, z.pruef[fi]!));
+                  if (ok) return esc(ein!);
+                  return mitLoesung ? z.gesucht[fi] : '<span class="k-leise">noch offen</span>';
+                };
+                return `<table class="k-tabelle k-klein-tab"><thead><tr><th class="nr">Nr.</th>${t.kopf.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>` +
+                  zeilen.map((zi) => `<tr><td class="nr">${t.zeilen[zi].nummer}</td>${t.zeilen[zi].gegeben.map((g) => `<td>${g}</td>`).join('')}${t.zeilen[zi].gesucht.map((_, fi) => `<td>${zelle(zi, fi)}</td>`).join('')}</tr>`).join('') +
+                  `</tbody></table>`;
+              }).join('');
+              k.addEventListener('click', () => {
+                tafel.hidden = !tafel.hidden;
+                k.setAttribute('aria-expanded', String(!tafel.hidden));
+                k.textContent = `${zl.titel} ${tafel.hidden ? 'einblenden' : 'ausblenden'}`;
+              });
+              leiste.append(k);
+              platz.append(tafel);
+            });
+            ziel.append(leiste, platz);
+          };
+
+          // Ein Antwortfeld zu einer offenen Frage. Weiter geht es erst, wenn etwas dasteht.
+          const antwortFeld = (ziel: HTMLElement, key: string) => {
+            const box = document.createElement('div');
+            box.className = 'k-antwort';
+            box.innerHTML =
+              `<textarea rows="3" placeholder="Deine Antwort – mindestens drei Wörter" aria-label="Deine Antwort"></textarea>` +
+              `<p class="k-antwort-zeile"><button type="button" class="k-knopf k-klein-knopf">Antwort festhalten</button><span class="k-antwort-hinweis" aria-live="polite"></span></p>`;
+            ziel.append(box);
+            const feld = box.querySelector('textarea')!;
+            const knopf = box.querySelector('button')!;
+            const hinweis = box.querySelector<HTMLElement>('.k-antwort-hinweis')!;
+            const festhalten = () => {
+              feld.readOnly = true;
+              box.classList.add('fertig');
+              knopf.textContent = 'Ändern';
+              hinweis.textContent = '✓ festgehalten';
+              wartetAufAntwort = false;
+              knopfStellen();
+            };
+            const alt = antworten.get(key);
+            if (alt) { feld.value = alt; festhalten(); } else wartetAufAntwort = true;
+            feld.addEventListener('input', () => { if (!feld.readOnly) hinweis.textContent = ''; });
+            knopf.addEventListener('click', () => {
+              if (feld.readOnly) {
+                feld.readOnly = false;
+                box.classList.remove('fertig');
+                knopf.textContent = 'Antwort festhalten';
+                hinweis.textContent = '';
+                feld.focus();
+                return;
+              }
+              const text = feld.value.trim();
+              if (text.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length < 3) {
+                hinweis.textContent = 'Noch zu kurz: Schreib mindestens drei Wörter.';
+                feld.focus();
+                return;
+              }
+              antworten.set(key, text);
+              merken();
+              festhalten();
+            });
+          };
+
+          const zeigeEinheit = (e: Einheit, frisch: boolean) => {
+            if (e.art === 'antwort') {
+              const p = document.createElement('p');
+              p.className = 'k-satz k-frage-satz' + (frisch ? ' k-auf' : '');
+              p.innerHTML = e.html.replace(/^<p>|<\/p>$/g, '');
+              ablauf.append(p);
+              begriffeMarkieren(p, begriffe);
+              verweiseAnhaengen(ablauf, e.html);
+              antwortFeld(ablauf, e.key);
+              if (frisch) ablauf.lastElementChild!.classList.add('k-auf');
+            } else if (e.art === 'satz') {
+              const p = document.createElement('p');
+              p.className = 'k-satz' + (frisch ? ' k-auf' : '');
+              p.innerHTML = e.html.replace(/^<p>|<\/p>$/g, '');
+              ablauf.append(p);
+              begriffeMarkieren(p, begriffe);
+              if (mitStrahl && istStrahlSatz(e.html)) {
+                const s = (strahlVorweg ??= zahlenstrahlLaeufer());
+                if (frisch) s.classList.add('k-auf');
+                ablauf.append(s);
+              }
+            } else if (e.art === 'frage') {
+              if (!liste) { liste = document.createElement('ol'); liste.className = 'k-liste k-gedanken'; ablauf.append(liste); }
+              const li = document.createElement('li');
+              if (frisch) li.className = 'k-auf';
+              li.innerHTML = e.html.replace(/^<p>|<\/p>$/g, '');
+              liste.append(li);
+              begriffeMarkieren(li, begriffe);
+              verweiseAnhaengen(li, e.html);
+              antwortFeld(li, e.key);
+            } else if (vorschau && vorschau.e === e) {
+              vorschau.starten();
+              vorschau = null;
+            } else {
+              tabelle(e, ablauf, frisch);
+            }
+          };
+
+          const tabelle = (e: Extract<Einheit, { art: 'tabelle' }>, ziel: HTMLElement, frisch: boolean, nurVorschau = false): (() => void) => {
+            const { t, id } = e;
+            const rahmen = document.createElement('div');
+            rahmen.className = 'k-tabelle-rahmen' + (frisch ? ' k-auf' : '');
+            const nGesucht = t.kopf.length - t.gegebenBis;
+            rahmen.innerHTML =
+              `<table class="k-tabelle k-eintrag"><thead><tr><th class="nr">Nr.</th>${t.kopf.map((k) => `<th>${k}</th>`).join('')}<th class="k-tab-knopf"><span class="k-weg">Prüfen</span></th></tr></thead><tbody>` +
+              t.zeilen.map((z, zi) =>
+                `<tr data-z="${zi}"><td class="nr">${z.nummer}</td>${z.gegeben.map((g) => `<td>${g}</td>`).join('')}` +
+                z.gesucht.map((_, fi) => `<td class="feld"><input type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Aufgabe ${z.nummer}${nGesucht > 1 ? `, Feld ${fi + 1}` : ''}" disabled><span class="k-vergleich" hidden></span></td>`).join('') +
+                `<td class="k-tab-knopf"><button type="button" class="k-pruefen" hidden>OK</button><span class="k-haken" hidden aria-label="erledigt">✓</span></td></tr>`
+              ).join('') +
+              `</tbody></table>`;
+            ziel.append(rahmen);
+            const rueck = document.createElement('p');
+            rueck.className = 'k-tab-rueck';
+            rueck.setAttribute('aria-live', 'polite');
+            ziel.append(rueck);
+            const zeilen = [...rahmen.querySelectorAll<HTMLTableRowElement>('tbody tr')];
+            const versuche = new Map<number, number>();
+
+            const schluessel = (zi: number, fi: number) => `${id}|${zi}|${fi}`;
+            const vergleichZeigen = (tr: HTMLTableRowElement, zi: number) => {
+              if (!mitLoesung) return;
+              tr.querySelectorAll<HTMLElement>('.k-vergleich').forEach((v, fi) => {
+                if (t.zeilen[zi].pruef[fi]) return; // geprüfte Felder brauchen keinen Vergleich
+                v.innerHTML = `Lösung: ${t.zeilen[zi].gesucht[fi]}`;
+                v.hidden = false;
+              });
+            };
+            const abschliessen = (tr: HTMLTableRowElement, zi: number, mitHaken = true) => {
+              zeileFertig.add(`${id}|${zi}`);
+              tr.classList.remove('jetzt');
+              tr.classList.add('fertig');
+              tr.querySelectorAll('input').forEach((x) => { x.disabled = true; });
+              tr.querySelector<HTMLElement>('.k-pruefen')!.hidden = true;
+              tr.querySelectorAll('input').forEach((x) => x.classList.remove('falsch'));
+              const haken = tr.querySelector<HTMLElement>('.k-haken')!;
+              haken.hidden = false;
+              haken.classList.toggle('offen', !mitHaken);
+              haken.textContent = mitHaken ? '✓' : '–';
+              haken.setAttribute('aria-label', mitHaken ? 'erledigt' : 'übersprungen');
+              haken.title = mitHaken ? '' : 'übersprungen';
+              vergleichZeigen(tr, zi);
+            };
+            const aktivieren = (schieben: boolean) => {
+              const zi = zeilen.findIndex((_, i) => !zeileFertig.has(`${id}|${i}`));
+              zeilen.forEach((tr, i) => tr.classList.toggle('spaeter', zi >= 0 && i > zi));
+              if (strahlHilfe) strahlHilfe.hidden = false;
+              aufgabeJetzt = zi < 0 ? null : t.zeilen[zi].rechnung ?? null;
+              strahlZurAufgabe();
+              if (zi < 0) {
+                rueck.textContent = '';
+                wartetAufTabelle = false;
+                knopfStellen();
+                return;
+              }
+              wartetAufTabelle = true;
+              knopfStellen();
+              const tr = zeilen[zi];
+              tr.classList.add('jetzt');
+              const felder = [...tr.querySelectorAll<HTMLInputElement>('input')];
+              felder.forEach((x) => { x.disabled = false; });
+              tr.querySelector<HTMLElement>('.k-pruefen')!.hidden = false;
+              if (schieben) {
+                felder[0].focus({ preventScroll: true });
+                tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              }
+            };
+            const pruefen = (tr: HTMLTableRowElement, zi: number) => {
+              const felder = [...tr.querySelectorAll<HTMLInputElement>('input')];
+              const leer = felder.find((x) => !x.value.trim());
+              if (leer) { rueck.textContent = 'Trag erst dein Ergebnis ein.'; leer.focus(); return; }
+              felder.forEach((x, fi) => eintrag.set(schluessel(zi, fi), x.value));
+              let alles = true;
+              let unlesbar = false;
+              felder.forEach((x, fi) => {
+                const ziel = t.zeilen[zi].pruef[fi];
+                if (!ziel) return;
+                const ok = stimmt(x.value, ziel);
+                if (ok === null) unlesbar = true;
+                if (!ok) alles = false;
+                x.classList.toggle('falsch', !ok);
+              });
+              if (unlesbar) { rueck.textContent = 'Schreib nur die Zahl, zum Beispiel −3, 0,5 oder 2/5.'; return; }
+              if (alles) {
+                rueck.textContent = '';
+                zeileStand.set(`${id}|${zi}`, (versuche.get(zi) ?? 0) === 0 ? 'r' : 'k');
+                abschliessen(tr, zi);
+                merken();
+                aktivieren(true);
+                return;
+              }
+              const v = (versuche.get(zi) ?? 0) + 1;
+              versuche.set(zi, v);
+              rueck.innerHTML = v === 1 ? 'Noch nicht. Rechne die Aufgabe noch einmal.' : 'Noch nicht. ';
+              if (v >= 2) {
+                const k = document.createElement('button');
+                k.type = 'button';
+                k.className = 'k-leise-knopf k-klein';
+                k.textContent = mitLoesung ? 'Lösung zeigen' : 'Erst einmal weiter';
+                k.addEventListener('click', () => {
+                  rueck.textContent = '';
+                  if (mitLoesung) {
+                    tr.querySelectorAll<HTMLElement>('.k-vergleich').forEach((s, fi) => { s.innerHTML = `Lösung: ${t.zeilen[zi].gesucht[fi]}`; s.hidden = false; });
+                  }
+                  zeileStand.set(`${id}|${zi}`, 'u');
+                  abschliessen(tr, zi, false);
+                  merken();
+                  aktivieren(true);
+                });
+                rueck.append(k);
+              }
+              felder.find((x) => x.classList.contains('falsch'))?.focus();
+            };
+
+            zeilen.forEach((tr, zi) => {
+              const felder = [...tr.querySelectorAll<HTMLInputElement>('input')];
+              felder.forEach((x, fi) => {
+                x.value = eintrag.get(schluessel(zi, fi)) ?? '';
+                x.addEventListener('input', () => x.classList.remove('falsch'));
+                x.addEventListener('keydown', (ev) => {
+                  if (ev.key !== 'Enter') return;
+                  ev.preventDefault();
+                  if (fi < felder.length - 1) felder[fi + 1].focus();
+                  else pruefen(tr, zi);
+                });
+              });
+              tr.querySelector('.k-pruefen')!.addEventListener('click', () => pruefen(tr, zi));
+              if (zeileFertig.has(`${id}|${zi}`)) abschliessen(tr, zi, felder.every((x, fi) => !t.zeilen[zi].pruef[fi] || stimmt(x.value, t.zeilen[zi].pruef[fi]!)));
+            });
+            if (nurVorschau) {
+              rahmen.classList.add('k-vorschau');
+              return () => {
+                rahmen.classList.remove('k-vorschau', 'k-auf');
+                ablauf.append(rahmen, rueck);
+                aktivieren(true);
+              };
+            }
+            aktivieren(frisch);
+            return () => {};
+          };
+
+          const schalter = inhalt.querySelector<HTMLButtonElement>('.k-strahl-schalter button');
+          if (schalter) {
+            const platz = inhalt.querySelector<HTMLElement>('.k-strahl-platz')!;
+            const stellen = () => {
+              schalter.textContent = strahlOffen ? 'Zahlenstrahl ausblenden' : 'Zahlenstrahl einblenden';
+              schalter.setAttribute('aria-expanded', String(strahlOffen));
+              if (strahlOffen) { platz.replaceChildren(strahlHolen()); strahlZurAufgabe(); } else platz.replaceChildren();
+            };
+            schalter.addEventListener('click', () => { strahlOffen = !strahlOffen; stellen(); });
+            stellen();
+          }
+
+          // Schon Gezeigtes wieder aufbauen, beim ersten Besuch die erste Einheit zeigen.
+          const schon = Math.max(1, gezeigt.get(nr) ?? 0);
+          gezeigt.set(nr, schon);
+          const ti = sch.einheiten.findIndex((x) => x.art === 'tabelle');
+          if (ti > 0 && schon <= ti && sch.einheiten.slice(0, ti).every((x) => x.art === 'satz')) {
+            const e = sch.einheiten[ti] as Extract<Einheit, { art: 'tabelle' }>;
+            vorschau = { e, starten: tabelle(e, vorschauPlatz, schon === 1, true) };
+          }
+          sch.einheiten.slice(0, schon).forEach((e, i) => zeigeEinheit(e, i === schon - 1 && schon === 1));
+          knopfStellen();
+
+          vor.addEventListener('click', () => {
+            const n = gezeigt.get(nr) ?? 0;
+            const naechste = sch.einheiten[n];
+            if (naechste) {
+              gezeigt.set(nr, n + 1);
+              zeigeEinheit(naechste, true);
+              knopfStellen();
+              if (naechste.art !== 'tabelle') ablauf.lastElementChild?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            } else {
+              nr++;
+              zeigeSchritt();
+              window.scrollTo(0, 0);
+            }
+          });
+          inhalt.querySelector('[data-zurueck]')?.addEventListener('click', () => { nr--; zeigeSchritt(); window.scrollTo(0, 0); });
+        };
+        zeigeSchritt();
       }
 
       function uebung() {
         const u = daten!.uebung!;
-        inhalt.innerHTML = kopf('Üben', 'Immer neue Aufgaben, so viele du willst.') + `<p><a class="k-knopf"></a></p>`;
+        inhalt.innerHTML = kopf('Üben', 'Immer neue Aufgaben, so viele du willst.') + `<p class="k-knopfzeile"><a class="k-knopf"></a></p>`;
         const a = inhalt.querySelector('a')!;
         a.href = u.u;
         a.textContent = `${u.t} öffnen →`;
       }
 
       function exit() {
-        inhalt.innerHTML = kopf('Zum Schluss', 'Beantworte die Fragen auf einem Zettel und gib ihn ab.') + `<ol class="k-liste">${daten!.exit!.map((f) => `<li>${f}</li>`).join('')}</ol>`;
+        const fragen = daten!.exit!;
+        inhalt.innerHTML = kopf('Zum Schluss', 'Beantworte die Fragen. Deine Antworten gehen mit deiner Abgabe an deine Lehrkraft.') +
+          `<ol class="k-liste k-exit">${fragen.map((f, i) => `<li>${f}<textarea rows="3" data-i="${i}" aria-label="Deine Antwort zu Frage ${i + 1}" placeholder="Deine Antwort"></textarea></li>`).join('')}</ol>`;
+        inhalt.querySelectorAll<HTMLTextAreaElement>('.k-exit textarea').forEach((t) => {
+          const i = Number(t.dataset.i);
+          t.value = stand.exit[i] ?? '';
+          t.addEventListener('input', () => { stand.exit[i] = t.value; });
+          t.addEventListener('change', merken);
+        });
+      }
+
+      /* ---------- Abgeben: ein Text, den der Schüler selbst verschickt ---------- */
+      const mitAbgabe = () => bausteine.some((b) => b.art !== 'uebung');
+
+      /** HTML aus den Daten als schlichter Text; Formeln so, wie sie gesetzt aussehen. */
+      function klartext(html: string): string {
+        const d = document.createElement('div');
+        d.innerHTML = html;
+        d.querySelectorAll('.katex').forEach((k) => k.replaceWith((k.querySelector('.katex-html') ?? k).textContent ?? ''));
+        return (d.textContent ?? '').replace(/\s+/g, ' ').trim();
+      }
+
+      function folgenZeilen(a: Folge) {
+        const zeilen: { key: string; nummer: string }[] = [];
+        a.abschnitte.forEach((ab, si) => ab.teile.forEach((t, ti) => {
+          if (t.art === 'tabelle') t.zeilen.forEach((z, zi) => zeilen.push({ key: `${a.kennung}|${si}|${ti}|${zi}`, nummer: z.nummer }));
+        }));
+        return zeilen;
+      }
+      function folgenFragen(a: Folge) {
+        const fragen: { key: string; html: string; ort: string }[] = [];
+        a.abschnitte.forEach((ab, si) => ab.teile.forEach((t, ti) => {
+          if (t.art === 'absatz') t.saetze.forEach((html, k) => { if (/^(<p>)?\s*<em>Frage[^<]*:<\/em>/.test(html)) fragen.push({ key: `${a.kennung}|${si}|${ti}|${k}`, html, ort: ab.titel.split(':')[0].trim() }); });
+        }));
+        a.nachdenken.forEach((html, k) => fragen.push({ key: `${a.kennung}|nachdenken|${k}`, html, ort: `Zum Nachdenken ${k + 1}` }));
+        return fragen;
+      }
+
+      function abgabeBauen(): { abgabe: Abgabe; uebersicht: string[]; texte: string[] } {
+        const p: AbgabeTeil[] = [];
+        const uebersicht: string[] = [];
+        const texte: string[] = [];
+        for (const b of bausteine) {
+          if (b.art === 'einstieg') {
+            p.push({ a: 'e', w: stand.einstieg });
+            uebersicht.push(`Zum Einstieg: ${stand.einstieg === null ? 'noch nichts gewählt' : `Antwort ${BU[stand.einstieg]}`}`);
+          } else if (b.art === 'diagnose') {
+            const q = daten!.diagnose.find((x) => x.kennung === b.kennung)!;
+            const f = stand.diagnose.get(q.kennung) ?? q.fragen.map(() => null);
+            p.push({ a: 'd', k: q.kennung, f });
+            const beantwortet = f.filter((x) => x !== null).length;
+            const richtig = f.filter((x, i) => x !== null && q.fragen[i].optionen[x]?.korrekt).length;
+            uebersicht.push(`Teste dich: ${richtig} von ${q.fragen.length} richtig` + (beantwortet < q.fragen.length ? ` (${q.fragen.length - beantwortet} noch offen)` : ''));
+          } else if (b.art === 'aufgaben') {
+            const a = daten!.aufgaben.find((x) => x.kennung === b.kennung)!;
+            const s = folgeStand(a.kennung);
+            const z: Record<string, [ZeilenStand, ...string[]]> = {};
+            const alle = folgenZeilen(a);
+            for (const { key, nummer } of alle) {
+              const w = s.zeileStand.get(key);
+              if (!w) continue;
+              const werte: string[] = [];
+              for (let fi = 0; s.eintrag.has(`${key}|${fi}`); fi++) werte.push(s.eintrag.get(`${key}|${fi}`)!.slice(0, 60));
+              z[nummer] = [w, ...werte];
+            }
+            const t: Record<string, string> = {};
+            const fragen = folgenFragen(a);
+            for (const fr of fragen) {
+              const antwort = s.antworten.get(fr.key);
+              if (!antwort) continue;
+              t[antwortSchluessel(fr.key, a.kennung)] = antwort.slice(0, 3000);
+              texte.push(`${fr.ort}: ${klartext(fr.html)}\n→ ${antwort}`);
+            }
+            p.push({ a: 'f', k: a.kennung, z, t });
+            const werte = Object.values(z);
+            const geloest = werte.filter((w) => w[0] !== 'u').length;
+            const anhieb = werte.filter((w) => w[0] === 'r').length;
+            const uebersprungen = werte.length - geloest;
+            const offen = alle.length - werte.length;
+            uebersicht.push(`${a.titel}: ${geloest} von ${alle.length} Aufgaben gelöst (${anhieb} auf Anhieb)` +
+              (uebersprungen ? `, ${uebersprungen} übersprungen` : '') + (offen ? `, ${offen} noch offen` : '') +
+              (fragen.length ? `; ${Object.keys(t).length} von ${fragen.length} Fragen beantwortet` : ''));
+          } else if (b.art === 'exit') {
+            const fragen = daten!.exit!;
+            const t = fragen.map((_, i) => (stand.exit[i] ?? '').trim().slice(0, 3000));
+            p.push({ a: 'x', t });
+            uebersicht.push(`Zum Schluss: ${t.filter(Boolean).length} von ${fragen.length} Fragen beantwortet`);
+            fragen.forEach((f, i) => { if (t[i]) texte.push(`Zum Schluss ${i + 1}: ${klartext(f)}\n→ ${t[i]}`); });
+          }
+        }
+        return { abgabe: { v: 1, c: seitenCode, th: seite!.thema, n: stand.name.trim().slice(0, 80), z: Date.now(), p }, uebersicht, texte };
+      }
+
+      function abgeben() {
+        weiter.hidden = true;
+        const { uebersicht: liste } = abgabeBauen();
+        inhalt.innerHTML = kopf('Abgeben', 'Schick deine Ergebnisse an deine Lehrkraft.') +
+          `<ul class="k-abgabe-liste">${liste.map((z) => `<li>${esc(z)}</li>`).join('')}</ul>` +
+          `<p class="k-abgabe-hinweis">Fehlt noch etwas? Geh über „← Übersicht“ zurück. Was du schon gemacht hast, bleibt erhalten.</p>` +
+          `<div class="k-abgabe"><label for="k-name">Dein Name</label>` +
+          `<input id="k-name" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="60" placeholder="Vorname und Anfangsbuchstabe des Nachnamens" />` +
+          `<p class="k-antwort-zeile"><button type="button" class="k-knopf" data-erstellen>Abgabe-Text erstellen</button><span class="k-antwort-hinweis" aria-live="polite"></span></p>` +
+          `<div class="k-abgabe-fertig" hidden>` +
+          `<p>Schick diesen Text an deine Lehrkraft – so, wie es in eurer Klasse abgemacht ist: per Mail, Schulmessenger oder Lernplattform. Ändere am Code unten nichts.</p>` +
+          `<textarea readonly rows="12" aria-label="Dein Abgabe-Text"></textarea>` +
+          `<p class="k-antwort-zeile"><button type="button" class="k-knopf" data-kopieren>Text kopieren</button><button type="button" class="k-knopf" data-teilen hidden>Teilen …</button><span class="k-antwort-hinweis" data-kopiert aria-live="polite"></span></p>` +
+          `<p class="k-abgabe-hinweis">Änderst du danach noch etwas, erstell den Text neu und schick ihn noch einmal. Deine Lehrkraft sieht dann die neueste Abgabe.</p>` +
+          `</div></div>`;
+        const name = inhalt.querySelector<HTMLInputElement>('#k-name')!;
+        const hinweis = inhalt.querySelector<HTMLElement>('.k-antwort-hinweis')!;
+        const fertig = inhalt.querySelector<HTMLElement>('.k-abgabe-fertig')!;
+        const feld = fertig.querySelector('textarea')!;
+        const kopiert = fertig.querySelector<HTMLElement>('[data-kopiert]')!;
+        const teilen = fertig.querySelector<HTMLButtonElement>('[data-teilen]')!;
+        name.value = stand.name;
+        name.addEventListener('input', () => { hinweis.textContent = ''; });
+        let text = '';
+        inhalt.querySelector('[data-erstellen]')!.addEventListener('click', async () => {
+          if ((name.value.match(/\p{L}/gu) ?? []).length < 2) { hinweis.textContent = 'Trag erst deinen Namen ein.'; name.focus(); return; }
+          stand.name = name.value.trim();
+          merken();
+          const { abgabe, uebersicht, texte } = abgabeBauen();
+          const code = await abgabeCode(abgabe);
+          const wann = new Date(abgabe.z).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          text = [
+            `Abgabe: ${daten!.titel}`,
+            `${seite!.kurzname ? `${seite!.kurzname} · ` : ''}Klassenseite ${seitenCode} · ${wann} Uhr`,
+            `Name: ${abgabe.n}`,
+            '',
+            ...uebersicht,
+            ...(texte.length ? ['', 'Meine Antworten:', '', texte.join('\n\n')] : []),
+            '',
+            'Code für die Lehrkraft (bitte nicht ändern):',
+            codeZeilen(code),
+          ].join('\n');
+          feld.value = text;
+          fertig.hidden = false;
+          kopiert.textContent = '';
+          teilen.hidden = typeof navigator.share !== 'function';
+          fertig.scrollIntoView({ block: 'start', behavior: 'smooth' });
+        });
+        fertig.querySelector('[data-kopieren]')!.addEventListener('click', async () => {
+          try {
+            if (!navigator.clipboard) throw new Error();
+            await navigator.clipboard.writeText(text);
+          } catch {
+            // Ohne sichere Verbindung gibt es keine Zwischenablage-Schnittstelle; dann der alte Weg.
+            feld.focus();
+            feld.select();
+            feld.setSelectionRange(0, text.length);
+            if (!document.execCommand('copy')) { kopiert.textContent = 'Text ist markiert – jetzt kopieren.'; return; }
+          }
+          kopiert.textContent = '✓ kopiert';
+        });
+        teilen.addEventListener('click', () => {
+          navigator.share({ title: `Abgabe: ${daten!.titel}`, text }).catch(() => {});
+        });
+        zeige(bausteinTeil);
       }
 
       bausteinTeil.querySelector('.k-zurueck')!.addEventListener('click', uebersicht);

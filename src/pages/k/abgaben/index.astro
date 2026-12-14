@@ -1,0 +1,263 @@
+---
+/**
+ * Abgaben einlesen: /k/abgaben/ (mit #CODE nur diese Klassenseite).
+ *
+ * Die Lehrkraft fügt die Texte ein, die ihre Schüler von der Klassenseite aus
+ * geschickt haben. Die Seite findet darin die Codes, prüft sie und zeigt eine
+ * Übersicht: wer welche Aufgabe gelöst hat und was bei den Fragen geschrieben
+ * wurde. Alles bleibt in diesem Browser (localStorage); nichts geht an einen Server.
+ */
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#f6f2e8" />
+    <title>Abgaben einlesen · mathematik-unterrichten</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/fonts/sokrates-schriften.css" />
+    <link rel="stylesheet" href="/katex/katex.min.css" />
+  </head>
+  <body>
+    <main class="a">
+      <header class="a-kopf"><span class="a-marke">mathematik<span>·</span>unterrichten</span></header>
+      <h1 class="a-titel">Abgaben <em>einlesen</em></h1>
+      <p class="a-unter">Fügen Sie hier die Texte ein, die Ihre Schülerinnen und Schüler Ihnen von der Klassenseite geschickt haben – einen oder viele auf einmal, gern auch ganze Mails. Die Abgaben bleiben nur in diesem Browser.</p>
+      <textarea id="a-ein" rows="6" placeholder="Abgabe-Texte hier einfügen …" aria-label="Abgabe-Texte"></textarea>
+      <p class="a-zeile"><button type="button" class="a-knopf" id="a-los">Einlesen</button><span id="a-meldung" aria-live="polite"></span></p>
+      <div id="a-ergebnis"></div>
+      <footer class="a-fuss">
+        <p>Diese Seite schickt nichts an einen Server. Die eingelesenen Abgaben liegen nur im Speicher dieses Browsers, bis Sie sie löschen.</p>
+        <p><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></p>
+      </footer>
+    </main>
+
+    <style is:global>
+      :root { --creme: #f6f2e8; --nacht: #0b0b0c; --terra: #c05a2c; --graphit: #847f72; --linie: #d9d1bf; --knopf: #57524a; --knopf-hover: #45413a; color-scheme: light; }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html, body { margin: 0; background: var(--creme); color: var(--nacht); }
+      body { font-family: 'Source Sans 3', system-ui, sans-serif; font-size: 1.05rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+      .a { max-width: 66rem; margin: 0 auto; padding: 0 1.15rem 2rem; min-height: 100svh; display: flex; flex-direction: column; }
+      .a-kopf { padding: 1.1rem 0 0.6rem; }
+      .a-marke { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 0.85rem; letter-spacing: 0.28em; text-transform: uppercase; color: var(--graphit); }
+      .a-marke span { color: var(--terra); margin: 0 0.15em; }
+      .a-titel { font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: clamp(2.2rem, 7vw, 3.2rem); line-height: 1.02; margin: 1rem 0 0.6rem; }
+      .a-titel em { color: var(--terra); }
+      .a-unter { color: #3d3a34; max-width: 42rem; margin: 0 0 1rem; }
+      #a-ein { width: 100%; font: 0.9rem/1.4 ui-monospace, 'Cascadia Mono', Menlo, monospace; padding: 0.7rem 0.8rem; border: 1px solid var(--knopf); border-radius: 0.5rem; background: #fff; resize: vertical; }
+      .a-zeile { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin: 0.6rem 0 1.4rem; }
+      .a-knopf { font: 600 1rem 'Source Sans 3', sans-serif; padding: 0.65rem 1.1rem; border: 0; border-radius: 0.5rem; background: var(--knopf); color: var(--creme); cursor: pointer; }
+      .a-knopf:hover, .a-knopf:focus-visible { background: var(--knopf-hover); }
+      .a-leise { font: 600 0.9rem 'Source Sans 3', sans-serif; padding: 0.4rem 0.8rem; border: 1px solid var(--linie); border-radius: 0.45rem; background: #fffdf8; color: var(--knopf); cursor: pointer; }
+      .a-leise:hover, .a-leise:focus-visible { border-color: var(--terra); }
+      #a-meldung { color: #3d3a34; }
+      #a-meldung .fehler { color: var(--terra); }
+      .a-seite { border-top: 2px solid var(--nacht); padding-top: 0.8rem; margin-top: 1.4rem; }
+      .a-seite-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0.4rem 1rem; }
+      .a-seite h2 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 2rem; line-height: 1.05; margin: 0; }
+      .a-seite h2 .code { font-family: 'Source Sans 3', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 0.14em; color: var(--terra); margin-right: 0.5rem; }
+      .a-klein { color: var(--graphit); font-size: 0.92rem; margin: 0.2rem 0 0.6rem; }
+      .a-seite h3 { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.6rem; font-weight: 600; margin: 2rem 0 0.4rem; }
+      .a-wer { display: inline-block; margin-left: 0.8rem; padding: 0 0.5rem; border-radius: 0.3rem; background: #efe8d8; color: #3d3a34; font-size: 0.9rem; white-space: normal; }
+      .a-rahmen { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0.4rem 0 0.6rem; }
+      .a-tab { border-collapse: collapse; background: #fff; font-size: 0.92rem; }
+      .a-tab th, .a-tab td { border: 1px solid var(--linie); padding: 0.3rem 0.45rem; text-align: center; white-space: nowrap; }
+      .a-tab th { background: #faf6ec; color: var(--graphit); font-weight: 600; }
+      .a-tab th.name, .a-tab td.name { text-align: left; position: sticky; left: 0; background: #fffdf8; color: var(--nacht); }
+      .a-tab tfoot td { background: #faf6ec; color: var(--graphit); }
+      .a-tab .r { color: var(--nacht); font-weight: 700; }
+      .a-tab .k { color: var(--graphit); }
+      .a-tab .u { color: var(--terra); }
+      .a-tab .f { color: var(--terra); font-weight: 700; }
+      .a-legende { color: var(--graphit); font-size: 0.88rem; margin: 0; }
+      .a-frage { margin: 1.2rem 0 0.3rem; font-weight: 600; }
+      .a-frage p { display: inline; margin: 0; }
+      .a-antworten { list-style: none; margin: 0; padding: 0; border-left: 3px solid var(--linie); }
+      .a-antworten li { padding: 0.25rem 0 0.25rem 0.8rem; white-space: pre-wrap; }
+      .a-antworten b { font-weight: 600; color: var(--terra); margin-right: 0.4rem; }
+      .a-antworten .leer { color: var(--graphit); }
+      .a-fuss { margin-top: auto; padding-top: 3rem; color: var(--graphit); font-size: 0.82rem; text-align: center; }
+      .a-fuss a { color: inherit; }
+      .a-fuss p { margin: 0.2rem 0; }
+    </style>
+
+    <script>
+      import { abgabenLesen, pruefen, antwortSchluessel, type Abgabe } from '../../../lib/abgabe';
+      import { KENNUNG } from '../../../lib/klassenseite';
+
+      type Option = { text: string; korrekt: boolean };
+      type Quiz = { kennung: string; titel: string; fragen: { frage: string; optionen: Option[] }[] };
+      type Teil = { art: 'absatz'; saetze: string[] } | { art: 'tabelle'; zeilen: { nummer: string; gesucht: string[] }[] };
+      type Folge = { kennung: string; titel: string; abschnitte: { titel: string; teile: Teil[] }[]; nachdenken: string[] };
+      type Daten = { titel: string; einstieg: { frage: string; antworten: string[] } | null; exit: string[] | null; diagnose: Quiz[]; aufgaben: Folge[] };
+
+      const SPEICHER = 'mu-abgaben';
+      const BU = 'ABCDEFGHIJKLMNOPQRST';
+      const ein = document.getElementById('a-ein') as HTMLTextAreaElement;
+      const meldung = document.getElementById('a-meldung')!;
+      const ergebnis = document.getElementById('a-ergebnis')!;
+      const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+      const ohneP = (html: string) => html.replace(/^<p>|<\/p>$/g, '');
+      const schluessel = (x: Abgabe) => `${x.c}|${x.n.trim().toLocaleLowerCase('de')}`;
+
+      function lesen(): Abgabe[] {
+        try { return (JSON.parse(localStorage.getItem(SPEICHER) ?? '[]') as unknown[]).map(pruefen).filter((x): x is Abgabe => !!x); }
+        catch { return []; }
+      }
+      const schreiben = (liste: Abgabe[]) => localStorage.setItem(SPEICHER, JSON.stringify(liste));
+
+      const datenLager = new Map<string, Promise<Daten | null>>();
+      const datenHolen = (th: string) => {
+        if (!datenLager.has(th)) datenLager.set(th, KENNUNG.test(th) ? fetch(`/k/daten/${th}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null) : Promise.resolve(null));
+        return datenLager.get(th)!;
+      };
+
+      const wann = (ms: number) => new Date(ms).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+
+      document.getElementById('a-los')!.addEventListener('click', async () => {
+        const gelesen = await abgabenLesen(ein.value);
+        if (!gelesen.length) { meldung.innerHTML = '<span class="fehler">In diesem Text steht kein Abgabe-Code. Er beginnt mit „MU1.“.</span>'; return; }
+        const liste = lesen();
+        let neu = 0, ersetzt = 0, aelter = 0;
+        const fehler: string[] = [];
+        for (const g of gelesen) {
+          if (!g.ok) { fehler.push(g.grund); continue; }
+          const i = liste.findIndex((x) => schluessel(x) === schluessel(g.abgabe));
+          if (i < 0) { liste.push(g.abgabe); neu++; }
+          else if (liste[i].z < g.abgabe.z) { liste[i] = g.abgabe; ersetzt++; }
+          else aelter++;
+        }
+        schreiben(liste);
+        const teile = [
+          neu && `${neu} ${neu === 1 ? 'Abgabe' : 'Abgaben'} eingelesen`,
+          ersetzt && `${ersetzt} durch eine neuere ersetzt`,
+          aelter && `${aelter} schon da`,
+        ].filter(Boolean) as string[];
+        meldung.innerHTML = esc(teile.join(', ') || 'Nichts Neues') + '.' +
+          (fehler.length ? ` <span class="fehler">${fehler.length} ${fehler.length === 1 ? 'Code ließ' : 'Codes ließen'} sich nicht lesen: ${esc([...new Set(fehler)].join(' '))}</span>` : '');
+        if (!fehler.length) ein.value = '';
+        zeigen();
+      });
+
+      async function zeigen() {
+        const nur = decodeURIComponent(location.hash.slice(1)).toUpperCase();
+        const alle = lesen();
+        const codes = [...new Set(alle.sort((x, y) => y.z - x.z).map((x) => x.c))].filter((c) => !nur || c === nur);
+        ergebnis.innerHTML = '';
+        if (!codes.length) {
+          ergebnis.innerHTML = `<p class="a-klein">${nur ? `Für die Klassenseite ${esc(nur)} ist noch nichts eingelesen.` : 'Noch nichts eingelesen.'}</p>`;
+          return;
+        }
+        for (const c of codes) {
+          const gruppe = alle.filter((x) => x.c === c).sort((x, y) => x.n.localeCompare(y.n, 'de'));
+          const daten = await datenHolen(gruppe[0].th);
+          const box = document.createElement('section');
+          box.className = 'a-seite';
+          box.innerHTML =
+            `<div class="a-seite-kopf"><h2><span class="code">${esc(c)}</span>${esc(daten?.titel ?? gruppe[0].th)}</h2>` +
+            `<button type="button" class="a-leise">Abgaben dieser Seite löschen</button></div>` +
+            `<p class="a-klein">${gruppe.length} ${gruppe.length === 1 ? 'Abgabe' : 'Abgaben'}: ${gruppe.map((x) => esc(x.n || '(ohne Namen)')).join(', ')} · zuletzt ${esc(wann(Math.max(...gruppe.map((x) => x.z))))}</p>` +
+            (daten ? teileHtml(gruppe, daten) : '<p class="a-klein">Die Inhalte zu diesem Thema ließen sich nicht laden.</p>');
+          box.querySelector('button')!.addEventListener('click', () => {
+            if (!confirm(`Alle ${gruppe.length} Abgaben der Klassenseite ${c} aus diesem Browser löschen?`)) return;
+            schreiben(lesen().filter((x) => x.c !== c));
+            zeigen();
+          });
+          ergebnis.append(box);
+        }
+      }
+
+      function teileHtml(gruppe: Abgabe[], d: Daten): string {
+        let html = '';
+        const name = (x: Abgabe) => esc(x.n || '(ohne Namen)');
+        // Reihenfolge wie auf der Klassenseite: nach der ersten Abgabe, die den Teil enthält.
+        const arten: { a: string; k?: string }[] = [];
+        for (const x of gruppe) for (const t of x.p) {
+          const k = 'k' in t ? t.k : undefined;
+          if (!arten.some((y) => y.a === t.a && y.k === k)) arten.push({ a: t.a, k });
+        }
+        for (const art of arten) {
+          if (art.a === 'e' && d.einstieg) {
+            const wahl = gruppe.map((x) => (x.p.find((t) => t.a === 'e') as { w: number | null } | undefined)?.w ?? null);
+            html += `<h3>Zum Einstieg</h3><p class="a-frage">${ohneP(d.einstieg.frage)}</p><ul class="a-antworten">` +
+              d.einstieg.antworten.map((a, i) => {
+                const wer = gruppe.filter((_, j) => wahl[j] === i).map(name);
+                return `<li><b>${BU[i]}</b>${ohneP(a)}<span class="a-wer">${wer.length ? `${wer.length}×: ${wer.join(', ')}` : 'niemand'}</span></li>`;
+              }).join('') +
+              (wahl.includes(null) ? `<li class="leer">Nichts gewählt: ${gruppe.filter((_, j) => wahl[j] === null).map(name).join(', ')}</li>` : '') + '</ul>';
+          }
+          if (art.a === 'd') {
+            const q = d.diagnose.find((x) => x.kennung === art.k);
+            if (!q) continue;
+            const f = (x: Abgabe) => (x.p.find((t) => t.a === 'd' && t.k === q.kennung) as { f: (number | null)[] } | undefined)?.f;
+            html += `<h3>Teste dich</h3><div class="a-rahmen"><table class="a-tab"><thead><tr><th class="name">Name</th>${q.fragen.map((_, i) => `<th>${i + 1}</th>`).join('')}<th>richtig</th></tr></thead><tbody>` +
+              gruppe.map((x) => {
+                const w = f(x) ?? [];
+                let r = 0;
+                const zellen = q.fragen.map((fr, i) => {
+                  const o = w[i];
+                  if (o === null || o === undefined || !fr.optionen[o]) return '<td></td>';
+                  if (fr.optionen[o].korrekt) { r++; return '<td class="r">✓</td>'; }
+                  return '<td class="f">✗</td>';
+                });
+                return `<tr><td class="name">${name(x)}</td>${zellen.join('')}<td>${r}</td></tr>`;
+              }).join('') +
+              `</tbody><tfoot><tr><td class="name">richtig</td>${q.fragen.map((fr, i) => `<td>${gruppe.filter((x) => { const o = f(x)?.[i]; return o != null && fr.optionen[o]?.korrekt; }).length}</td>`).join('')}<td></td></tr></tfoot></table></div>` +
+              `<p class="a-legende">✓ richtig beim ersten Versuch · ✗ falsch · leer: nicht beantwortet</p>`;
+            // Welche falschen Antworten gewählt wurden – daran sieht man den Denkfehler.
+            q.fragen.forEach((fr, i) => {
+              const falsch = fr.optionen.map((o, oi) => ({ o, wer: gruppe.filter((x) => f(x)?.[i] === oi) })).filter((y) => !y.o.korrekt && y.wer.length);
+              if (!falsch.length) return;
+              html += `<p class="a-frage">Frage ${i + 1}: ${ohneP(fr.frage)}</p><ul class="a-antworten">` +
+                falsch.map((y) => `<li>${ohneP(y.o.text)}<span class="a-wer">${y.wer.length}×: ${y.wer.map(name).join(', ')}</span></li>`).join('') + '</ul>';
+            });
+          }
+          if (art.a === 'f') {
+            const a = d.aufgaben.find((x) => x.kennung === art.k);
+            if (!a) continue;
+            const nummern: string[] = [];
+            a.abschnitte.forEach((ab) => ab.teile.forEach((t) => { if (t.art === 'tabelle') t.zeilen.forEach((z) => nummern.push(z.nummer)); }));
+            const teil = (x: Abgabe) => x.p.find((t) => t.a === 'f' && t.k === a.kennung) as Extract<Abgabe['p'][number], { a: 'f' }> | undefined;
+            html += `<h3>${esc(a.titel)}</h3><div class="a-rahmen"><table class="a-tab"><thead><tr><th class="name">Name</th>${nummern.map((n) => `<th>${esc(n)}</th>`).join('')}<th>gelöst</th></tr></thead><tbody>` +
+              gruppe.map((x) => {
+                const z = teil(x)?.z ?? {};
+                const zellen = nummern.map((n) => {
+                  const w = z[n];
+                  if (!w) return '<td></td>';
+                  const titel = w.slice(1).length ? ` title="${esc(w.slice(1).join(' | '))}"` : '';
+                  return w[0] === 'r' ? `<td class="r"${titel}>✓</td>` : w[0] === 'k' ? `<td class="k"${titel}>(✓)</td>` : `<td class="u"${titel}>–</td>`;
+                });
+                const geloest = Object.values(z).filter((w) => w[0] !== 'u').length;
+                return `<tr><td class="name">${name(x)}</td>${zellen.join('')}<td>${geloest}/${nummern.length}</td></tr>`;
+              }).join('') +
+              `</tbody><tfoot><tr><td class="name">auf Anhieb</td>${nummern.map((n) => `<td>${gruppe.filter((x) => teil(x)?.z[n]?.[0] === 'r').length}</td>`).join('')}<td></td></tr></tfoot></table></div>` +
+              `<p class="a-legende">✓ auf Anhieb richtig · (✓) richtig nach Korrektur · – übersprungen · leer: nicht bearbeitet · zeig mit der Maus auf ein Feld für den Eintrag</p>`;
+            const fragen: { s: string; html: string; ort: string }[] = [];
+            a.abschnitte.forEach((ab, si) => ab.teile.forEach((t, ti) => {
+              if (t.art === 'absatz') t.saetze.forEach((h, k) => { if (/^(<p>)?\s*<em>Frage[^<]*:<\/em>/.test(h)) fragen.push({ s: antwortSchluessel(`${a.kennung}|${si}|${ti}|${k}`, a.kennung), html: h, ort: ab.titel.split(':')[0].trim() }); });
+            }));
+            a.nachdenken.forEach((h, k) => fragen.push({ s: antwortSchluessel(`${a.kennung}|nachdenken|${k}`, a.kennung), html: h, ort: `Zum Nachdenken ${k + 1}` }));
+            for (const fr of fragen) {
+              html += `<p class="a-frage">${esc(fr.ort)}: ${ohneP(fr.html)}</p><ul class="a-antworten">` +
+                gruppe.map((x) => { const t = teil(x)?.t[fr.s]; return `<li${t ? '' : ' class="leer"'}><b>${name(x)}</b>${t ? esc(t) : 'keine Antwort'}</li>`; }).join('') + '</ul>';
+            }
+          }
+          if (art.a === 'x' && d.exit) {
+            html += '<h3>Zum Schluss</h3>';
+            d.exit.forEach((f, i) => {
+              html += `<p class="a-frage">${i + 1}. ${ohneP(f)}</p><ul class="a-antworten">` +
+                gruppe.map((x) => { const t = (x.p.find((p) => p.a === 'x') as { t: string[] } | undefined)?.t[i]; return `<li${t ? '' : ' class="leer"'}><b>${name(x)}</b>${t ? esc(t) : 'keine Antwort'}</li>`; }).join('') + '</ul>';
+            });
+          }
+        }
+        return html;
+      }
+
+      window.addEventListener('hashchange', zeigen);
+      zeigen();
+    </script>
+  </body>
+</html>
