@@ -3,6 +3,8 @@ import path from 'node:path';
 import type { APIRoute } from 'astro';
 import { getCollection } from 'astro:content';
 import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
+import { mitSchraegstrich } from '../lib/suchindex';
+import { ladeThemen } from '../lib/themenSicht';
 
 /**
  * Eigene Sitemap statt @astrojs/sitemap.
@@ -125,6 +127,11 @@ export const GET: APIRoute = async () => {
     eintraege.push({ pfad: `/uebung/${slug}`, prioritaet: 0.75, frequenz: 'monthly' });
   }
 
+  // Themenseiten (src/pages/themen/[thema]/index.astro): eine je Thema.
+  for (const t of await ladeThemen()) {
+    eintraege.push({ pfad: `/themen/${t.slug}`, prioritaet: 0.85, frequenz: 'weekly', lastmod: zuletztInhalt });
+  }
+
   // Mini-Whiteboard-Routen je Thema. Die Bedingung muss dieselbe sein wie in
   // src/pages/themen/[thema]/whiteboard.astro – sonst steht eine Adresse in der
   // Sitemap, zu der es keine Seite gibt.
@@ -151,7 +158,9 @@ export const GET: APIRoute = async () => {
 
   const zeilen = eintraege.map((e) => {
     const teile = [
-      `    <loc>${xmlEscape(new URL(e.pfad, BASIS).toString())}</loc>`,
+      // Mit Schrägstrich am Ende: so lautet die kanonische Adresse, und der
+      // Webserver muss nicht erst umleiten.
+      `    <loc>${xmlEscape(new URL(mitSchraegstrich(e.pfad), BASIS).toString())}</loc>`,
       e.lastmod ? `    <lastmod>${e.lastmod.toISOString().slice(0, 10)}</lastmod>` : null,
       `    <changefreq>${e.frequenz}</changefreq>`,
       `    <priority>${e.prioritaet.toFixed(1)}</priority>`,
