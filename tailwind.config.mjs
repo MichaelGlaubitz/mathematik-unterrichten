@@ -8,7 +8,7 @@ const GRAPHIT = {
   500: '#5f5b51', 600: '#4a463e', 700: '#38352f', 800: '#282622', 900: '#1a1917', 950: '#111010',
 };
 const TINTE = {
-  50: '#f6f2e8', 100: '#ebe5d6', 200: '#dcd5c5', 300: '#bfb39c', 400: '#a08f72',
+  50: '#f8f5ee', 100: '#ebe5d6', 200: '#dcd5c5', 300: '#bfb39c', 400: '#a08f72',
   500: '#857355', 600: '#6c5c43', 700: '#564938', 800: '#3f352a', 900: '#2a241d', 950: '#17130f',
 };
 
@@ -19,11 +19,11 @@ export default {
     extend: {
       colors: {
         // Hellmodus: erhöhte Flächen (Karten, Header) — cremiges „Papier“, kein reines Weiß
-        surface: '#fbf8f1',
+        surface: '#fdfbf6',
         // Warmes, akademisches Farbschema
         ink: {
           // 50 = Seitengrund „Creme“ (wie in der Magazin-Reportage)
-          50: '#f6f2e8',
+          50: '#f8f5ee',
           100: '#ebe5d6',
           200: '#dcd5c5',
           300: '#bfb39c',

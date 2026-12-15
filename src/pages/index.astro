@@ -1,30 +1,24 @@
 ---
 /**
- * Startseite (Neugestaltung 15.12.2026).
+ * Startseite (entschlackt, 12/2026).
  *
- * Grundsatz: nie alles zugleich. Der erste Bildschirm sagt, was die Seite ist,
- * und lässt suchen; alles Weitere erscheint beim Scrollen Abschnitt für
- * Abschnitt oder beim Antippen.
+ * Wer herkommt, will meist etwas Bestimmtes: ein Thema, eine fertige Stunde,
+ * Aufgaben oder ein Werkzeug für den Beamer. Deshalb steht oben ein
+ * Suchschlitz, der beim Tippen antwortet – und daneben das, was diese Seite
+ * von einer Materialsammlung unterscheidet: eine Frage, deren falsche
+ * Antworten zeigen, wie die Klasse denkt. Darunter vier Wege, die Themen nach
+ * Klassenstufe, sechs Werkzeuge, KLAR in einer Zeile. Kein Vorspann, keine
+ * Bilderbänder, nichts, das erst beim Scrollen erscheint.
  *
- *  1. Bühne: Satz, Suche, ein Gleichungssystem in drei Lagen zum Antippen
- *     (eine Lösung, keine, unendlich viele) – maßstabsgetreu, mit Achsen,
- *     Skalenstrichen, Pfeilspitzen und Zoom.
- *  2. Diagnose: drei echte Einstiegsfragen aus den Stunden; wer eine Antwort
- *     antippt, liest, was sie über das Denken verrät.
- *  3. Das Programm: was hier liegt, gezählt aus den Sammlungen.
- *  4. KLAR: die vier Schritte und eine echte Stunde als Zeitleiste.
- *  5. Themen nach Klassenband.
- *  6. Werkzeuge für die Stunde.
- *  7. Wer hier schreibt.
- *
- * Alle Zahlen und Texte kommen aus den Sammlungen und Modulen; hier wird
- * nichts behauptet, was dort nicht steht. Der frühere Film liegt unter /film.
+ * Alle Zahlen und Texte kommen aus den Sammlungen. Die frühere, filmische
+ * Startseite liegt weiter unter /film.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import BuehnenMenue from '../components/BuehnenMenue.astro';
+import Sofortsuche from '../components/Sofortsuche.astro';
 import { getCollection, getEntry } from 'astro:content';
 import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
-import { methoden } from '../lib/methoden';
+import { mitFormelsatz } from '../lib/formel';
+import { themaSlug } from '../lib/material';
 
 const ohneEntwurf = ({ data }: { data: { entwurf?: boolean } }) => !data.entwurf;
 const [themen, stunden, aufgaben, quizzes] = await Promise.all([
@@ -35,14 +29,7 @@ const [themen, stunden, aufgaben, quizzes] = await Promise.all([
 ]);
 const fehlvorstellungen = themen.reduce((s, t) => s + t.data.fehlvorstellungen.length, 0);
 
-function slugify(s: string): string {
-  return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-}
-/** „1/2“ als Bruch setzen (KaTeX rendert $…$ im fertigen DOM). */
-const bruch = (s: string) => s.replace(/(\d+)\/(\d+)/g, (_m, z, n) => `$\\dfrac{${z}}{${n}}$`);
-
-// --- 2. Diagnose: Einstiegsfragen echter Stunden --------------------------
+// --- Diagnose: Einstiegsfragen echter Stunden ------------------------------
 const diagnoseSlugs = [
   'bruchaddition-warum-nicht-zwei-fuenftel',
   'negative-zahlen-die-drei-bedeutungen-des-minus',
@@ -52,38 +39,21 @@ const diagnosen = (await Promise.all(diagnoseSlugs.map((s) => getEntry('stunden'
   .filter((s): s is NonNullable<typeof s> => !!s && !s.data.entwurf)
   .map((s) => ({
     slug: s.slug,
-    titel: s.data.titel,
     thema: s.data.thema,
     klasse: `Klasse ${s.data.klassenstufe.join('/')}`,
-    frage: bruch(s.data.einstiegsfrage.frage),
-    antworten: s.data.einstiegsfrage.antworten.map((a) => ({ ...a, text: bruch(a.text) })),
+    frage: s.data.einstiegsfrage.frage,
+    antworten: s.data.einstiegsfrage.antworten,
   }));
 
-// --- 3. Das Programm ------------------------------------------------------
-const programm = [
+// --- Vier Wege -------------------------------------------------------------
+const wege = [
   { zahl: stunden.length, name: 'Stunden', satz: 'Fertig geplant: Einstiegsfrage, Minutenplan, Weichen, Exit-Ticket.', href: '/stunden/' },
-  { zahl: themen.length, name: 'Themen', satz: `Von der Bruchrechnung bis zum Logarithmus – mit ${fehlvorstellungen} typischen Fehlvorstellungen.`, href: '/themen/' },
-  { zahl: werkzeuge.length, name: 'Werkzeuge', satz: 'Timer, Abstimmung, Exit-Ticket: im Browser, ohne Anmeldung, auch ohne Netz.', href: '/werkzeuge' },
-];
-const nebenher = [
-  { zahl: aufgaben.length, name: 'Aufgabenfolgen', href: '/aufgaben/' },
-  { zahl: quizzes.length, name: 'Diagnosefragen', href: '/quizzes' },
-  { zahl: methoden.length, name: 'Methoden', href: '/methoden' },
-  { zahl: fehlvorstellungen, name: 'Fehlvorstellungen', href: '/fehlvorstellungen' },
+  { zahl: themen.length, name: 'Themen', satz: 'Je Thema alles an einem Ort: Fehlvorstellungen, Stunde, Aufgaben, Übungen.', href: '/themen/' },
+  { zahl: aufgaben.length, name: 'Aufgabenfolgen', satz: 'Von Aufgabe zu Aufgabe ändert sich genau eines. Zum Projizieren und Drucken.', href: '/aufgaben/' },
+  { zahl: werkzeuge.length, name: 'Werkzeuge', satz: 'Timer, Abstimmung, Zufallsgruppen: im Browser, ohne Anmeldung.', href: '/werkzeuge/' },
 ];
 
-// --- 4. KLAR (Wortlaut aus src/pages/konzept.astro) -----------------------
-const klar = [
-  { b: 'K', name: 'Klären', claim: 'Lernstand sichtbar machen', satz: 'Bevor neuer Stoff kommt, wird sichtbar, was die Klasse schon trägt.' },
-  { b: 'L', name: 'Lösen lassen', claim: 'Denken sichtbar machen', satz: 'Ein Problem, das die Klasse mit ihrem Vorwissen fast lösen kann, eröffnet die Stunde.' },
-  { b: 'A', name: 'Abgleichen', claim: 'Lösungen verbinden', satz: 'Ausgewählte Schülerlösungen werden in bewusster Reihenfolge präsentiert und aufeinander bezogen.' },
-  { b: 'R', name: 'Rückkoppeln', claim: 'Verstehen prüfen', satz: 'Ein kurzer Exit-Check misst am Stundenende, ob die Ziel-Kompetenzen jetzt tragen.' },
-];
-const beispiel = await getEntry('stunden', 'lineare-gleichungssysteme-drei-faelle');
-const phasen = beispiel?.data.phasen ?? [];
-const gesamt = phasen.reduce((s, p) => Math.max(s, p.minute + p.dauer), 0) || 90;
-
-// --- 5. Themen nach Band --------------------------------------------------
+// --- Themen nach Band ------------------------------------------------------
 const BAENDER = [
   { band: '5/6', label: 'Klasse 5–6' },
   { band: '7/8', label: 'Klasse 7–8' },
@@ -95,637 +65,202 @@ const baender = BAENDER.map((b) => ({
   themen: themen
     .filter((t) => t.data.klassenstufeBand === b.band)
     .sort((x, y) => x.data.ordnung - y.data.ordnung)
-    .map((t) => ({ titel: t.data.titel, href: `/themen/#thema-${slugify(t.data.thema)}`, fv: t.data.fehlvorstellungen.length })),
+    .map((t) => ({ titel: t.data.titel, href: `/themen/${themaSlug(t.data.thema)}/` })),
 }));
 
-// --- 6. Werkzeuge: eine Auswahl für den Stundenlauf -----------------------
-const werkzeugAuswahl = ['unterrichts-timer', 'abstimmung', 'whiteboard-check', 'funktionenplotter', 'bruchstreifen', 'exit-ticket']
+// --- Werkzeuge: eine Auswahl für den Stundenlauf ---------------------------
+const werkzeugAuswahl = ['unterrichts-timer', 'abstimmung', 'zufalls-gruppen', 'whiteboard-check', 'funktionenplotter', 'exit-ticket']
   .map((s) => werkzeuge.find((w) => w.slug === s))
   .filter((w): w is NonNullable<typeof w> => !!w);
 
-// --- 1. Bühne: das Gleichungssystem ---------------------------------------
-// 60 Einheiten je Kästchen, Ursprung bei (70 | 490); sichtbar −1 … 7.
-const X = (x: number) => 70 + 60 * x;
-const Y = (y: number) => 490 - 60 * y;
-const ticks = [1, 2, 3, 4, 5, 6, 7];
-const vorschlaege = ['Brüche addieren', 'Klasse 7', 'Lineare Funktionen', 'Exit-Ticket'];
+// --- KLAR (Wortlaut aus src/pages/konzept.astro) ---------------------------
+const klar = [
+  { b: 'K', name: 'Klären', satz: 'Bevor neuer Stoff kommt, wird sichtbar, was die Klasse schon trägt.' },
+  { b: 'L', name: 'Lösen lassen', satz: 'Ein Problem, das die Klasse mit ihrem Vorwissen fast lösen kann.' },
+  { b: 'A', name: 'Abgleichen', satz: 'Ausgewählte Lösungen, in bewusster Reihenfolge aufeinander bezogen.' },
+  { b: 'R', name: 'Rückkoppeln', satz: 'Ein kurzer Exit-Check misst, ob die Ziel-Kompetenzen jetzt tragen.' },
+];
+
+const beispiele = ['Brüche addieren', 'Klasse 7', 'Lineare Funktionen', 'Timer'];
+const buchstabe = (i: number) => String.fromCharCode(65 + i);
 ---
+
 <BaseLayout
-  sourceFile="src/pages/index.astro"
   title="mathematik-unterrichten"
-  buehne
-  beschreibung="Fertige Mathematikstunden nach dem KLAR-Ablauf, diagnostische Fragen, typische Fehlvorstellungen von Klasse 5 bis zur Oberstufe und Werkzeuge für den Beamer – kostenlos und ohne Anmeldung." 
+  beschreibung="Fertige Mathematikstunden nach dem KLAR-Ablauf, Aufgabenfolgen, diagnostische Fragen, typische Fehlvorstellungen von Klasse 5 bis zur Oberstufe und Werkzeuge für den Beamer – kostenlos und ohne Anmeldung."
+  sourceFile="src/pages/index.astro"
 >
-  <Fragment slot="kopf">
-    <link rel="preload" href="/fonts/cormorant-garamond-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
-  </Fragment>
-
-<div class="st">
-
-  <!-- ============================ 1. BÜHNE ============================ -->
-  <section class="st-buehne" aria-labelledby="st-titel">
-    <header class="st-balken">
-      <a class="st-marke" href="/">mathematik<span>·</span>unterrichten</a>
-      <nav class="st-nav" aria-label="Hauptbereiche">
-        <a href="/themen/">Themen</a><a href="/stunden/">Stunden</a><a href="/aufgaben/">Aufgaben</a><a href="/werkzeuge">Werkzeuge</a>
-      </nav>
-      <BuehnenMenue />
-    </header>
-
-    <div class="st-buehne-innen">
-      <div class="st-text">
-        <p class="st-kicker st-ein" style="--d:.15s">Für Mathematiklehrkräfte · Klasse 5 bis Oberstufe</p>
-        <h1 id="st-titel" class="st-titel">
-          <span class="st-zeile"><span class="st-hoch" style="--d:.3s">Gute Stunden</span></span>
-          <span class="st-zeile"><em class="st-hoch" style="--d:.5s">sind kein Zufall.</em></span>
-        </h1>
-        <p class="st-lead st-ein" style="--d:.95s">Was die Forschung über das Lernen von Mathematik weiß – fertig für Ihre nächste Stunde. Kostenlos, ohne Anmeldung.</p>
-        <form class="st-suche st-ein" style="--d:1.15s" role="search" action="/suche" method="get" autocomplete="off">
-          <label for="st-feld" class="st-unsichtbar">Suchen: Thema, Klasse oder Frage</label>
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 5 5" /></svg>
-          <input id="st-feld" name="q" type="search" placeholder="Thema, Klasse oder Frage …" />
-          <button type="submit">Suchen</button>
-        </form>
-        <p class="st-vorschlaege st-ein" style="--d:1.3s">
-          <span>Zum Beispiel</span>
-          {vorschlaege.map((v) => <a href={`/suche?q=${encodeURIComponent(v)}`}>{v}</a>)}
+  <div class="p-seite">
+    <section class="st-auftakt">
+      <div class="st-wort">
+        <p class="p-kicker p-ein">Mathematik · Klasse 5 bis Oberstufe</p>
+        <h1 class="p-titel p-ein" style="--i:1">Gute Stunden sind <em>kein Zufall.</em></h1>
+        <p class="p-lead p-ein" style="--i:2">
+          Fertige Stunden, Aufgabenfolgen und Werkzeuge, die zeigen, was Ihre Klasse wirklich denkt.
+          Kostenlos, ohne Anmeldung, sofort im Unterricht einsetzbar.
         </p>
-      </div>
-
-      <figure class="st-graph st-ein" style="--d:.7s" data-graph>
-        <div class="st-gleichungen" aria-live="polite">
-          <span class="st-gl st-gl-a"><i>x</i> + <i>y</i> = 5</span>
-          <span class="st-gl st-gl-b" data-gl-b><i>x</i> − <i>y</i> = 1</span>
-        </div>
-        <div class="st-feld">
-          <svg viewBox="0 0 580 560" data-zoomflaeche role="img" aria-labelledby="st-graph-t">
-            <title id="st-graph-t">Koordinatensystem mit der Geraden x + y = 5 und einer zweiten Geraden, die je nach Wahl die erste schneidet, parallel liegt oder mit ihr zusammenfällt.</title>
-            <defs>
-              <clipPath id="st-clip"><rect x={X(-1)} y={Y(7.3)} width={60 * 8.3} height={60 * 8.3} /></clipPath>
-              <radialGradient id="st-schein"><stop offset="0" stop-color="#ff9a5c" stop-opacity=".9" /><stop offset=".35" stop-color="#c05a2c" stop-opacity=".35" /><stop offset="1" stop-color="#c05a2c" stop-opacity="0" /></radialGradient>
-            </defs>
-            <g class="st-raster">
-              {[-1, ...ticks].map((i) => <line x1={X(i)} y1={Y(-1)} x2={X(i)} y2={Y(7.3)} />)}
-              {[-1, ...ticks].map((i) => <line x1={X(-1)} y1={Y(i)} x2={X(7.3)} y2={Y(i)} />)}
-            </g>
-            <g class="st-achsen">
-              <line x1={X(-1)} y1={Y(0)} x2={X(7.55)} y2={Y(0)} />
-              <line x1={X(0)} y1={Y(-1)} x2={X(0)} y2={Y(7.55)} />
-              <polygon points={`${X(7.75)},${Y(0)} ${X(7.75) - 14},${Y(0) - 6} ${X(7.75) - 14},${Y(0) + 6}`} />
-              <polygon points={`${X(0)},${Y(7.75)} ${X(0) - 6},${Y(7.75) + 14} ${X(0) + 6},${Y(7.75) + 14}`} />
-              {ticks.map((i) => <line x1={X(i)} y1={Y(0) - 5} x2={X(i)} y2={Y(0) + 5} />)}
-              {ticks.map((i) => <line x1={X(0) - 5} y1={Y(i)} x2={X(0) + 5} y2={Y(i)} />)}
-            </g>
-            <g class="st-zahlen">
-              {[2, 4, 6].map((i) => <text x={X(i)} y={Y(0) + 26} text-anchor="middle">{i}</text>)}
-              {[2, 4, 6].map((i) => <text x={X(0) - 14} y={Y(i) + 5} text-anchor="end">{i}</text>)}
-              <text class="st-var" x={X(7.7)} y={Y(0) + 30} text-anchor="middle">x</text>
-              <text class="st-var" x={X(0) - 20} y={Y(7.7) + 6} text-anchor="middle">y</text>
-            </g>
-            <g clip-path="url(#st-clip)">
-              <line class="st-gerade st-gerade-a" x1={X(-1)} y1={Y(6)} x2={X(8)} y2={Y(-3)} />
-              <line class="st-gerade st-gerade-b" data-gerade-b x1={X(-1)} y1={Y(-2)} x2={X(8)} y2={Y(7)} />
-            </g>
-            <g class="st-punkt" data-punkt>
-              <circle cx={X(3)} cy={Y(2)} r="70" fill="url(#st-schein)" />
-              <circle cx={X(3)} cy={Y(2)} r="6" class="st-punkt-kern" />
-              <text x={X(3) + 16} y={Y(2) - 14}>(3 | 2)</text>
-            </g>
-          </svg>
-          <div class="st-zoom" role="group" aria-label="Zoom">
-            <button type="button" data-zoom="0.87" aria-label="Verkleinern">−</button>
-            <button type="button" data-zoom="1.15" aria-label="Vergrößern">+</button>
+        <div class="st-suche p-ein" style="--i:3">
+          <Sofortsuche platzhalter="Was unterrichten Sie morgen?" />
+          <div class="p-chips" aria-label="Beispiele">
+            {beispiele.map((b) => <button type="button" class="p-chip" data-suche-beispiel={b}>{b}</button>)}
           </div>
         </div>
-        <div class="st-lagen" role="tablist" aria-label="Lage der zweiten Geraden">
-          <button type="button" role="tab" aria-selected="true" data-lage="eins">Eine Lösung</button>
-          <button type="button" role="tab" aria-selected="false" data-lage="keine">Keine</button>
-          <button type="button" role="tab" aria-selected="false" data-lage="alle">Unendlich viele</button>
+      </div>
+
+      <aside class="st-diagnose p-ein" style="--i:3" aria-label="Eine diagnostische Frage zum Ausprobieren">
+        <div class="st-diagnose-kopf">
+          <p class="p-kicker">Tippen Sie eine Antwort an</p>
+          <div class="st-reiter" role="tablist" aria-label="Frage wählen">
+            {diagnosen.map((d, i) => (
+              <button type="button" role="tab" class="st-reiter-knopf" aria-selected={i === 0 ? 'true' : 'false'} data-frage-zeigen={i} aria-label={`Frage ${i + 1}: ${d.thema}`}>{i + 1}</button>
+            ))}
+          </div>
         </div>
-        <figcaption class="st-bildtext" data-bildtext>Die Geraden schneiden sich in (3 | 2): genau eine Lösung.</figcaption>
-      </figure>
-    </div>
-
-    <a class="st-weiter" href="#diagnose"><span>Weiter</span><i aria-hidden="true"></i></a>
-  </section>
-
-  <!-- ============================ 2. DIAGNOSE ============================ -->
-  <section id="diagnose" class="st-papier st-diagnose" aria-labelledby="st-diag-titel">
-    <div class="st-schmal">
-      <p class="st-kicker st-kicker-dunkel mu-auftauchen">Diagnose in einer Minute</p>
-      <h2 id="st-diag-titel" class="st-h2 mu-auftauchen">Jede falsche Antwort <em>verrät einen Gedanken.</em></h2>
-      <p class="st-absatz mu-auftauchen">So beginnt hier jede Stunde: mit einer Frage, deren falsche Antworten nicht zufällig sind. Tippen Sie eine Antwort an.</p>
-    </div>
-
-    <div class="st-diag mu-auftauchen" data-diagnose>
-      <div class="st-diag-reiter" role="tablist" aria-label="Frage wählen">
         {diagnosen.map((d, i) => (
-          <button type="button" role="tab" aria-selected={i === 0 ? 'true' : 'false'} data-reiter={i}>
-            <b>{d.thema}</b><small>{d.klasse}</small>
-          </button>
+          <div class="p-frage" data-frage={i} hidden={i !== 0}>
+            <p class="p-frage-text" set:html={mitFormelsatz(d.frage)} />
+            <ul class="p-antworten">
+              {d.antworten.map((a, j) => (
+                <li>
+                  <details class="p-antwort" name={`start-frage-${i}`} data-korrekt={a.korrekt ? 'ja' : 'nein'}>
+                    <summary><span class="p-bst">{buchstabe(j)}</span><span set:html={mitFormelsatz(a.text)} /></summary>
+                    <div class="p-deutung">
+                      <p class="p-urteil">{a.korrekt ? 'Trägt' : 'Das verrät die Antwort'}</p>
+                      <p set:html={mitFormelsatz(a.deutung)} />
+                    </div>
+                  </details>
+                </li>
+              ))}
+            </ul>
+            <p class="p-frage-fuss">
+              <span>{d.thema} · {d.klasse}</span>
+              <a class="p-pfeil" href={`/stunden/${d.slug}/`}>Die Stunde dazu</a>
+            </p>
+          </div>
+        ))}
+      </aside>
+    </section>
+
+    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
+      <div class="p-raster p-raster-4">
+        {wege.map((w) => (
+          <a class="p-feld st-weg" href={w.href}>
+            <span class="st-zahl">{w.zahl}</span>
+            <span class="p-feld-titel">{w.name}</span>
+            <span class="p-feld-satz">{w.satz}</span>
+          </a>
         ))}
       </div>
-      {diagnosen.map((d, i) => (
-        <div class="st-diag-karte" data-karte={i} hidden={i !== 0}>
-          <p class="st-diag-frage">{d.frage}</p>
-          <ol class="st-diag-antworten">
-            {d.antworten.map((a, j) => (
-              <li>
-                <button type="button" class="st-antwort" data-korrekt={a.korrekt ? 'ja' : 'nein'} aria-expanded="false">
-                  <span class="st-antwort-buchstabe">{String.fromCharCode(65 + j)}</span>
-                  <span class="st-antwort-text">{a.text}</span>
-                </button>
-                <div class="st-deutung" hidden>
-                  <p class="st-deutung-kopf">{a.korrekt ? 'Richtig – und trotzdem nachfragen' : 'Was hinter dieser Antwort steckt'}</p>
-                  <p>{a.deutung}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <p class="st-diag-fuss"><a href={`/stunden/${d.slug}/`}>Aus der Stunde „{d.titel}“ <span aria-hidden="true">→</span></a></p>
-        </div>
-      ))}
-    </div>
-  </section>
+    </section>
 
-  <!-- ============================ 3. DAS PROGRAMM ============================ -->
-  <section class="st-nacht st-programm" aria-labelledby="st-prog-titel">
-    <img class="st-bild" src="/bilder/nautilus-1200.jpg" srcset="/bilder/nautilus-1200.jpg 1200w, /bilder/nautilus-2400.jpg 2400w" sizes="100vw" alt="" loading="lazy" decoding="async" />
-    <div class="st-breit">
-      <p class="st-kicker mu-auftauchen">Was hier liegt</p>
-      <h2 id="st-prog-titel" class="st-h2 st-h2-hell mu-auftauchen">Alles für die nächste Stunde. <em>Nichts, was Sie nicht brauchen.</em></h2>
-      <ol class="st-wege">
-        {programm.map((p, i) => (
-          <li class="mu-auftauchen" style={`transition-delay:${i * 120}ms`}>
-            <a href={p.href}>
-              <span class="st-zahl" data-zahl={p.zahl}>{p.zahl}</span>
-              <span class="st-weg-name">{p.name}</span>
-              <span class="st-weg-satz">{p.satz}</span>
-              <span class="st-weg-pfeil" aria-hidden="true">→</span>
-            </a>
+    <section class="p-abschnitt" aria-labelledby="st-themen">
+      <div class="st-kopfzeile">
+        <h2 class="p-h2" id="st-themen">Themen</h2>
+        <a class="p-pfeil" href="/themen/">Alle {themen.length} Themen</a>
+      </div>
+      <div class="st-baender">
+        {baender.map((b) => (
+          <div>
+            <h3 class="st-band">{b.label}</h3>
+            <ul>
+              {b.themen.map((t) => <li><a href={t.href}>{t.titel}</a></li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section class="p-abschnitt" aria-labelledby="st-werkzeuge">
+      <div class="st-kopfzeile">
+        <h2 class="p-h2" id="st-werkzeuge">Werkzeuge für die Stunde</h2>
+        <a class="p-pfeil" href="/werkzeuge/">Alle {werkzeuge.length} Werkzeuge</a>
+      </div>
+      <div class="p-raster p-raster-3">
+        {werkzeugAuswahl.map((w) => (
+          <a class="p-feld" href={werkzeugPfad(w)}>
+            <span class="p-feld-titel">{w.titel}</span>
+            <span class="p-feld-satz">{w.kurz}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="p-abschnitt" aria-labelledby="st-klar">
+      <div class="st-kopfzeile">
+        <h2 class="p-h2" id="st-klar">Jede Stunde folgt vier Schritten</h2>
+        <a class="p-pfeil" href="/konzept/">Das KLAR-Konzept</a>
+      </div>
+      <ol class="st-klar">
+        {klar.map((k) => (
+          <li data-schritt={k.b}>
+            <b>{k.b}</b>
+            <strong>{k.name}</strong>
+            <span>{k.satz}</span>
           </li>
         ))}
       </ol>
-      <ul class="st-nebenher mu-auftauchen">
-        {nebenher.map((n) => (
-          <li><a href={n.href}><b>{n.zahl}</b> {n.name}</a></li>
-        ))}
-      </ul>
-      <p class="st-legende">Bild: Nautilusgehäuse auf Schiefer, KI-generiert.</p>
-    </div>
-  </section>
+    </section>
 
-  <!-- ============================ 4. KLAR ============================ -->
-  <section class="st-papier st-klar" aria-labelledby="st-klar-titel">
-    <div class="st-schmal">
-      <p class="st-kicker st-kicker-dunkel mu-auftauchen">Das KLAR-Konzept</p>
-      <h2 id="st-klar-titel" class="st-h2 mu-auftauchen">Neunzig Minuten <em>mit Ziel, Takt und Schluss.</em></h2>
-      <p class="st-absatz mu-auftauchen">Jede Stunde hier folgt demselben Kreislauf aus vier Schritten. Er macht sichtbar, was die Klasse denkt – bevor erklärt wird, und nicht erst in der Klassenarbeit.</p>
-    </div>
-    <ol class="st-schritte st-breit">
-      {klar.map((k, i) => (
-        <li class="mu-auftauchen" style={`transition-delay:${i * 140}ms`}>
-          <span class="st-buchstabe" aria-hidden="true">{k.b}</span>
-          <h3>{k.name}</h3>
-          <p class="st-claim">{k.claim}</p>
-          <p>{k.satz}</p>
-        </li>
-      ))}
-    </ol>
-    {beispiel && (
-      <div class="st-breit st-zeit mu-auftauchen">
-        <p class="st-zeit-titel">Eine Stunde im Takt: <a href={`/stunden/${beispiel.slug}/`}>{beispiel.data.titel}</a>, Klasse {beispiel.data.klassenstufe.join('/')}</p>
-        <ol class="st-zeitleiste" aria-label={`Ablauf in ${gesamt} Minuten`}>
-          {phasen.map((p) => (
-            <li class={`st-phase st-phase-${p.schritt}`} style={`flex:${p.dauer}`} title={`${p.minute}.–${p.minute + p.dauer}. Minute: ${p.titel}`}>
-              <span class="st-phase-b">{p.schritt}</span>
-              <span class="st-phase-t">{p.titel}</span>
-              <span class="st-phase-m">{p.dauer} min</span>
-            </li>
-          ))}
-        </ol>
-        <p class="st-zeit-links"><a href="/konzept">Das Konzept ausführlich</a> · <a href="/stunden/">Alle {stunden.length} Stunden</a></p>
-      </div>
-    )}
-  </section>
-
-  <!-- ============================ 5. THEMEN ============================ -->
-  <section class="st-nacht st-themen" aria-labelledby="st-themen-titel">
-    <img class="st-bild st-bild-leise" src="/bilder/klassenzimmer-1200.jpg" srcset="/bilder/klassenzimmer-1200.jpg 1200w, /bilder/klassenzimmer-2400.jpg 2400w" sizes="100vw" alt="" loading="lazy" decoding="async" />
-    <div class="st-breit">
-      <p class="st-kicker mu-auftauchen">{themen.length} Themen</p>
-      <h2 id="st-themen-titel" class="st-h2 st-h2-hell mu-auftauchen">Von der Bruchrechnung <em>bis zum Logarithmus.</em></h2>
-      <p class="st-absatz st-absatz-hell mu-auftauchen">Zu jedem Thema: eine kurze Einordnung, die typischen Fehlvorstellungen, Aufgaben fürs Whiteboard und alles, was es dazu sonst noch gibt.</p>
-      <div class="st-baender">
-        {baender.map((b, i) => (
-          <section class="st-band mu-auftauchen" style={`transition-delay:${i * 120}ms`} aria-label={b.label}>
-            <h3>{b.label}</h3>
-            <ul>
-              {b.themen.map((t) => (
-                <li><a href={t.href}><span>{t.titel}</span>{t.fv > 0 && <small>{t.fv} FV</small>}</a></li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-      <p class="st-hinweis mu-auftauchen"><small>FV</small> = typische Fehlvorstellungen mit Gegenmittel · <a href="/fehlvorstellungen">Alle {fehlvorstellungen} im Katalog</a></p>
-      <p class="st-legende">Bild: leeres Klassenzimmer im Abendlicht, KI-generiert.</p>
-    </div>
-  </section>
-
-  <!-- ============================ 6. WERKZEUGE ============================ -->
-  <section class="st-papier st-werkzeuge" aria-labelledby="st-wz-titel">
-    <div class="st-schmal">
-      <p class="st-kicker st-kicker-dunkel mu-auftauchen">In der Stunde</p>
-      <h2 id="st-wz-titel" class="st-h2 mu-auftauchen">{werkzeuge.length} Werkzeuge, <em>die sofort laufen.</em></h2>
-      <p class="st-absatz mu-auftauchen">Jedes Werkzeug ist eine einzige Datei: kein Konto, keine Installation, keine Datenübertragung. Einmal geöffnet, läuft es auch dann weiter, wenn das Schul-WLAN ausfällt.</p>
-    </div>
-    <ul class="st-wz st-breit">
-      {werkzeugAuswahl.map((w, i) => (
-        <li class="mu-auftauchen" style={`transition-delay:${(i % 3) * 110}ms`}>
-          <a href={werkzeugPfad(w)}>
-            <span class="st-wz-kat">{w.kategorie}</span>
-            <b>{w.titel}</b>
-            <span>{w.kurz}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-    <p class="st-breit st-mehr mu-auftauchen"><a href="/werkzeuge">Alle {werkzeuge.length} Werkzeuge <span aria-hidden="true">→</span></a></p>
-  </section>
-
-  <!-- ============================ 7. WER HIER SCHREIBT ============================ -->
-  <section class="st-nacht st-autor" aria-labelledby="st-autor-titel">
-    <img class="st-bild" src="/bilder/zirkel-1200.jpg" srcset="/bilder/zirkel-1200.jpg 1200w, /bilder/zirkel-2400.jpg 2400w" sizes="100vw" alt="" loading="lazy" decoding="async" />
-    <div class="st-breit st-autor-innen">
-      <img class="st-portrait mu-auftauchen" src="/michael-glaubitz.jpg" alt="Dr. Michael Glaubitz" width="240" height="240" loading="lazy" decoding="async" />
-      <div>
-        <p class="st-kicker mu-auftauchen">Wer hier schreibt</p>
-        <h2 id="st-autor-titel" class="st-h2 st-h2-hell mu-auftauchen">Aus dem Klassenzimmer, <em>für das Klassenzimmer.</em></h2>
-        <p class="st-absatz st-absatz-hell mu-auftauchen">Dr. Michael Glaubitz unterrichtet seit über 30 Jahren Mathematik und Physik – im Klassenzimmer, in der universitären Lehrerausbildung und als Fachleiter Mathematik am Studienseminar. Diese Seite führt zusammen, was dabei entstanden ist.</p>
-        <p class="st-knoepfe mu-auftauchen">
-          <a class="st-knopf st-knopf-licht" href="/ueber">Über diese Seite</a>
-          <a class="st-knopf" href="/fortbildung">Fortbildung anfragen</a>
-        </p>
-      </div>
-      <p class="st-legende">Bild: Zirkel auf Papier, KI-generiert.</p>
-    </div>
-  </section>
-
-  <!-- ============================ SCHLUSS ============================ -->
-  <section class="st-schluss" aria-labelledby="st-schluss-titel">
-    <h2 id="st-schluss-titel" class="st-h2 st-h2-hell mu-auftauchen">Wonach suchen Sie?</h2>
-    <form class="st-suche st-suche-gross mu-auftauchen" role="search" action="/suche" method="get" autocomplete="off">
-      <label for="st-feld-2" class="st-unsichtbar">Suchen</label>
-      <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" /><path d="m13 13 5 5" /></svg>
-      <input id="st-feld-2" name="q" type="search" placeholder="Thema, Klasse oder Frage …" />
-      <button type="submit">Suchen</button>
-    </form>
-    <p class="st-film mu-auftauchen"><a href="/film">Oder die Seite als Film ansehen <span aria-hidden="true">→</span></a></p>
-  </section>
-</div>
-
-<script is:inline>
-  (function () {
-    var weniger = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    // ---------- Gleichungssystem: drei Lagen ----------
-    var fig = document.querySelector('[data-graph]');
-    if (fig) {
-      var X = function (x) { return 70 + 60 * x; };
-      var Y = function (y) { return 490 - 60 * y; };
-      // Zweite Gerade als (x1|y1)–(x2|y2) in Koordinaten, jeweils von x = −1 bis x = 8
-      var LAGEN = {
-        eins:  { p: [-1, -2, 8, 7],  gl: '<i>x</i> − <i>y</i> = 1',      text: 'Die Geraden schneiden sich in (3 | 2): genau eine Lösung.' },
-        keine: { p: [-1, 3, 8, -6],  gl: '<i>x</i> + <i>y</i> = 2',      text: 'Parallel. Subtrahiert man, bleibt 0 = 3 – keine Lösung.' },
-        alle:  { p: [-1, 6, 8, -3],  gl: '2<i>x</i> + 2<i>y</i> = 10',   text: 'Dieselbe Gerade. Es bleibt 0 = 0 – unendlich viele Lösungen.' }
-      };
-      var linie = fig.querySelector('[data-gerade-b]');
-      var glB = fig.querySelector('[data-gl-b]');
-      var bildtext = fig.querySelector('[data-bildtext]');
-      var punkt = fig.querySelector('[data-punkt]');
-      var reiter = fig.querySelectorAll('[data-lage]');
-      var jetzt = LAGEN.eins.p.slice();
-      var lauf = null;
-      function zeichne(p) {
-        linie.setAttribute('x1', X(p[0])); linie.setAttribute('y1', Y(p[1]));
-        linie.setAttribute('x2', X(p[2])); linie.setAttribute('y2', Y(p[3]));
-      }
-      function setze(name) {
-        var ziel = LAGEN[name];
-        reiter.forEach(function (r) { r.setAttribute('aria-selected', r.dataset.lage === name ? 'true' : 'false'); });
-        glB.innerHTML = ziel.gl;
-        bildtext.textContent = ziel.text;
-        fig.dataset.lage = name;
-        punkt.classList.toggle('ist-weg', name !== 'eins');
-        var start = jetzt.slice(), t0 = null, dauer = weniger ? 1 : 900;
-        if (lauf) cancelAnimationFrame(lauf);
-        function schritt(t) {
-          if (t0 === null) t0 = t;
-          var k = Math.min(1, (t - t0) / dauer);
-          var e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-          jetzt = start.map(function (v, i) { return v + (ziel.p[i] - v) * e; });
-          zeichne(jetzt);
-          if (k < 1) lauf = requestAnimationFrame(schritt);
-        }
-        lauf = requestAnimationFrame(schritt);
-      }
-      var folge = ['eins', 'keine', 'alle'], nr = 0, takt = null;
-      reiter.forEach(function (r) {
-        r.addEventListener('click', function () { if (takt) { clearInterval(takt); takt = null; } setze(r.dataset.lage); });
-      });
-      // Von selbst weiterschalten, solange niemand tippt und das Bild sichtbar ist
-      if (!weniger && 'IntersectionObserver' in window) {
-        new IntersectionObserver(function (e) {
-          if (e[0].isIntersecting && !takt && nr >= 0) {
-            takt = setInterval(function () { nr = (nr + 1) % 3; setze(folge[nr]); }, 4200);
-          } else if (!e[0].isIntersecting && takt) { clearInterval(takt); takt = null; }
-        }, { threshold: 0.4 }).observe(fig);
-        reiter.forEach(function (r) { r.addEventListener('click', function () { nr = -1; }); });
-      }
-      // Zoom +/− um die Mitte
-      var svg = fig.querySelector('[data-zoomflaeche]');
-      var vb = [0, 0, 580, 560], faktor = 1;
-      fig.querySelectorAll('[data-zoom]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          faktor = Math.min(2.5, Math.max(0.6, faktor * parseFloat(b.dataset.zoom)));
-          var w = 580 / faktor, h = 560 / faktor;
-          svg.setAttribute('viewBox', [290 - w / 2, 280 - h / 2, w, h].join(' '));
-        });
-      });
-    }
-
-    // ---------- Diagnose: Reiter und Antworten ----------
-    var diag = document.querySelector('[data-diagnose]');
-    if (diag) {
-      diag.querySelectorAll('[data-reiter]').forEach(function (r) {
-        r.addEventListener('click', function () {
-          diag.querySelectorAll('[data-reiter]').forEach(function (x) { x.setAttribute('aria-selected', x === r ? 'true' : 'false'); });
-          diag.querySelectorAll('[data-karte]').forEach(function (k) { k.hidden = k.dataset.karte !== r.dataset.reiter; });
-        });
-      });
-      diag.querySelectorAll('.st-antwort').forEach(function (a) {
-        a.addEventListener('click', function () {
-          var offen = a.getAttribute('aria-expanded') === 'true';
-          var karte = a.closest('[data-karte]');
-          karte.querySelectorAll('.st-antwort').forEach(function (x) { x.setAttribute('aria-expanded', 'false'); x.nextElementSibling.hidden = true; });
-          if (!offen) { a.setAttribute('aria-expanded', 'true'); a.nextElementSibling.hidden = false; }
-          karte.classList.add('ist-beruehrt');
-        });
-      });
-    }
-
-    // ---------- Zahlen zählen hoch, wenn sie erscheinen ----------
-    if (!weniger && 'IntersectionObserver' in window) {
-      var zio = new IntersectionObserver(function (eintraege) {
-        eintraege.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          zio.unobserve(e.target);
-          var el = e.target, ziel = +el.dataset.zahl, t0 = null;
-          function z(t) { if (t0 === null) t0 = t; var k = Math.min(1, (t - t0) / 1400); el.textContent = Math.round(ziel * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(z); }
-          requestAnimationFrame(z);
-        });
-      }, { threshold: 0.6 });
-      document.querySelectorAll('[data-zahl]').forEach(function (el) { zio.observe(el); });
-    }
-  })();
-</script>
+    <section class="p-abschnitt st-autor">
+      <img src="/michael-glaubitz-avatar.jpg" alt="" width="64" height="64" loading="lazy" decoding="async" />
+      <p>
+        Geschrieben von <strong>Dr. Michael Glaubitz</strong>, Studiendirektor und Mathematikdidaktiker.
+        Dazu {quizzes.length} diagnostische Fragen und ein Katalog mit {fehlvorstellungen} Fehlvorstellungen.
+        <a class="p-link" href="/ueber/">Über diese Seite</a> · <a class="p-link" href="/fortbildung/">Fortbildung anfragen</a>
+      </p>
+    </section>
+  </div>
+</BaseLayout>
 
 <style>
-  .st {
-    --nacht: #0b0b0c; --schwarz: #050505; --creme: #f6f2e8; --papier: #fbf8f1; --terra: #c05a2c; --terra-hell: #e0703c; --graphit: #847f72; --tinte: #2a241d;
-    --display: 'Cormorant Garamond', 'Libre Baskerville', Georgia, serif;
-    --sans: 'Source Sans 3', system-ui, sans-serif;
-    --lese: 'Libre Baskerville', Georgia, serif;
-    --weich: cubic-bezier(.2,.7,.2,1);
-    background: var(--schwarz); color: var(--creme); overflow-x: clip; -webkit-font-smoothing: antialiased; font-variant-numeric: lining-nums;
-  }
-  .st a { color: inherit; }
-  .st ::selection { background: var(--terra); color: #fff; }
-  .st-unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .st-schmal { max-width: 46rem; margin: 0 auto; padding: 0 clamp(1.25rem, 5vw, 2rem); }
-  .st-breit { max-width: 74rem; margin-left: auto; margin-right: auto; padding-left: clamp(1.25rem, 5vw, 3rem); padding-right: clamp(1.25rem, 5vw, 3rem); }
-  .st-kicker { font: 600 0.72rem/1.4 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: var(--terra-hell); margin: 0 0 1.2rem; }
-  .st-kicker-dunkel { color: #a54a22; }
-  .st-h2 { font: 500 clamp(2.3rem, 5.2vw, 4.4rem)/1.02 var(--display); letter-spacing: -0.01em; margin: 0 0 1.4rem; color: var(--tinte); }
-  .st-h2 em { display: block; font-style: italic; color: #873c1d; }
-  .st-h2-hell { color: #fff; }
-  .st-h2-hell em { color: var(--creme); opacity: 0.82; }
-  .st-absatz { font: 400 clamp(1.05rem, 1.4vw, 1.2rem)/1.65 var(--lese); color: #3f352a; margin: 0 0 2rem; max-width: 40rem; }
-  .st-absatz-hell { color: rgb(246 242 232 / 0.78); }
-  .st-legende { position: absolute; right: clamp(1rem, 3vw, 2rem); bottom: 0.9rem; margin: 0; font: 400 0.68rem/1.3 var(--sans); color: rgb(246 242 232 / 0.38); }
+  .st-auftakt { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; padding: clamp(2.2rem, 6vw, 4.5rem) 0 clamp(2.4rem, 5vw, 3.6rem); }
+  @media (min-width: 960px) { .st-auftakt { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); min-height: min(42rem, calc(100svh - 3.6rem - 9rem)); } }
+  .st-wort .p-titel { font-size: clamp(2.7rem, 6vw, 4.6rem); }
+  .st-suche { margin-top: 1.9rem; max-width: 34rem; display: grid; gap: 0.8rem; }
 
-  /* ---------- 1. Bühne ---------- */
-  .st-buehne { position: relative; min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; isolation: isolate;
-    background: radial-gradient(ellipse 70% 60% at 72% 52%, #23150d 0%, var(--nacht) 55%, #000 100%); }
-  .st-buehne::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0.06; mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  .st-balken { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; padding: 1.1rem clamp(1.25rem, 5vw, 3rem); border-bottom: 1px solid rgb(246 242 232 / 0.07); }
-  .st-marke { font: 600 1.02rem/1 var(--display); letter-spacing: 0.32em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
-  .st-marke span { color: var(--terra); margin: 0 0.15em; }
-  .st-nav { display: flex; gap: clamp(1rem, 2.4vw, 2.4rem); margin-left: auto; font: 600 0.72rem/1 var(--sans); letter-spacing: 0.24em; text-transform: uppercase; }
-  .st-nav a { text-decoration: none; color: rgb(246 242 232 / 0.62); transition: color .3s; }
-  .st-nav a:hover { color: #fff; }
+  .st-diagnose-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
+  .st-diagnose-kopf .p-kicker { margin: 0; }
+  .st-reiter { display: flex; gap: 0.3rem; }
+  .st-reiter-knopf { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid var(--p-linie-stark); background: none; font-family: var(--p-sans); font-size: 0.82rem; font-weight: 600; color: var(--p-leise); cursor: pointer; }
+  .st-reiter-knopf:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
+  .st-reiter-knopf[aria-selected='true'] { background: var(--p-stark); border-color: var(--p-stark); color: var(--p-grund); }
 
-  .st-buehne-innen { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: center; gap: clamp(2rem, 5vw, 5rem);
-    max-width: 82rem; width: 100%; margin: 0 auto; padding: clamp(2rem, 6vh, 4rem) clamp(1.25rem, 5vw, 3rem); }
-  .st-titel { font: 500 clamp(3rem, min(6.6vw, 12svh), 7.6rem)/0.94 var(--display); letter-spacing: -0.015em; margin: 0 0 1.8rem; color: #fff; }
-  .st-zeile { display: block; overflow: hidden; padding: 0.05em 0 0.12em; margin-bottom: -0.1em; }
-  .st-hoch { display: block; }
-  .st-titel em { font-style: italic; color: var(--creme); padding-left: 0.45em; }
-  .st-lead { font: 400 clamp(1.05rem, 1.35vw, 1.22rem)/1.65 var(--lese); color: rgb(246 242 232 / 0.82); max-width: 32rem; margin: 0 0 2rem; }
+  .st-wege { padding-top: 0; border-top: 0 !important; }
+  .st-weg { padding-top: 1.4rem; padding-bottom: 1.5rem; }
+  .st-zahl { display: block; font-family: var(--p-display); font-size: 3.1rem; font-weight: 500; line-height: 0.9; color: var(--p-akzent); font-variant-numeric: lining-nums; margin-bottom: 0.5rem; }
 
-  .st-suche { display: flex; align-items: center; gap: 0.75rem; max-width: 34rem; padding: 0 0 0 1.1rem; border: 1px solid rgb(246 242 232 / 0.22); border-radius: 999px; background: rgb(0 0 0 / 0.35); transition: border-color .3s, box-shadow .3s; }
-  .st-suche:focus-within { border-color: var(--terra-hell); box-shadow: 0 0 0 4px rgb(192 90 44 / 0.18), 0 0 60px -10px rgb(224 112 60 / 0.5); }
-  .st-suche svg { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: rgb(246 242 232 / 0.55); stroke-width: 1.8; stroke-linecap: round; }
-  .st-suche input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: 400 1.08rem/1 var(--sans); padding: 1rem 0; }
-  .st-suche input::placeholder { color: rgb(246 242 232 / 0.42); }
-  .st-suche button { flex: none; align-self: stretch; margin: 4px; padding: 0 1.3rem; border: 0; border-radius: 999px; background: var(--terra); color: #fff; font: 600 0.72rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; cursor: pointer; transition: background .3s; }
-  .st-suche button:hover { background: var(--terra-hell); }
-  .st-vorschlaege { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.6rem; margin: 1.1rem 0 0; font: 400 0.88rem/1.2 var(--sans); }
-  .st-vorschlaege span { color: rgb(246 242 232 / 0.45); margin-right: 0.2rem; }
-  .st-vorschlaege a { padding: 0.4rem 0.8rem; border-radius: 999px; background: rgb(246 242 232 / 0.06); color: rgb(246 242 232 / 0.78); text-decoration: none; transition: background .25s, color .25s; }
-  .st-vorschlaege a:hover { background: rgb(192 90 44 / 0.25); color: #fff; }
+  .st-kopfzeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; margin-bottom: 1.3rem; }
+  .st-kopfzeile .p-h2 { margin: 0; }
 
-  .st-graph { margin: 0; position: relative; }
-  .st-gleichungen { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem 2.2rem; margin-bottom: 0.6rem; font: 400 clamp(1.15rem, 1.7vw, 1.45rem)/1.3 var(--lese); }
-  .st-gleichungen i { font-style: italic; }
-  .st-gl-a { color: var(--creme); }
-  .st-gl-b { color: var(--terra-hell); }
-  .st-feld { position: relative; }
-  .st-feld svg { display: block; width: 100%; height: auto; overflow: hidden; }
-  .st-raster line { stroke: rgb(246 242 232 / 0.06); stroke-width: 1; }
-  .st-achsen line { stroke: rgb(246 242 232 / 0.55); stroke-width: 1.6; }
-  .st-achsen polygon { fill: rgb(246 242 232 / 0.75); }
-  .st-zahlen text { fill: rgb(246 242 232 / 0.5); font: 400 15px var(--sans); }
-  .st-zahlen .st-var { font: italic 400 21px var(--lese); fill: rgb(246 242 232 / 0.85); }
-  .st-gerade { stroke-width: 3.2; stroke-linecap: round; }
-  .st-gerade-a { stroke: var(--creme); }
-  .st-gerade-b { stroke: var(--terra-hell); filter: drop-shadow(0 0 6px rgb(224 112 60 / 0.6)); }
-  [data-lage='alle'] .st-gerade-a { stroke-width: 7; stroke: rgb(246 242 232 / 0.35); }
-  .st-punkt { transition: opacity .6s; }
-  .st-punkt.ist-weg { opacity: 0; }
-  .st-punkt-kern { fill: #fff; }
-  .st-punkt text { fill: #fff; font: 600 22px var(--display); }
-  .st-zoom { position: absolute; top: 0.4rem; right: 0.4rem; display: flex; gap: 0.35rem; }
-  .st-zoom button { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid rgb(246 242 232 / 0.2); background: rgb(0 0 0 / 0.45); color: var(--creme); font: 400 1.15rem/1 var(--sans); cursor: pointer; }
-  .st-zoom button:hover { border-color: var(--terra-hell); }
-  .st-lagen { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.4rem; margin: 0.8rem 0 0.7rem; }
-  .st-lagen button { min-height: 2.4rem; padding: 0 1rem; border-radius: 999px; border: 1px solid rgb(246 242 232 / 0.16); background: none; color: rgb(246 242 232 / 0.65); font: 600 0.78rem/1 var(--sans); letter-spacing: 0.06em; cursor: pointer; transition: all .3s; }
-  .st-lagen button[aria-selected='true'] { background: var(--terra); border-color: var(--terra); color: #fff; }
-  .st-bildtext { text-align: center; font: italic 400 1rem/1.5 var(--lese); color: rgb(246 242 232 / 0.78); min-height: 3em; }
+  .st-baender { display: grid; gap: 1.8rem 2rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .st-baender { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 480px) { .st-baender { grid-template-columns: minmax(0, 1fr); } }
+  .st-band { margin: 0 0 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--p-linie); font-family: var(--p-sans); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-leise); }
+  .st-baender ul { list-style: none; margin: 0; padding: 0; }
+  .st-baender li a { display: block; padding: 0.24rem 0; font-family: var(--p-display); font-size: 1.24rem; font-weight: 600; line-height: 1.2; color: var(--p-stark); text-decoration: none; }
+  .st-baender li a:hover { color: var(--p-akzent-stark); }
 
-  .st-weiter { justify-self: center; display: grid; justify-items: center; gap: 0.6rem; padding: 0 0 1.6rem; text-decoration: none; font: 600 0.66rem/1 var(--sans); letter-spacing: 0.3em; text-transform: uppercase; color: rgb(246 242 232 / 0.45); }
-  .st-weiter i { width: 1px; height: 2.6rem; background: linear-gradient(var(--terra-hell), transparent); }
+  .st-klar { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem 1.6rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 820px) { .st-klar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .st-klar li { padding-top: 0.8rem; border-top: 4px solid var(--p-takt-farbe); display: grid; gap: 0.15rem; align-content: start; }
+  .st-klar b { font-family: var(--p-display); font-size: 2.6rem; font-weight: 500; line-height: 1; color: var(--p-stark); }
+  .st-klar strong { font-family: var(--p-sans); font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-leise); }
+  .st-klar span { margin-top: 0.3rem; font-size: 0.96rem; line-height: 1.5; color: var(--p-text); }
 
-  @media (prefers-reduced-motion: no-preference) {
-    .st-ein { animation: st-ein 1.2s var(--d, 0s) both var(--weich); }
-    .st-hoch { animation: st-hoch 1.25s var(--d, 0s) both cubic-bezier(.2,.8,.1,1); }
-    .st-weiter i { animation: st-tropfen 2.4s 2s infinite var(--weich); transform-origin: top; }
-  }
-  @keyframes st-ein { from { opacity: 0; transform: translateY(16px); } }
-  @keyframes st-hoch { from { transform: translateY(105%); } }
-  @keyframes st-tropfen { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
-
-  /* ---------- Papier und Nacht ---------- */
-  .st-papier { position: relative; background: var(--creme); color: var(--tinte); padding: clamp(5rem, 13vh, 9rem) 0; }
-  .st-papier::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0.35; mix-blend-mode: multiply;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E"); }
-  .st-papier > * { position: relative; }
-  .st-nacht { position: relative; isolation: isolate; overflow: hidden; background: var(--nacht); padding: clamp(5rem, 14vh, 10rem) 0 clamp(5rem, 12vh, 8rem); }
-  .st-bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; opacity: 0.55; }
-  .st-bild-leise { opacity: 0.28; }
-  .st-nacht::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgb(11 11 12 / 0.95) 0%, rgb(11 11 12 / 0.72) 50%, rgb(11 11 12 / 0.35) 100%), linear-gradient(0deg, rgb(11 11 12 / 0.9), transparent 40%); }
-
-  /* ---------- 2. Diagnose ---------- */
-  .st-diag { max-width: 52rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem); }
-  .st-diag-reiter { display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; margin-bottom: 1rem; }
-  .st-diag-reiter button { flex: 1 0 auto; text-align: left; padding: 0.75rem 1.1rem; border-radius: 0.9rem; border: 1px solid rgb(42 36 29 / 0.14); background: rgb(255 255 255 / 0.4); color: var(--tinte); cursor: pointer; transition: all .3s; }
-  .st-diag-reiter b { display: block; font: 600 1.15rem/1.2 var(--display); }
-  .st-diag-reiter small { display: block; margin-top: 0.15rem; font: 400 0.78rem/1.2 var(--sans); color: #6c5c43; }
-  .st-diag-reiter button[aria-selected='true'] { background: var(--tinte); border-color: var(--tinte); color: var(--creme); }
-  .st-diag-reiter button[aria-selected='true'] small { color: rgb(246 242 232 / 0.6); }
-  .st-diag-karte { background: var(--papier); border: 1px solid rgb(42 36 29 / 0.1); border-radius: 1.4rem; padding: clamp(1.5rem, 4vw, 2.75rem); box-shadow: 0 1px 0 rgb(255 255 255 / 0.8) inset, 0 30px 60px -30px rgb(42 36 29 / 0.35); }
-  .st-diag-frage { font: 500 clamp(1.8rem, 4vw, 2.8rem)/1.15 var(--display); color: var(--tinte); margin: 0 0 1.6rem; text-align: center; }
-  .st-diag-antworten { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.6rem; }
-  .st-antwort { display: flex; align-items: center; gap: 1rem; width: 100%; min-height: 3.4rem; padding: 0.6rem 1rem; border-radius: 0.9rem; border: 1px solid rgb(42 36 29 / 0.14); background: #fff; color: var(--tinte); text-align: left; cursor: pointer; transition: border-color .25s, background .25s, transform .25s; }
-  .st-antwort:hover { border-color: var(--terra); transform: translateX(3px); }
-  .st-antwort-buchstabe { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--creme); font: 600 0.85rem/1 var(--sans); color: #6c5c43; transition: all .25s; }
-  .st-antwort-text { font: 400 1.12rem/1.35 var(--lese); }
-  .st-antwort[aria-expanded='true'] { border-color: var(--tinte); }
-  .st-antwort[aria-expanded='true'][data-korrekt='ja'] .st-antwort-buchstabe { background: var(--tinte); color: #fff; }
-  .st-antwort[aria-expanded='true'][data-korrekt='nein'] .st-antwort-buchstabe { background: var(--terra); color: #fff; }
-  .st-deutung { margin: 0.4rem 0 0.6rem 3rem; padding: 0.2rem 0 0.2rem 1.1rem; border-left: 2px solid var(--terra); animation: st-ein .5s both var(--weich); }
-  .st-deutung p { margin: 0; font: 400 1rem/1.6 var(--lese); color: #3f352a; }
-  .st-deutung .st-deutung-kopf { font: 600 0.7rem/1.4 var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: #a54a22; margin-bottom: 0.35rem; }
-  .st-diag-fuss { margin: 1.6rem 0 0; text-align: right; font: 600 0.9rem/1.4 var(--sans); }
-  .st-diag-fuss a { color: #873c1d; text-decoration: none; border-bottom: 1px solid rgb(135 60 29 / 0.3); }
-
-  /* ---------- 3. Programm ---------- */
-  .st-wege { list-style: none; margin: 2.5rem 0 0; padding: 0; border-top: 1px solid rgb(246 242 232 / 0.14); }
-  .st-wege li { border-bottom: 1px solid rgb(246 242 232 / 0.14); }
-  .st-wege a { display: grid; grid-template-columns: 9rem minmax(0, 14rem) minmax(0, 1fr) auto; align-items: baseline; gap: 1.5rem; padding: 1.6rem 0; text-decoration: none; transition: padding .4s var(--weich); }
-  .st-wege a:hover { padding-left: 1rem; }
-  .st-zahl { font: 500 clamp(3.4rem, 6vw, 5.4rem)/0.9 var(--display); color: var(--terra-hell); font-variant-numeric: lining-nums tabular-nums; }
-  .st-weg-name { font: 500 clamp(1.7rem, 2.6vw, 2.3rem)/1.1 var(--display); color: #fff; }
-  .st-weg-satz { font: 400 1rem/1.55 var(--sans); color: rgb(246 242 232 / 0.65); }
-  .st-weg-pfeil { font: 400 1.6rem/1 var(--sans); color: var(--terra-hell); transition: transform .4s var(--weich); }
-  .st-wege a:hover .st-weg-pfeil { transform: translateX(6px); }
-  .st-nebenher { list-style: none; display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 2rem 0 0; padding: 0; }
-  .st-nebenher a { display: inline-flex; align-items: baseline; gap: 0.45rem; padding: 0.6rem 1.1rem; border-radius: 999px; border: 1px solid rgb(246 242 232 / 0.16); text-decoration: none; font: 400 0.95rem/1 var(--sans); color: rgb(246 242 232 / 0.8); transition: border-color .3s, background .3s; }
-  .st-nebenher b { font: 600 1.2rem/1 var(--display); color: var(--terra-hell); }
-  .st-nebenher a:hover { border-color: var(--terra-hell); background: rgb(192 90 44 / 0.12); }
-
-  /* ---------- 4. KLAR ---------- */
-  .st-schritte { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.75rem); margin: 3rem auto 0; padding-top: 0; padding-bottom: 0; }
-  .st-schritte li { position: relative; padding: 1.75rem 1.5rem 1.6rem; border-radius: 1.2rem; background: var(--papier); border: 1px solid rgb(42 36 29 / 0.1); overflow: hidden; }
-  .st-buchstabe { position: absolute; right: -0.05em; top: -0.18em; font: 600 9rem/1 var(--display); color: rgb(192 90 44 / 0.12); pointer-events: none; }
-  .st-schritte h3 { font: 600 1.7rem/1.1 var(--display); margin: 0 0 0.3rem; color: var(--tinte); }
-  .st-claim { font: 600 0.7rem/1.4 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; color: #a54a22; margin: 0 0 0.9rem; }
-  .st-schritte p:last-child { font: 400 0.98rem/1.6 var(--sans); color: #3f352a; margin: 0; }
-  .st-zeit { margin-top: 3.5rem; }
-  .st-zeit-titel { font: 400 1rem/1.5 var(--lese); color: #3f352a; margin: 0 0 1rem; }
-  .st-zeit-titel a { color: #873c1d; }
-  .st-zeitleiste { list-style: none; display: flex; gap: 3px; margin: 0; padding: 0; min-height: 6.5rem; }
-  .st-phase { min-width: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 0.7rem 0.7rem 0.6rem; border-radius: 0.5rem; color: #fff; }
-  .st-phase-K { background: #2a241d; } .st-phase-L { background: #873c1d; } .st-phase-A { background: #c05a2c; } .st-phase-R { background: #5f5b51; }
-  .st-phase-b { font: 600 1.5rem/1 var(--display); }
-  .st-phase-t { font: 400 0.78rem/1.25 var(--sans); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; opacity: 0.9; }
-  .st-phase-m { font: 600 0.68rem/1 var(--sans); letter-spacing: 0.1em; opacity: 0.7; }
-  .st-zeit-links { margin: 1.2rem 0 0; font: 600 0.9rem/1.5 var(--sans); color: #6c5c43; }
-  .st-zeit-links a { color: #873c1d; }
-
-  /* ---------- 5. Themen ---------- */
-  .st-baender { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(1.5rem, 3vw, 2.5rem); margin-top: 3rem; }
-  .st-band h3 { font: 600 0.72rem/1.4 var(--sans); letter-spacing: 0.28em; text-transform: uppercase; color: var(--terra-hell); margin: 0 0 1rem; padding-bottom: 0.8rem; border-bottom: 1px solid rgb(246 242 232 / 0.2); }
-  .st-band ul { list-style: none; margin: 0; padding: 0; }
-  .st-band a { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; padding: 0.55rem 0; text-decoration: none; border-bottom: 1px solid rgb(246 242 232 / 0.06); }
-  .st-band a span { font: 500 1.28rem/1.2 var(--display); color: var(--creme); transition: color .25s; }
-  .st-band a small, .st-hinweis small { flex: none; font: 600 0.68rem/1 var(--sans); letter-spacing: 0.08em; color: rgb(246 242 232 / 0.4); }
-  .st-band a:hover span { color: var(--terra-hell); }
-  .st-hinweis { margin: 2rem 0 0; font: 400 0.88rem/1.5 var(--sans); color: rgb(246 242 232 / 0.55); }
-  .st-hinweis a { color: var(--creme); }
-
-  /* ---------- 6. Werkzeuge ---------- */
-  .st-wz { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 3rem auto 0; padding-top: 0; padding-bottom: 0; }
-  .st-wz a { display: flex; flex-direction: column; gap: 0.5rem; height: 100%; padding: 1.5rem; border-radius: 1.1rem; background: var(--papier); border: 1px solid rgb(42 36 29 / 0.1); text-decoration: none; transition: transform .35s var(--weich), box-shadow .35s, border-color .35s; }
-  .st-wz a:hover { transform: translateY(-4px); border-color: rgb(192 90 44 / 0.45); box-shadow: 0 24px 40px -24px rgb(42 36 29 / 0.45); }
-  .st-wz-kat { font: 600 0.66rem/1.4 var(--sans); letter-spacing: 0.22em; text-transform: uppercase; color: #a54a22; }
-  .st-wz b { font: 600 1.5rem/1.15 var(--display); color: var(--tinte); }
-  .st-wz span:last-child { font: 400 0.95rem/1.55 var(--sans); color: #3f352a; }
-  .st-mehr { margin-top: 2rem; font: 600 0.95rem/1.5 var(--sans); }
-  .st-mehr a { color: #873c1d; text-decoration: none; border-bottom: 1px solid rgb(135 60 29 / 0.3); }
-
-  /* ---------- 7. Autor ---------- */
-  .st-autor-innen { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(2rem, 5vw, 4rem); align-items: center; }
-  .st-portrait { width: clamp(9rem, 18vw, 15rem); aspect-ratio: 1; object-fit: cover; border-radius: 50%; filter: grayscale(0.3) sepia(0.25) contrast(1.05); box-shadow: 0 0 0 1px rgb(246 242 232 / 0.15), 0 0 80px -20px rgb(224 112 60 / 0.5); }
-  .st-knoepfe { display: flex; flex-wrap: wrap; gap: 0.8rem; margin: 0; }
-  .st-knopf { display: inline-flex; align-items: center; min-height: 3rem; padding: 0 1.5rem; border: 1px solid rgb(246 242 232 / 0.35); border-radius: 999px; font: 600 0.74rem/1 var(--sans); letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; transition: all .3s; }
-  .st-knopf:hover { border-color: var(--creme); background: rgb(246 242 232 / 0.06); }
-  .st-knopf-licht { border-color: var(--terra); background: var(--terra); color: #fff !important; }
-  .st-knopf-licht:hover { background: var(--terra-hell); border-color: var(--terra-hell); }
-
-  /* ---------- Schluss ---------- */
-  .st-schluss { padding: clamp(5rem, 14vh, 9rem) clamp(1.25rem, 5vw, 3rem); text-align: center; background: radial-gradient(ellipse 60% 70% at 50% 100%, #2a170c, var(--schwarz) 70%); }
-  .st-suche-gross { margin: 0 auto; max-width: 40rem; }
-  .st-film { margin: 2rem 0 0; font: 400 0.95rem/1.5 var(--sans); }
-  .st-film a { color: rgb(246 242 232 / 0.6); text-decoration: none; }
-  .st-film a:hover { color: #fff; }
-
-  /* ---------- schmal ---------- */
-  @media (max-width: 980px) {
-    .st-buehne-innen { grid-template-columns: minmax(0, 1fr); }
-    .st-graph { max-width: 34rem; width: 100%; margin: 0 auto; }
-    .st-schritte { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .st-baender { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .st-wz { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .st-wege a { grid-template-columns: 6rem minmax(0, 1fr) auto; }
-    .st-weg-satz { grid-column: 2 / -1; }
-    .st-weg-pfeil { grid-row: 1; grid-column: 3; }
-  }
-  @media (max-width: 820px) { .st-nav { display: none; } }
-  @media (max-width: 480px) {
-    .st-balken { gap: 0.75rem; }
-    .st-balken .st-marke { font-size: 0.74rem; letter-spacing: 0.15em; }
-    .st-balken :global(.bm-knopf) { padding: 0 0.75rem; letter-spacing: 0.14em; }
-  }
-  @media (max-width: 360px) {
-    .st-balken { padding-left: 1rem; padding-right: 1rem; }
-    .st-balken .st-marke { font-size: 0.64rem; letter-spacing: 0.08em; }
-  }
-  @media (max-width: 600px) {
-    .st-marke { font-size: 0.82rem; letter-spacing: 0.22em; }
-    .st-schritte, .st-baender, .st-wz { grid-template-columns: minmax(0, 1fr); }
-    .st-zeitleiste { flex-direction: column; min-height: 0; }
-    .st-phase { flex: none !important; flex-direction: row; align-items: baseline; gap: 0.7rem; }
-    .st-phase-t { flex: 1; -webkit-line-clamp: 2; }
-    .st-autor-innen { grid-template-columns: minmax(0, 1fr); }
-    .st-deutung { margin-left: 0.5rem; }
-    .st-suche button { padding: 0 0.9rem; letter-spacing: 0.12em; }
-    .st-legende { position: static; margin-top: 2.5rem; }
-    .st-wege a { grid-template-columns: 4.4rem minmax(0, 1fr) auto; gap: 0.4rem 1rem; padding: 1.3rem 0; }
-    .st-diag-reiter button { flex: 1 1 0; min-width: 0; padding: 0.6rem 0.7rem; }
-    .st-diag-reiter b { font-size: 1rem; }
-  }
+  .st-autor { display: flex; align-items: center; gap: 1.1rem; }
+  .st-autor img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; flex: none; }
+  .st-autor p { margin: 0; max-width: 46rem; line-height: 1.6; color: var(--p-leise); }
+  .st-autor strong { color: var(--p-stark); font-weight: 600; }
 </style>
-</BaseLayout>
+
+<script>
+  // Zwischen den Diagnosefragen wechseln
+  const knoepfe = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-frage-zeigen]'));
+  for (const k of knoepfe) {
+    k.addEventListener('click', () => {
+      const nr = k.dataset.frageZeigen;
+      knoepfe.forEach((x) => x.setAttribute('aria-selected', String(x === k)));
+      document.querySelectorAll<HTMLElement>('[data-frage]').forEach((f) => { f.hidden = f.dataset.frage !== nr; });
+    });
+  }
+</script>

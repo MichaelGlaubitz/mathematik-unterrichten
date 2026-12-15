@@ -304,7 +304,7 @@ export const werkzeuge: Werkzeug[] = [
     rolle: 'Regie',
     medium: 'Beamer',
     schlagwoerter: ['stochastik', 'wahrscheinlichkeit', 'würfel', 'galtonbrett', 'gesetz der großen zahlen', 'simulation'],
-    hintergrund: { text: 'Thema Stochastik', href: '/themen#thema-stochastik' },
+    hintergrund: { text: 'Thema Stochastik', href: '/themen/stochastik/' },
   },
   {
     slug: 'klassenarbeit',

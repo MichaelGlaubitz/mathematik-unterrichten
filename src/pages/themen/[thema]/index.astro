@@ -1,0 +1,354 @@
+---
+/**
+ * Themenseite (neu mit der Entschlackung, 12/2026).
+ *
+ * Bis dahin standen alle Themen aufgeklappt auf einer einzigen, 330 KB
+ * schweren Seite. Jetzt hat jedes Thema seine eigene Adresse und zeigt in
+ * fester Reihenfolge, was eine Lehrkraft dazu braucht: die fertige Stunde,
+ * wo es hakt, Aufgabenfolgen, Diagnosefragen, Üben, Whiteboard-Runde,
+ * Weiterlesen. Die Werkbank für Zufallsaufgaben (Stichworte, Anzahl,
+ * Darstellung) arbeitet unverändert; ihr Anker #thema-<slug> bleibt.
+ */
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Signet from '../../../components/Signet.astro';
+import UnterthemenClusterGrid from '../../../components/UnterthemenClusterGrid.astro';
+import AlgebraWbThemenKurz from '../../../components/AlgebraWbThemenKurz.astro';
+import ThemenWerkbankSkript from '../../../components/ThemenWerkbankSkript.astro';
+import { ladeThemen, type ThemaSicht } from '../../../lib/themenSicht';
+import { mitFormelsatz } from '../../../lib/formel';
+
+export async function getStaticPaths() {
+  const alle = await ladeThemen();
+  return alle.map((t, i) => ({
+    params: { thema: t.slug },
+    props: { t, davor: alle[i - 1] ?? null, danach: alle[i + 1] ?? null },
+  }));
+}
+
+interface Props { t: ThemaSicht; davor: ThemaSicht | null; danach: ThemaSicht | null }
+const { t, davor, danach } = Astro.props;
+
+/** Themen, deren Zufallsaufgaben sich über Stichworte zusammenstellen lassen. */
+const WERKBANK = [
+  'bruchrechnung', 'negative-zahlen', 'algebra', 'dezimalzahlen', 'bruch-dezimal-prozent', 'lineare-gleichungen',
+  'prozentrechnung', 'graphen', 'stochastik', 'binomische-formeln', 'lineare-funktionen',
+];
+const bloecke = t.unterthemenBloecke ?? [];
+const mitWerkbank = WERKBANK.includes(t.slug) && Boolean(t.uebung) && bloecke.length > 0;
+const autoHref = t.uebung ? `${t.uebung}?muAuto=1` : '';
+const wbLabel = `WB ${t.titel}`;
+
+const mitBetonung = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+
+const stunde = t.stunde;
+const phasen = stunde?.data.phasen ?? [];
+const hatUeben = Boolean(t.uebung) || bloecke.length > 0 || t.material.length > 0;
+
+const inhalt = [
+  stunde && { id: 'stunde', name: 'Fertige Stunde' },
+  t.fehlvorstellungen.length > 0 && { id: 'fehler', name: 'Wo es hakt' },
+  t.aufgaben.length > 0 && { id: 'aufgaben', name: 'Aufgabenfolgen' },
+  t.quizzes.length > 0 && { id: 'fragen', name: 'Diagnosefragen' },
+  hatUeben && { id: `thema-${t.slug}`, name: 'Üben' },
+  t.whiteboard.length > 0 && { id: 'whiteboard', name: 'Whiteboard-Runde' },
+  t.blog.length > 0 && { id: 'lesen', name: 'Weiterlesen' },
+].filter((x): x is { id: string; name: string } => Boolean(x));
+
+const beschreibung = `${t.titel} (${t.klassenstufenAnzeige}): ${t.teaser}`.slice(0, 300);
+---
+
+<BaseLayout
+  title={t.titel}
+  beschreibung={beschreibung}
+  sourceFile="src/pages/themen/[thema]/index.astro"
+  githubEditPath={`src/content/themen/${t.slug}.json`}
+>
+  <div class="p-seite tp">
+    <header class="p-kopf tp-kopf">
+      <div>
+        <p class="p-krume"><a href="/themen/">Themen</a><span>/</span><a href={`/themen/#${t.band === 'Oberstufe' ? 'oberstufe' : 'klasse-' + t.band.replace('/', '-')}`}>{t.bandLabel}</a></p>
+        <h1 class="p-titel">{t.titel}</h1>
+        <p class="p-lead" set:html={mitBetonung(t.einfuehrung)} />
+        <p class="tp-meta">{t.klassenstufenAnzeige}</p>
+      </div>
+      <Signet thema={t.slug} groesse={7.5} class="tp-signet" />
+    </header>
+
+    <div class="p-blatt">
+      <nav class="p-inhalt" aria-label="Auf dieser Seite">
+        <p>Auf dieser Seite</p>
+        <ol>
+          {inhalt.map((i) => <li><a href={`#${i.id}`}>{i.name}</a></li>)}
+        </ol>
+      </nav>
+
+      <div>
+        {stunde && (
+          <section class="p-teil" id="stunde">
+            <p class="p-kicker">Fertige Stunde · {stunde.data.dauer} Minuten · Klasse {stunde.data.klassenstufe.join('/')}</p>
+            <a class="tp-stunde" href={`/stunden/${stunde.slug}/`}>
+              <span class="p-h2" set:html={mitFormelsatz(stunde.data.titel)} />
+              <span class="tp-stunde-satz" set:html={mitFormelsatz(stunde.data.kurz)} />
+              <span class="tp-takt" aria-hidden="true">
+                {phasen.map((p) => <i data-schritt={p.schritt} style={`flex-grow:${p.dauer}`} />)}
+              </span>
+              <span class="p-pfeil">Zum Verlauf mit Minutenplan</span>
+            </a>
+          </section>
+        )}
+
+        {t.fehlvorstellungen.length > 0 && (
+          <section class="p-teil" id="fehler">
+            <h2 class="p-h2">Wo es hakt</h2>
+            <p class="p-unter">Die typischen Fehlvorstellungen zu diesem Thema.</p>
+            <ol class="tp-fehler">
+              {t.fehlvorstellungen.map((f) => <li set:html={mitFormelsatz(f)} />)}
+            </ol>
+            <p class="tp-nach"><a class="p-pfeil" href={`/fehlvorstellungen/#thema-${t.slug}`}>Im Katalog mit Gegenmitteln</a></p>
+          </section>
+        )}
+
+        {t.aufgaben.length > 0 && (
+          <section class="p-teil" id="aufgaben">
+            <h2 class="p-h2">Aufgabenfolgen</h2>
+            <p class="p-unter">Von Aufgabe zu Aufgabe ändert sich genau eines – zum Projizieren und als Arbeitsblatt.</p>
+            <ul class="p-zeilen">
+              {t.aufgaben.map((a) => (
+                <li>
+                  <a class="p-zeile tp-zeile" href={`/aufgaben/${a.slug}/`}>
+                    <span>
+                      <span class="p-zeile-titel" set:html={mitFormelsatz(a.data.titel)} />
+                    </span>
+                    <span class="p-zeile-meta">Klasse {a.data.klassenstufe.join('/')} · {a.data.schwierigkeit}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {t.quizzes.length > 0 && (
+          <section class="p-teil" id="fragen">
+            <h2 class="p-h2">Diagnosefragen</h2>
+            <p class="p-unter">Jede falsche Antwort steht für einen bestimmten Denkfehler.</p>
+            <ul class="p-zeilen">
+              {t.quizzes.map((q) => (
+                <li>
+                  <a class="p-zeile tp-zeile" href={`/quizzes/${q.id}/`}>
+                    <span><span class="p-zeile-titel" set:html={mitFormelsatz(q.data.titel)} /></span>
+                    <span class="p-zeile-meta">Klasse {q.data.klassenstufe.join('/')} · {q.data.fragen.length} {q.data.fragen.length === 1 ? 'Frage' : 'Fragen'}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {hatUeben && (
+          <section
+            id={`thema-${t.slug}`}
+            class:list={['p-teil', 'tp-ueben', mitWerkbank && 'mu-wb-unterthemen-root']}
+            data-th-slug={t.slug}
+          >
+            <h2 class="p-h2">Üben</h2>
+            {mitWerkbank ? (
+              <>
+                <p class="p-unter">
+                  Zufallsaufgaben zusammenstellen: Stichworte anklicken, Anzahl wählen, als Whiteboard-Runde oder
+                  Arbeitsblatt öffnen. Ohne Auswahl werden alle Aufgabentypen gemischt.
+                </p>
+                <div
+                  class="mu-wb-thema-stripe tp-regler"
+                  data-mu-wb-auto-href={autoHref}
+                  data-mu-wb-thema-slug={t.slug}
+                  role="region"
+                  aria-label={`Einstellungen für ${wbLabel}`}
+                >
+                  <div class="tp-regler-gruppe" role="group" aria-label="Anzahl Aufgaben">
+                    <span class="tp-regler-name">Anzahl</span>
+                    {[5, 10, 15, 20, 30, 40, 50].map((n) => (
+                      <button type="button" class="mu-wb-stripe-anzahl" data-anzahl={n}>{n}</button>
+                    ))}
+                  </div>
+                  <div class="tp-regler-gruppe" role="group" aria-label="Darstellung">
+                    <span class="tp-regler-name">Öffnen als</span>
+                    <button type="button" class="mu-wb-stripe-layout" data-layout="whiteboard" title={`Öffnet ${wbLabel} als Whiteboard-Runde mit einem neuen Aufgabensatz`}>Whiteboard</button>
+                    <button type="button" class="mu-wb-stripe-layout" data-layout="arbeitsblatt" title={`Öffnet ${wbLabel} als Arbeitsblatt mit einem neuen Aufgabensatz`}>Arbeitsblatt</button>
+                  </div>
+                  <label class="tp-regler-haken">
+                    <input type="checkbox" id={`mu-wb-thema-diagrams-${t.slug}`} />
+                    <span>Grafiken einblenden</span>
+                  </label>
+                </div>
+                <details class="p-klappe mu-wb-unterthemen-acc tp-stichworte">
+                  <summary>Stichworte auswählen <small>welche Aufgabentypen vorkommen sollen</small></summary>
+                  <div class="p-klappe-inhalt">
+                    <div class="tp-sammel" role="group" aria-label="Stichwort-Auswahl für alle Unterthemen">
+                      <button type="button" class="mu-wb-kw-bulk" data-mu-wb-kw-bulk="all-select" aria-label="Alle Stichwörter auswählen">Alle auswählen</button>
+                      <button type="button" class="mu-wb-kw-bulk" data-mu-wb-kw-bulk="all-clear" aria-label="Alle Stichwörter abwählen">Alle abwählen</button>
+                    </div>
+                    {t.slug === 'algebra' ? (
+                      <AlgebraWbThemenKurz />
+                    ) : (
+                      <UnterthemenClusterGrid slug={t.slug} generatorUebungHref={t.uebung} unterthemenBloecke={bloecke} />
+                    )}
+                  </div>
+                </details>
+              </>
+            ) : (
+              <>
+                {t.uebung && (
+                  <>
+                    <p class="p-unter">Beliebig viele neue Aufgaben mit Lösungen – am Whiteboard oder als Arbeitsblatt.</p>
+                    <p class="p-knoepfe tp-knoepfe"><a class="p-knopf p-knopf-voll" href={t.uebung}>Übungsgenerator öffnen</a></p>
+                  </>
+                )}
+                {bloecke.length > 0 && (
+                  <details class="p-klappe tp-stichworte" open={!t.uebung}>
+                    <summary>Unterthemen <small>was zu diesem Thema gehört</small></summary>
+                    <div class="p-klappe-inhalt">
+                      <UnterthemenClusterGrid slug={t.slug} generatorUebungHref={t.uebung} unterthemenBloecke={bloecke} />
+                    </div>
+                  </details>
+                )}
+              </>
+            )}
+            {t.material.length > 0 && (
+              <a class="tp-material" href="/material/">
+                <span class="p-feld-kopf">Interaktives Material · iPad und PC</span>
+                <span class="p-feld-titel">{t.material.map((m) => m.titel).join(' · ')}</span>
+                <span class="p-feld-satz">{t.material.length === 1 ? t.material[0].kurz : 'Offline, ohne Konto, mit Klassenübersicht und Lehrkraft-PDF.'}</span>
+              </a>
+            )}
+          </section>
+        )}
+
+        {t.whiteboard.length > 0 && (
+          <section class="p-teil" id="whiteboard">
+            <div class="tp-zeilenkopf">
+              <div>
+                <h2 class="p-h2">Whiteboard-Runde</h2>
+                <p class="p-unter">{t.whiteboard.length} {t.whiteboard.length === 1 ? 'Aufgabe' : 'Aufgaben'} für die Mini-Whiteboards. Antippen zeigt die Lösung.</p>
+              </div>
+              <a class="p-knopf p-knopf-voll" href={`/themen/${t.slug}/whiteboard/`} title="Aufgabe für Aufgabe an die Tafel projizieren" aria-label={`Whiteboard-Runde öffnen: ${t.titel}`}>An die Wand</a>
+            </div>
+            <ol class="tp-wb">
+              {t.whiteboard.map((w) => (
+                <li>
+                  <details>
+                    <summary>{w.frage}</summary>
+                    <p>{w.loesung}</p>
+                  </details>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {t.blog.length > 0 && (
+          <section class="p-teil" id="lesen">
+            <h2 class="p-h2">Weiterlesen</h2>
+            <ul class="p-zeilen">
+              {t.blog.slice(0, 6).map((b) => (
+                <li>
+                  <a class="p-zeile tp-zeile" href={`/blog/${b.slug}/`}>
+                    <span><span class="p-zeile-titel">{b.data.title}</span></span>
+                    <span class="p-zeile-meta">{b.data.kategorie}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <nav class="tp-weiter" aria-label="Weitere Themen">
+          {davor ? <a href={davor.href}><small>← {davor.bandLabel}</small>{davor.titel}</a> : <span />}
+          {danach ? <a href={danach.href} class="tp-rechts"><small>{danach.bandLabel} →</small>{danach.titel}</a> : <span />}
+        </nav>
+      </div>
+    </div>
+  </div>
+
+  <ThemenWerkbankSkript />
+</BaseLayout>
+
+<style is:global>
+  .tp-kopf { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem; align-items: center; }
+  .tp-meta { margin: 1rem 0 0; font-family: var(--p-sans); font-size: 0.9rem; color: var(--p-leise); }
+  .tp-signet { --sig-bg: var(--p-flaeche); --sig-ring: var(--p-linie-stark); }
+  @media (max-width: 720px) { .tp-kopf { grid-template-columns: minmax(0, 1fr); } .tp-signet { display: none; } }
+
+  .tp-stunde { display: grid; gap: 0.5rem; padding: 1.3rem 1.4rem 1.4rem; border: 1px solid var(--p-linie-stark); border-radius: 1rem; background: var(--p-flaeche); text-decoration: none; color: var(--p-text); transition: border-color .15s; }
+  .tp-stunde:hover { border-color: var(--p-akzent); }
+  .tp-stunde .p-h2 { margin: 0; }
+  .tp-stunde-satz { font-family: var(--p-lese); font-size: 0.98rem; line-height: 1.65; }
+  .tp-takt { display: flex; gap: 2px; height: 6px; margin: 0.5rem 0 0.3rem; border-radius: 3px; overflow: hidden; }
+  .tp-takt i { background: var(--p-takt-farbe); min-width: 2px; }
+
+  .tp-fehler { list-style: none; margin: 0; padding: 0; counter-reset: fehler; border-top: 1px solid var(--p-linie); }
+  .tp-fehler li { counter-increment: fehler; position: relative; padding: 0.8rem 0 0.8rem 2.6rem; border-bottom: 1px solid var(--p-linie); font-family: var(--p-lese); font-size: 0.98rem; line-height: 1.6; }
+  .tp-fehler li::before { content: counter(fehler); position: absolute; left: 0.2rem; top: 0.62rem; font-family: var(--p-display); font-size: 1.45rem; font-weight: 600; line-height: 1.2; color: var(--p-akzent); font-variant-numeric: lining-nums; }
+  .tp-nach { margin: 1rem 0 0; }
+  .tp-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+  .tp-zeile .p-zeile-titel { font-size: 1.28rem; }
+  @media (max-width: 640px) { .tp-zeile { grid-template-columns: minmax(0, 1fr); } .tp-zeile .p-zeile-meta { grid-column: 1; } }
+
+  /* Werkbank: Regler und Stichworte */
+  .tp-regler { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; padding: 1rem 1.1rem; border: 1px solid var(--p-linie-stark); border-radius: 1rem; background: var(--p-flaeche); }
+  .tp-regler-gruppe { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+  .tp-regler-name { margin-right: 0.4rem; font-family: var(--p-sans); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-blass); }
+  .tp .mu-wb-thema-stripe :is(.mu-wb-stripe-anzahl, .mu-wb-stripe-layout) { min-width: 2.5rem; min-height: 2.4rem; padding: 0 0.8rem; border: 1px solid var(--p-linie-stark); border-radius: 999px; background: var(--p-grund); color: var(--p-text); font-family: var(--p-sans); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+  .tp .mu-wb-thema-stripe :is(.mu-wb-stripe-anzahl, .mu-wb-stripe-layout):hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
+  .tp .mu-wb-thema-stripe .mu-wb-stripe-anzahl.mu-wb-stripe--aktiv { background: var(--p-stark); border-color: var(--p-stark); color: var(--p-grund); }
+  .tp .mu-wb-thema-stripe .mu-wb-stripe-layout { background: var(--p-akzent); border-color: var(--p-akzent); color: #fff; }
+  .tp .mu-wb-thema-stripe .mu-wb-stripe-layout:hover { background: var(--p-akzent-stark); border-color: var(--p-akzent-stark); color: #fff; }
+  .dark .tp .mu-wb-thema-stripe .mu-wb-stripe-layout { color: #17130f; }
+  .tp-regler-haken { display: inline-flex; align-items: center; gap: 0.5rem; font-family: var(--p-sans); font-size: 0.9rem; color: var(--p-text); cursor: pointer; }
+  .tp-regler-haken input { accent-color: var(--p-akzent); width: 1rem; height: 1rem; }
+  .tp-stichworte { margin-top: 1.2rem; }
+  .tp-stichworte > summary { font-size: 1.15rem; }
+  .tp-sammel { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.9rem; }
+  .tp button.mu-wb-kw-bulk { padding: 0.25rem 0.7rem; border: 1px dashed var(--p-linie-stark); border-radius: 999px; background: none; color: var(--p-leise); font-family: var(--p-sans); font-size: 0.78rem; font-weight: 600; cursor: pointer; box-shadow: none; }
+  .tp button.mu-wb-kw-bulk:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
+  .tp-knoepfe { margin-top: 0; }
+  .tp-material { display: block; margin-top: 1.4rem; padding: 1.1rem 1.2rem; border: 1px solid var(--p-linie); border-radius: 0.9rem; text-decoration: none; }
+  .tp-material:hover { border-color: var(--p-akzent); }
+
+  .tp-zeilenkopf { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.6rem 1.5rem; }
+  .tp-wb { list-style: none; margin: 0; padding: 0; counter-reset: wb; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0 2rem; border-top: 1px solid var(--p-linie); }
+  .tp-wb li { counter-increment: wb; border-bottom: 1px solid var(--p-linie); }
+  .tp-wb summary { position: relative; padding: 0.7rem 0 0.7rem 2.2rem; cursor: pointer; list-style: none; font-family: var(--p-lese); font-size: 0.96rem; line-height: 1.55; color: var(--p-stark); }
+  .tp-wb summary::-webkit-details-marker { display: none; }
+  .tp-wb summary::before { content: counter(wb); position: absolute; left: 0.1rem; top: 0.6rem; font-family: var(--p-display); font-size: 1.2rem; font-weight: 600; color: var(--p-blass); font-variant-numeric: lining-nums; }
+  .tp-wb summary:hover { color: var(--p-akzent-stark); }
+  .tp-wb details p { margin: 0; padding: 0 0 0.8rem 2.2rem; font-family: var(--p-lese); font-size: 0.96rem; line-height: 1.55; color: var(--p-akzent-stark); }
+
+  .tp-weiter { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 1.6rem 0 0; border-top: 1px solid var(--p-linie); }
+  .tp-weiter a { display: grid; gap: 0.15rem; font-family: var(--p-display); font-size: 1.3rem; font-weight: 600; line-height: 1.2; color: var(--p-stark); text-decoration: none; }
+  .tp-weiter a:hover { color: var(--p-akzent-stark); }
+  .tp-weiter small { font-family: var(--p-sans); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--p-blass); }
+  .tp-rechts { text-align: right; }
+</style>
+
+<script>
+  // Inhaltsverzeichnis: den Abschnitt markieren, der gerade im Bild steht
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.p-inhalt a'));
+  const ziele = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+  if ('IntersectionObserver' in window && ziele.length) {
+    const io = new IntersectionObserver(
+      (liste) => {
+        for (const e of liste) {
+          if (!e.isIntersecting) continue;
+          links.forEach((a) => a.classList.toggle('ist-hier', a.hash === `#${e.target.id}`));
+        }
+      },
+      { rootMargin: '-15% 0px -70% 0px' },
+    );
+    ziele.forEach((z) => io.observe(z));
+  }
+  // Wer mit #thema-… kommt (Rückweg aus dem Übungsgenerator), will die Stichworte sehen.
+  if (location.hash.startsWith('#thema-')) {
+    document.querySelector<HTMLDetailsElement>('details.mu-wb-unterthemen-acc')?.setAttribute('open', '');
+  }
+</script>

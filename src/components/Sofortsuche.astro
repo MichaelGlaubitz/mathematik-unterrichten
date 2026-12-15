@@ -1,0 +1,116 @@
+---
+/**
+ * Sofortsuche: ein Schlitz, der beim Tippen Treffer zeigt.
+ *
+ * Wer herkommt, will meist etwas Bestimmtes („Bruchaddition Klasse 6“,
+ * „Timer“). Der Schlitz lädt Index und Suchmaschine erst beim ersten
+ * Hineinklicken; die Seite selbst bleibt leicht. Eingabetaste ohne Auswahl
+ * führt zur vollständigen Trefferliste unter /suche.
+ */
+export interface Props {
+  platzhalter?: string;
+  /** Fokus gleich beim Laden setzen (nur auf großen Bildschirmen). */
+  autofokus?: boolean;
+}
+const { platzhalter = 'Thema, Stunde, Aufgabe, Werkzeug …', autofokus = false } = Astro.props;
+---
+
+<div class="p-suche" data-suche data-autofokus={autofokus ? 'ja' : undefined}>
+  <form action="/suche/" method="get" role="search">
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" stroke-linecap="round" />
+    </svg>
+    <input
+      type="search"
+      name="q"
+      placeholder={platzhalter}
+      aria-label="Seite durchsuchen"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      role="combobox"
+      aria-expanded="false"
+      aria-autocomplete="list"
+    />
+  </form>
+  <div class="p-suche-ergebnis" role="listbox" hidden></div>
+</div>
+
+<script>
+  type Eintrag = { t: string; u: string; b: string; s: string };
+  type Maschine = { suchen(q: string): { treffer: { e: Eintrag }[]; korrigiert: [string, string][]; luecke: string | null } };
+
+  let maschine: Promise<Maschine> | null = null;
+  function lade(): Promise<Maschine> {
+    maschine ??= Promise.all([
+      fetch('/suchindex.json').then((r) => r.json()),
+      import('../lib/suchmaschine'),
+    ]).then(([index, m]) => m.baueSuchmaschine(index) as Maschine);
+    return maschine;
+  }
+
+  const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+
+  for (const wurzel of document.querySelectorAll<HTMLElement>('[data-suche]')) {
+    const feld = wurzel.querySelector<HTMLInputElement>('input')!;
+    const liste = wurzel.querySelector<HTMLElement>('.p-suche-ergebnis')!;
+    let wahl = -1;
+    let lauf = 0;
+
+    const zu = () => { liste.hidden = true; feld.setAttribute('aria-expanded', 'false'); wahl = -1; };
+    const markiere = () => {
+      liste.querySelectorAll<HTMLElement>('.p-treffer').forEach((a, i) => a.setAttribute('aria-selected', String(i === wahl)));
+    };
+
+    async function suche() {
+      const q = feld.value.trim();
+      const meiner = ++lauf;
+      if (q.length < 2) { zu(); return; }
+      const m = await lade();
+      if (meiner !== lauf) return;
+      const erg = m.suchen(q);
+      const treffer = erg.treffer.slice(0, 7);
+      const alle = `/suche/?q=${encodeURIComponent(q)}`;
+      let html = treffer
+        .map(({ e }) => `<a class="p-treffer" role="option" href="${esc(e.u)}"><b>${esc(e.t)}</b><em>${esc(e.b)}</em><small>${esc(e.s ?? '')}</small></a>`)
+        .join('');
+      if (treffer.length === 0) {
+        html = `<p class="p-suche-hinweis">${erg.luecke ? esc(erg.luecke) : 'Dazu liegt hier noch nichts.'} <a href="/themen/">Alle Themen ansehen</a></p>`;
+      } else if (erg.treffer.length > treffer.length) {
+        html += `<p class="p-suche-hinweis"><a href="${alle}">Alle ${erg.treffer.length} Treffer zeigen</a></p>`;
+      }
+      liste.innerHTML = html;
+      liste.hidden = false;
+      feld.setAttribute('aria-expanded', 'true');
+      wahl = -1;
+    }
+
+    feld.addEventListener('focus', () => { void lade(); if (feld.value.trim().length >= 2) void suche(); });
+    feld.addEventListener('input', () => void suche());
+    feld.addEventListener('keydown', (e) => {
+      const n = liste.querySelectorAll('.p-treffer').length;
+      if (e.key === 'ArrowDown' && n) { e.preventDefault(); wahl = (wahl + 1) % n; markiere(); }
+      else if (e.key === 'ArrowUp' && n) { e.preventDefault(); wahl = (wahl - 1 + n) % n; markiere(); }
+      else if (e.key === 'Enter' && wahl >= 0) {
+        e.preventDefault();
+        liste.querySelectorAll<HTMLAnchorElement>('.p-treffer')[wahl]?.click();
+      } else if (e.key === 'Escape' && !liste.hidden) { e.stopPropagation(); zu(); }
+    });
+    document.addEventListener('click', (e) => { if (!wurzel.contains(e.target as Node)) zu(); });
+
+    // Beispiel-Chips außerhalb des Schlitzes: <button data-suche-beispiel="…">
+    if (wurzel.dataset.autofokus === 'ja' && window.matchMedia('(min-width: 900px) and (hover: hover)').matches) {
+      feld.focus({ preventScroll: true });
+    }
+  }
+
+  document.addEventListener('click', (e) => {
+    const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-suche-beispiel]');
+    if (!chip) return;
+    const feld = document.querySelector<HTMLInputElement>('main [data-suche] input');
+    if (!feld) return;
+    feld.value = chip.dataset.sucheBeispiel ?? '';
+    feld.focus();
+    feld.dispatchEvent(new Event('input'));
+  });
+</script>

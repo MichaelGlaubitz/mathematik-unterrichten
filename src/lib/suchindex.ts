@@ -284,7 +284,7 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
     const slug = slugify(e.data.thema);
     eintraege.push({
       t: e.data.titel,
-      u: `/themen#thema-${slug}`,
+      u: `/themen/${slug}/`,
       b: 'Thema',
       s: kuerzen(e.data.einfuehrung),
       kl: BAND_KLASSEN[e.data.klassenstufeBand],
@@ -375,5 +375,18 @@ export async function baueSuchindex(): Promise<Sucheintrag[]> {
     });
   }
 
+  // Der Webserver leitet Seitenadressen ohne Schrägstrich am Ende erst um.
+  // Treffer zeigen deshalb gleich auf die endgültige Adresse; Dateien
+  // (…/timer.html) und Anker bleiben, wie sie sind.
+  for (const e of eintraege) e.u = mitSchraegstrich(e.u);
   return eintraege;
+}
+
+/** `/stunden/x` → `/stunden/x/`, `/ki#prompt` → `/ki/#prompt`; Dateien unverändert. */
+export function mitSchraegstrich(u: string): string {
+  const m = /^(\/[^?#]*)([?#].*)?$/.exec(u);
+  if (!m) return u;
+  const [, pfad, rest = ''] = m;
+  if (pfad.endsWith('/') || /\.[a-z0-9]+$/i.test(pfad)) return u;
+  return `${pfad}/${rest}`;
 }

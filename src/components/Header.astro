@@ -1,299 +1,139 @@
 ---
 /**
- * Kopfleiste mit gruppierter Navigation.
+ * Kopfleiste (entschlackt, 12/2026).
  *
- * Die Seite ist über die Jahre gewachsen; eine flache Liste aus zehn Punkten
- * wäre nicht mehr lesbar. Deshalb vier Gruppen mit Klappmenü, dazu die
- * direkten Einstiege „Schnellstart“ und „Suche“.
+ * Vier direkte Wege – Themen, Stunden, Aufgaben, Werkzeuge –, alles Weitere
+ * unter „Mehr“. Die Suche öffnet sich als Dialog (Taste „/“) und zeigt
+ * Treffer schon beim Tippen. Auf dem Handy ein einziges Menü.
  */
+import { hauptpunkte, mehrGruppen } from '../lib/navigation';
+import Sofortsuche from './Sofortsuche.astro';
 
-import { gruppen, type Gruppe } from '../lib/navigation';
-
-const path = Astro.url.pathname;
-const istAktiv = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
-const gruppeAktiv = (g: Gruppe) => g.punkte.some((p) => istAktiv(p.href));
+const pfad = Astro.url.pathname.replace(/\/?$/, '/');
+const istAktiv = (href: string) => pfad.startsWith(href);
 ---
 
-<header class="sticky top-0 z-40 border-b border-ink-200/80 bg-ink-50/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#111012]/95">
-  <div class="container-wide flex items-center justify-between gap-4 py-3.5">
-    <a href="/" class="mu-wortmarke text-ink-900 dark:text-ink-50">mathematik<span>·</span>unterrichten</a>
+<header class="p-kopfleiste">
+  <div class="p-kopfleiste-innen">
+    <a href="/" class="p-marke" aria-label="mathematik-unterrichten – Startseite">mathematik<span>·</span>unterrichten</a>
 
-    <nav aria-label="Hauptnavigation" class="mu-kopf-nav hidden lg:block">
-      <ul class="flex items-center gap-1">
-        <li>
-          <a
-            href="/schnellstart"
-            class={[
-              'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-medium transition-colors',
-              istAktiv('/schnellstart')
-                ? 'bg-accent-600 text-white'
-                : 'text-accent-700 ring-1 ring-accent-500/50 hover:bg-accent-500 hover:text-white dark:text-accent-200 dark:ring-accent-400/40 dark:hover:bg-accent-600',
-            ].join(' ')}
-          >
-            Schnellstart
-          </a>
-        </li>
-
-        {gruppen.map((g, i) => (
-          <li class="mu-gruppe relative">
-            <button
-              type="button"
-              class={[
-                'mu-gruppe-knopf inline-flex items-center gap-1 rounded-full px-3 py-1.5 transition-colors',
-                gruppeAktiv(g)
-                  ? 'font-semibold text-accent-700 underline decoration-accent-500 decoration-2 underline-offset-[6px] dark:text-accent-200'
-                  : 'text-ink-700 hover:bg-ink-100/80 hover:text-accent-700 dark:text-ink-200 dark:hover:bg-white/[0.07] dark:hover:text-teal-100',
-              ].join(' ')}
-              aria-expanded="false"
-              aria-controls={`mu-menue-${i}`}
-            >
-              {g.label}
-              <svg class="mu-pfeil h-3 w-3 transition-transform" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path d="M2 4.5 6 8.5 10 4.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-
-            <div
-              id={`mu-menue-${i}`}
-              class="mu-menue invisible absolute left-0 top-full z-50 w-[19rem] pt-2 opacity-0 transition-opacity duration-150"
-            >
-              <ul class="mu-tafel rounded-xl border border-ink-200/90 bg-surface p-2 shadow-lg dark:border-white/10 dark:bg-[#1a191b] dark:shadow-[0_18px_40px_-12px_rgba(0,0,0,0.85)]">
-                {g.punkte.map((p) => (
-                  <li>
-                    <a
-                      href={p.href}
-                      class={[
-                        'block rounded-lg px-3 py-2 transition-colors',
-                        istAktiv(p.href)
-                          ? 'bg-accent-50 text-accent-800 dark:bg-white/[0.08] dark:text-teal-100'
-                          : 'hover:bg-ink-100/70 dark:hover:bg-white/[0.06]',
-                      ].join(' ')}
-                      aria-current={istAktiv(p.href) ? 'page' : undefined}
-                    >
-                      <span class="block font-medium text-ink-900 dark:text-ink-50">{p.label}</span>
-                      {p.hinweis && <span class="mt-0.5 block text-xs text-ink-500 dark:text-ink-400">{p.hinweis}</span>}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+    <nav class="p-nav" aria-label="Hauptnavigation">
+      {hauptpunkte.map((p) => (
+        <a href={p.href} aria-current={istAktiv(p.href) ? 'page' : undefined}>{p.label}</a>
+      ))}
+      <details class="p-mehr" data-mehr>
+        <summary>
+          Mehr
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 4.5 6 8.5 10 4.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </summary>
+        <div class="p-mehr-tafel">
+          {mehrGruppen.map((g) => (
+            <div>
+              <h2>{g.label}</h2>
+              {g.punkte.map((p) => (
+                <a href={p.href} aria-current={istAktiv(p.href) ? 'page' : undefined}>
+                  {p.label}
+                  {p.hinweis && <small>{p.hinweis}</small>}
+                </a>
+              ))}
             </div>
-          </li>
-        ))}
-      </ul>
+          ))}
+        </div>
+      </details>
     </nav>
 
-    <div class="flex items-center gap-1.5">
-      <a
-        href="/suche"
-        class="inline-flex items-center gap-2 rounded-full border border-ink-200/90 bg-surface/70 px-3 py-1.5 text-sm text-ink-600 transition hover:border-accent-300 hover:text-accent-800 dark:border-white/10 dark:bg-white/[0.04] dark:text-ink-300 dark:hover:border-teal-400/40 dark:hover:text-teal-100"
-        title="Suche (Taste /)"
-      >
-        <svg class="h-4 w-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="9" cy="9" r="6" />
-          <path d="m14 14 4 4" stroke-linecap="round" />
-        </svg>
-        <span class="hidden xl:inline">Suchen</span>
-        <kbd class="hidden rounded border border-ink-300 px-1 text-[10px] text-ink-500 xl:inline dark:border-white/20 dark:text-ink-400">/</kbd>
-      </a>
-
-      <button
-        id="theme-toggle"
-        type="button"
-        class="inline-flex items-center justify-center rounded-md p-2 text-ink-600 transition-colors hover:bg-ink-100 hover:text-ink-900 focus:outline-none focus:ring-2 focus:ring-teal-500 dark:text-teal-300/85 dark:hover:bg-white/[0.06] dark:hover:text-teal-100 dark:focus:ring-teal-400/70"
-        aria-label="Hell-/Dunkelmodus wechseln"
-        title="Hell-/Dunkelmodus wechseln"
-      >
-        <svg class="hidden h-5 w-5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="4"></circle>
-          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-        </svg>
-        <svg class="block h-5 w-5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-        </svg>
+    <div class="p-kopf-rechts">
+      <button type="button" class="p-suchknopf" data-suche-oeffnen aria-label="Suche öffnen" title="Suche (Taste /)">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" stroke-linecap="round" /></svg>
+        <span>Suchen</span>
+        <kbd>/</kbd>
       </button>
-
-      <button
-        id="mobile-menu-toggle"
-        class="inline-flex items-center justify-center rounded p-2 text-ink-700 hover:bg-ink-100 lg:hidden dark:text-ink-200 dark:hover:bg-white/[0.08]"
-        aria-controls="mobile-menu"
-        aria-expanded="false"
-      >
-        <span class="sr-only">Menü öffnen</span>
-        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-        </svg>
+      <button type="button" id="theme-toggle" class="p-rundknopf" aria-label="Hell oder dunkel" title="Hell oder dunkel">
+        <svg class="p-nur-dunkel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
+        <svg class="p-nur-hell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
+      </button>
+      <button type="button" class="p-rundknopf p-menueknopf" data-menue-oeffnen aria-label="Menü öffnen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
       </button>
     </div>
   </div>
-
-
-  <nav id="mobile-menu" aria-label="Mobile Navigation" class="hidden border-t border-ink-200/80 bg-surface/95 lg:hidden dark:border-white/[0.08] dark:bg-[#1a191b]">
-    <div class="container-wide space-y-4 py-4">
-      <a
-        href="/schnellstart"
-        class="flex items-center gap-2 rounded-lg bg-accent-600 px-3 py-2.5 font-medium text-white"
-      >
-        Schnellstart – ich brauche jetzt etwas
-      </a>
-
-      {gruppen.map((g) => (
-        <div>
-          <p class="px-1 pb-1 text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">{g.label}</p>
-          <ul class="space-y-0.5">
-            {g.punkte.map((p) => (
-              <li>
-                <a
-                  href={p.href}
-                  class={[
-                    'block rounded-md px-3 py-2 text-sm transition-colors',
-                    istAktiv(p.href)
-                      ? 'bg-accent-500/10 font-semibold text-accent-800 dark:bg-white/[0.08] dark:text-teal-100'
-                      : 'text-ink-700 hover:bg-ink-100/70 dark:text-ink-300 dark:hover:bg-white/[0.06]',
-                  ].join(' ')}
-                >
-                  {p.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-
-      <a
-        href="/suche"
-        class="block rounded-md border border-ink-200/90 px-3 py-2 text-sm text-ink-700 dark:border-white/10 dark:text-ink-300"
-      >
-        Suche
-      </a>
-    </div>
-  </nav>
 </header>
 
-<style>
-  /* Wortmarke wie auf den Bühnenseiten: Kapitälchen-Sperrsatz, Terrakotta-Punkt */
-  .mu-wortmarke {
-    font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 600; font-size: 1rem; line-height: 1;
-    letter-spacing: 0.3em; text-transform: uppercase; white-space: nowrap; text-decoration: none;
-  }
-  .mu-wortmarke span { color: #c05a2c; margin: 0 0.15em; }
-  @media (max-width: 480px) { .mu-wortmarke { font-size: 0.7rem; letter-spacing: 0.12em; } }
-  @media (max-width: 340px) { .mu-wortmarke { font-size: 0.6rem; letter-spacing: 0.04em; } }
-  /* Hauptnavigation im Sperrsatz der Kinobalken */
-  .mu-kopf-nav :is(.mu-gruppe-knopf, a[href='/schnellstart']) {
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
-  }
-  .mu-tafel a > span:first-child { font-family: 'Cormorant Garamond', Georgia, serif; font-size: 1.18rem; font-weight: 600; line-height: 1.2; }
-  /* Klappmenü: sichtbar bei .mu-offen und bei Tastaturfokus im Menü */
-  .mu-gruppe.mu-offen .mu-menue,
-  .mu-menue:focus-within {
-    visibility: visible;
-    opacity: 1;
-  }
-  /* Das Einblenden bewegt die sichtbare Tafel, nicht das umgebende Feld:
-     dessen Oberkante muss am Knopf kleben bleiben, sonst entsteht wieder
-     eine Lücke, in der mouseleave feuert. */
-  .mu-tafel {
-    transform: translateY(-0.25rem);
-    transition: transform 150ms;
-  }
-  .mu-gruppe.mu-offen .mu-tafel,
-  .mu-menue:focus-within .mu-tafel {
-    transform: translateY(0);
-  }
-  .mu-gruppe.mu-offen .mu-pfeil {
-    transform: rotate(180deg);
-  }
-  /* Die letzte Gruppe rechtsbündig ausklappen, sonst läuft sie aus dem Bild */
-  .mu-gruppe:last-child .mu-menue {
-    left: auto;
-    right: 0;
-  }
+<dialog class="p-dialog" data-suchdialog aria-label="Suche">
+  <Sofortsuche platzhalter="Wonach suchen Sie?" />
+</dialog>
+
+<dialog class="p-dialog" data-menuedialog aria-label="Menü">
+  <div class="p-dialog-kopf">
+    <span class="p-marke">mathematik<span>·</span>unterrichten</span>
+    <button type="button" class="p-rundknopf" data-dialog-zu aria-label="Menü schließen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+  </div>
+  <nav class="p-menue-liste" aria-label="Alle Bereiche">
+    <div class="p-menue-haupt">
+      {hauptpunkte.map((p) => <a href={p.href}>{p.label}</a>)}
+    </div>
+    {mehrGruppen.map((g) => (
+      <>
+        <h2>{g.label}</h2>
+        <ul>
+          {g.punkte.map((p) => <li><a href={p.href}>{p.label}</a></li>)}
+        </ul>
+      </>
+    ))}
+  </nav>
+</dialog>
+
+<style is:global>
+  .p-nur-dunkel { display: none; }
+  .dark .p-nur-dunkel { display: block; }
+  .dark .p-nur-hell { display: none; }
 </style>
 
 <script>
-  // Mobiles Menü
-  const toggle = document.getElementById('mobile-menu-toggle');
-  const menu = document.getElementById('mobile-menu');
-  toggle?.addEventListener('click', () => {
-    const offen = menu?.classList.toggle('hidden') === false;
-    toggle.setAttribute('aria-expanded', String(offen));
-  });
+  const suchdialog = document.querySelector<HTMLDialogElement>('[data-suchdialog]');
+  const menuedialog = document.querySelector<HTMLDialogElement>('[data-menuedialog]');
 
-  // Klappmenüs der Hauptnavigation
-  const gruppen = Array.from(document.querySelectorAll<HTMLElement>('.mu-gruppe'));
-
-  function schliesseAlle(ausser?: HTMLElement) {
-    for (const g of gruppen) {
-      if (g === ausser) continue;
-      g.classList.remove('mu-offen');
-      g.querySelector('.mu-gruppe-knopf')?.setAttribute('aria-expanded', 'false');
-    }
+  function oeffneSuche() {
+    if (!suchdialog || suchdialog.open) return;
+    suchdialog.showModal();
+    suchdialog.querySelector<HTMLInputElement>('input')?.focus();
+  }
+  document.querySelector('[data-suche-oeffnen]')?.addEventListener('click', oeffneSuche);
+  document.querySelector('[data-menue-oeffnen]')?.addEventListener('click', () => menuedialog?.showModal());
+  document.querySelectorAll('[data-dialog-zu]').forEach((k) => k.addEventListener('click', () => (k.closest('dialog') as HTMLDialogElement).close()));
+  // Klick neben den Dialog schließt ihn
+  for (const d of [suchdialog, menuedialog]) {
+    d?.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   }
 
-  for (const gruppe of gruppen) {
-    const knopf = gruppe.querySelector<HTMLButtonElement>('.mu-gruppe-knopf');
-    knopf?.addEventListener('click', () => {
-      const offen = gruppe.classList.toggle('mu-offen');
-      knopf.setAttribute('aria-expanded', String(offen));
-      schliesseAlle(gruppe);
-    });
-    // Zeigen genügt auf dem Desktop; auf Touchgeräten löst mouseenter nicht aus,
-    // dort bleibt der Klick der Weg.
-    gruppe.addEventListener('mouseenter', () => {
-      if (!window.matchMedia('(hover: hover)').matches) return;
-      schliesseAlle(gruppe);
-      gruppe.classList.add('mu-offen');
-      knopf?.setAttribute('aria-expanded', 'true');
-    });
-    gruppe.addEventListener('mouseleave', () => {
-      if (!window.matchMedia('(hover: hover)').matches) return;
-      gruppe.classList.remove('mu-offen');
-      knopf?.setAttribute('aria-expanded', 'false');
-    });
-  }
-
-  document.addEventListener('click', (e) => {
-    if (!(e.target as HTMLElement).closest('.mu-gruppe')) schliesseAlle();
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') schliesseAlle();
-  });
-
-  // Tastenkürzel „/“ springt zur Suche
+  // Taste „/“ öffnet die Suche – außer man schreibt gerade irgendwo
   document.addEventListener('keydown', (e) => {
     if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
     const ziel = e.target as HTMLElement | null;
-    if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.isContentEditable)) return;
+    if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.tagName === 'SELECT' || ziel.isContentEditable)) return;
     e.preventDefault();
-    window.location.href = '/suche';
+    // Steht auf der Seite selbst ein Suchschlitz, bekommt der den Fokus.
+    const imBlatt = document.querySelector<HTMLInputElement>('main [data-suche] input');
+    if (imBlatt && imBlatt.getBoundingClientRect().bottom > 0) imBlatt.focus();
+    else oeffneSuche();
   });
 
-  // Hell/Dunkel-Schalter
-  const themeBtn = document.getElementById('theme-toggle');
-  const root = document.documentElement;
+  // „Mehr“ schließt bei Klick daneben und mit Escape
+  const mehr = document.querySelector<HTMLDetailsElement>('[data-mehr]');
+  document.addEventListener('click', (e) => { if (mehr?.open && !mehr.contains(e.target as Node)) mehr.open = false; });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mehr?.open) { mehr.open = false; mehr.querySelector('summary')?.focus(); } });
 
-  const setzeAriaPressed = () => {
-    if (themeBtn) themeBtn.setAttribute('aria-pressed', root.classList.contains('dark') ? 'true' : 'false');
-  };
-  setzeAriaPressed();
-
-  themeBtn?.addEventListener('click', () => {
-    const willDark = !root.classList.contains('dark');
-    root.classList.toggle('dark', willDark);
-    try {
-      localStorage.setItem('mu-theme', willDark ? 'dark' : 'light');
-    } catch (e) {}
-    setzeAriaPressed();
+  // Hell/Dunkel: hell ist der Normalfall, dunkel nur auf Wunsch
+  const schalter = document.getElementById('theme-toggle');
+  const wurzel = document.documentElement;
+  const melde = () => schalter?.setAttribute('aria-pressed', String(wurzel.classList.contains('dark')));
+  melde();
+  schalter?.addEventListener('click', () => {
+    const dunkel = !wurzel.classList.contains('dark');
+    wurzel.classList.toggle('dark', dunkel);
+    try { localStorage.setItem('mu-theme', dunkel ? 'dark' : 'light'); } catch (e) {}
+    melde();
   });
-
-  // Wenn der Nutzer noch nichts gewählt hat, dem System folgen
-  try {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    mq.addEventListener?.('change', (event) => {
-      if (localStorage.getItem('mu-theme') === null) {
-        root.classList.toggle('dark', event.matches);
-        setzeAriaPressed();
-      }
-    });
-  } catch (e) {}
 </script>

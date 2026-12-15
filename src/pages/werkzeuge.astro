@@ -1,10 +1,17 @@
 ---
+/**
+ * Werkzeugkasten (entschlackt, 12/2026).
+ *
+ * Eine Liste statt einer Kartenwand: je Werkzeug eine Zeile mit Name, einem
+ * Satz und der Rolle (wer bedient). Beschreibung, Fundstellen im Material und
+ * Hintergrund liegen hinter „Mehr“. Oben Suche und Filter nach Rolle.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { werkzeuge, werkzeugKategorien, werkzeugPfad } from '../lib/werkzeuge';
 import { baueWerkzeugFundstellen, fundstellenZeile } from '../lib/werkzeugFundstellen';
 
 // Wo das Werkzeug im Material dieser Seite vorkommt – beim Build aus den
-// Inhalten gelesen, damit die Karte nicht nur „Werkzeug öffnen“ anbietet.
+// Inhalten gelesen, damit die Zeile nicht nur „Werkzeug öffnen“ anbietet.
 const fundstellen = await baueWerkzeugFundstellen();
 
 const nachKategorie = werkzeugKategorien
@@ -14,15 +21,8 @@ const nachKategorie = werkzeugKategorien
   }))
   .filter((g) => g.liste.length > 0);
 
-// Eine Farbe je Rolle – wer bedient, ist die Frage, die im Unterricht zählt.
-const rolleFarbe: Record<string, string> = {
-  Regie:
-    'bg-accent-50/80 text-accent-800 ring-accent-200/80 dark:bg-sky-950/40 dark:text-sky-200 dark:ring-sky-400/30',
-  Schülergerät:
-    'bg-teal-50/80 text-teal-800 ring-teal-200/80 dark:bg-teal-950/40 dark:text-teal-200 dark:ring-teal-400/30',
-  Vorbereitung:
-    'bg-violet-50/80 text-violet-800 ring-violet-200/80 dark:bg-fuchsia-950/40 dark:text-fuchsia-200 dark:ring-fuchsia-400/30',
-};
+const rollen = [...new Set(werkzeuge.map((w) => w.rolle))];
+const rolleText = (r: string) => (r === 'Regie' ? 'Regie · Lehrkraft' : r);
 
 const kategorieText: Record<string, string> = {
   Unterrichtsablauf: 'Was die Stunde strukturiert: Zeit, Gruppen, Aufrufen.',
@@ -39,148 +39,156 @@ const kategorieText: Record<string, string> = {
   title="Werkzeugkasten"
   beschreibung={`${werkzeuge.length} eigenständige Unterrichtswerkzeuge für den Mathematikunterricht: Timer, Zufallsgruppen, Whiteboard-Check, Funktionenplotter, Gleichungswaage, Prozentstreifen, Kopfrechen-Sprint und mehr. Ohne Login, ohne Installation, offline nutzbar.`}
 >
-  <!-- Kopf -->
-  <section class="container-wide pt-12 pb-6">
-    <p class="text-sm font-semibold uppercase tracking-wide text-accent-700 dark:text-accent-100">Werkzeugkasten</p>
-    <h1 class="mt-2 font-display text-4xl sm:text-5xl font-semibold tracking-tight text-ink-900 dark:text-ink-50">
-      {werkzeuge.length} Werkzeuge, die <span class="text-accent-600 dark:text-accent-300">sofort</span> laufen
-    </h1>
-    <p class="mt-5 max-w-2xl text-lg leading-relaxed text-ink-700 dark:text-ink-300">
-      Jedes Werkzeug ist eine einzige HTML-Datei: kein Konto, keine Installation, keine
-      Datenübertragung. Einmal geöffnet, läuft es auch dann weiter, wenn das Schul-WLAN
-      wieder aussteigt. Anklicken, projizieren, benutzen.
-    </p>
-
-    <div class="mt-7 flex flex-wrap gap-3 text-sm">
-      <span class="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1.5 text-ink-700 ring-1 ring-ink-200/80 dark:bg-white/[0.05] dark:text-ink-200 dark:ring-white/10">
-        <span class="text-base" aria-hidden="true">🔌</span> Läuft offline
-      </span>
-      <span class="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1.5 text-ink-700 ring-1 ring-ink-200/80 dark:bg-white/[0.05] dark:text-ink-200 dark:ring-white/10">
-        <span class="text-base" aria-hidden="true">👤</span> Kein Login
-      </span>
-      <span class="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1.5 text-ink-700 ring-1 ring-ink-200/80 dark:bg-white/[0.05] dark:text-ink-200 dark:ring-white/10">
-        <span class="text-base" aria-hidden="true">🔒</span> Keine Daten verlassen den Rechner
-      </span>
-      <span class="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1.5 text-ink-700 ring-1 ring-ink-200/80 dark:bg-white/[0.05] dark:text-ink-200 dark:ring-white/10">
-        <span class="text-base" aria-hidden="true">📽️</span> Beamer-Modus mit <kbd class="rounded border border-ink-300 px-1 text-xs dark:border-white/20">B</kbd>
-      </span>
-    </div>
-  </section>
-
-  <!-- Werkzeuge nach Kategorie -->
-  {nachKategorie.map(({ kategorie, liste }) => (
-    <section class="container-wide pb-12" id={`kategorie-${kategorie.toLowerCase()}`}>
-      <header class="mb-5 border-b border-ink-200/80 pb-3 dark:border-white/10">
-        <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">{kategorie}</h2>
-        <p class="mt-1 text-ink-600 dark:text-ink-400">{kategorieText[kategorie]}</p>
-      </header>
-
-      <div class="grid gap-5 md:grid-cols-2">
-        {liste.map((w) => (
-          <article class="group relative flex flex-col rounded-xl border border-ink-200/90 bg-surface/85 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-accent-300 hover:shadow-md mu-dark-glass-panel dark:hover:border-teal-400/50">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${rolleFarbe[w.rolle]}`}>
-                {w.rolle === 'Regie' ? 'Regie · Lehrkraft' : w.rolle}
-              </span>
-              <span class="text-xs text-ink-500 dark:text-ink-400">{w.medium} · {w.stufe}</span>
-            </div>
-
-            <h3 class="mt-3 font-display text-xl font-semibold text-ink-900 dark:text-ink-50">
-              <a href={werkzeugPfad(w)} class="after:absolute after:inset-0 hover:text-accent-700 dark:hover:text-teal-200">
-                {w.titel}
-              </a>
-            </h3>
-            <p class="mt-1.5 font-medium text-ink-800 dark:text-ink-200">{w.kurz}</p>
-            <p class="mt-2 flex-1 text-sm leading-relaxed text-ink-600 dark:text-ink-400">{w.beschreibung}</p>
-
-            {(() => {
-              const f = fundstellen.get(w.slug);
-              const zeile = f ? fundstellenZeile(f) : null;
-              if (!f || !zeile) return null;
-              // Höchstens drei benannte Ziele, damit die Karte nicht zur Liste wird.
-              const beispiele = [...f.stunden, ...f.aufgaben, ...f.methoden, ...f.blog].slice(0, 3);
-              return (
-                <div class="relative z-10 mt-4 rounded-lg border border-ink-200/70 bg-ink-50/50 px-3 py-2.5 text-sm dark:border-white/[0.08] dark:bg-white/[0.03]">
-                  <p class="text-xs font-semibold uppercase tracking-wide text-ink-500 dark:text-ink-400">
-                    Im Material: {zeile}
-                  </p>
-                  <ul class="mt-1.5 space-y-0.5">
-                    {beispiele.map((b) => (
-                      <li>
-                        <a href={b.href} class="text-ink-700 underline decoration-ink-300 underline-offset-2 hover:text-accent-700 dark:text-ink-300 dark:decoration-white/20 dark:hover:text-teal-200">
-                          {b.titel}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              );
-            })()}
-
-            <div class="relative z-10 mt-4 flex flex-wrap items-center gap-4 text-sm">
-              <a href={werkzeugPfad(w)} class="link-arrow font-medium">Werkzeug öffnen </a>
-              {w.hintergrund && (
-                <a href={w.hintergrund.href} class="text-ink-500 underline decoration-ink-300 underline-offset-2 hover:text-accent-700 dark:text-ink-400 dark:decoration-white/20 dark:hover:text-teal-200">
-                  {w.hintergrund.text}
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-  ))}
-
-  <!-- Weitere Werkzeuge auf der Seite -->
-  <section class="container-wide pb-14">
-    <div class="border-t-4 border-accent-500 bg-surface p-6 sm:p-8 dark:bg-[#1a191b]">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">Und die Aufgaben selbst?</h2>
-      <p class="mt-3 max-w-3xl leading-relaxed text-ink-700 dark:text-ink-300">
-        Für Übungsblätter und Mini-Whiteboard-Runden gibt es auf dieser Seite eigene Generatoren:
-        Sie erzeugen zu jedem Thema beliebig viele Aufgaben mit Lösungen – als Bildschirmübung
-        oder als druckfertiges Arbeitsblatt.
+  <div class="p-seite">
+    <header class="p-kopf">
+      <p class="p-kicker">Ohne Konto · ohne Installation · offline</p>
+      <h1 class="p-titel">Werkzeuge</h1>
+      <p class="p-lead">
+        {werkzeuge.length} Werkzeuge, die sofort laufen. Jedes ist eine einzige Datei: anklicken, projizieren, benutzen –
+        auch dann noch, wenn das Schul-WLAN wieder aussteigt. Beamer-Modus mit der Taste <kbd>B</kbd>.
       </p>
-      <div class="mt-5 flex flex-wrap gap-3">
-        <a href="/themen" class="inline-flex items-center gap-2 bg-ink-900 px-4 py-2 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-50 dark:text-ink-900 dark:hover:bg-accent-300">
-          Übungsgeneratoren nach Thema <span aria-hidden="true">→</span>
-        </a>
-        <a href="/quizzes" class="inline-flex items-center gap-2 rounded-md border border-ink-300 bg-surface/80 px-4 py-2 font-medium text-ink-800 transition hover:border-accent-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-ink-100">
-          Diagnostische Fragen
-        </a>
-        <a href="/ausb/" class="inline-flex items-center gap-2 rounded-md border border-ink-300 bg-surface/80 px-4 py-2 font-medium text-ink-800 transition hover:border-accent-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-ink-100">
-          Handreichungen für die Ausbildung
-        </a>
+      <div class="p-filter wz-filter">
+        <input type="search" id="wz-suche" placeholder="Timer, Gruppen, Graph …" aria-label="Werkzeuge durchsuchen" autocomplete="off" />
+        <div class="p-chips" id="wz-rolle" role="group" aria-label="Nach Rolle filtern">
+          <button type="button" class="p-chip" data-rolle="alle" aria-pressed="true">Alle</button>
+          {rollen.map((r) => <button type="button" class="p-chip" data-rolle={r} aria-pressed="false">{rolleText(r)}</button>)}
+        </div>
       </div>
-    </div>
-  </section>
+      <p id="wz-status" class="wz-status" role="status" aria-live="polite"></p>
+    </header>
 
-  <!-- Technische Zusicherung -->
-  <section class="container-wide pb-20">
-    <div class="grid gap-6 md:grid-cols-3">
-      <div class="rounded-xl border border-ink-200/90 bg-surface/70 p-5 dark:border-white/[0.08] dark:bg-white/[0.02]">
-        <h3 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Auf dem Schulrechner</h3>
-        <p class="mt-2 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          Die Werkzeuge brauchen nur einen aktuellen Browser – kein Java, kein Flash, keine
-          Installationsrechte. Sie lassen sich mit <kbd class="rounded border border-ink-300 px-1 text-xs dark:border-white/20">Strg</kbd>+<kbd class="rounded border border-ink-300 px-1 text-xs dark:border-white/20">S</kbd>
-          als Datei speichern und dann vom Stick starten.
-        </p>
+    {nachKategorie.map(({ kategorie, liste }) => (
+      <section class="wz-gruppe" id={`kategorie-${kategorie.toLowerCase()}`}>
+        <h2 class="p-band">{kategorie} <span class="wz-band-text">{kategorieText[kategorie]}</span></h2>
+        <ul class="wz-liste">
+          {liste.map((w) => {
+            const f = fundstellen.get(w.slug);
+            const zeile = f ? fundstellenZeile(f) : null;
+            // Höchstens drei benannte Ziele, damit die Zeile nicht zur Liste wird.
+            const beispiele = f && zeile ? [...f.stunden, ...f.aufgaben, ...f.methoden, ...f.blog].slice(0, 3) : [];
+            return (
+              <li class="wz-eintrag" data-rolle={w.rolle} data-text={`${w.titel} ${w.kurz} ${w.beschreibung} ${w.kategorie} ${w.medium} ${w.stufe}`}>
+                <a class="wz-kopf" href={werkzeugPfad(w)}>
+                  <span class="p-zeile-titel">{w.titel}</span>
+                  <span class="p-zeile-satz">{w.kurz}</span>
+                </a>
+                <details class="wz-mehr">
+                  <summary class="wz-meta">
+                    <span class="p-marke-klein" data-rolle={w.rolle}>{rolleText(w.rolle)}</span>
+                    <span>{w.medium} · {w.stufe}</span>
+                    <span class="wz-auf">Mehr</span>
+                  </summary>
+                  <div>
+                    <p>{w.beschreibung}</p>
+                    {zeile && (
+                      <p class="wz-fund">
+                        <b>Im Material: {zeile}</b>
+                        {beispiele.map((b) => <a class="p-link" href={b.href}>{b.titel}</a>)}
+                      </p>
+                    )}
+                    {w.hintergrund && <p><a class="p-pfeil" href={w.hintergrund.href}>{w.hintergrund.text}</a></p>}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ))}
+    <p class="p-leer" id="wz-leer" hidden>Kein Werkzeug passt zu dieser Auswahl.</p>
+
+    <section class="wz-fuss">
+      <div class="wz-drei">
+        <div>
+          <h2 class="p-h3">Auf dem Schulrechner</h2>
+          <p>
+            Die Werkzeuge brauchen nur einen aktuellen Browser – kein Java, kein Flash, keine Installationsrechte.
+            Sie lassen sich mit <kbd>Strg</kbd>+<kbd>S</kbd> als Datei speichern und dann vom Stick starten.
+          </p>
+        </div>
+        <div>
+          <h2 class="p-h3">Datenschutz</h2>
+          <p>
+            Klassenlisten und Auswertungen bleiben im <em>localStorage</em> des Browsers. Es gibt keinen Server, der sie
+            entgegennimmt. Auf geteilten Rechnern: Klasse nach der Stunde im Werkzeug wieder löschen.
+          </p>
+        </div>
+        <div>
+          <h2 class="p-h3">Weiterverwenden</h2>
+          <p>
+            Quelltext und Inhalte stehen unter CC BY-SA 4.0 beziehungsweise MIT. Kopieren, anpassen und im eigenen
+            Kollegium verteilen ist ausdrücklich erwünscht – <a class="p-link" href="/kontakt/">Rückmeldungen</a> ebenso.
+          </p>
+        </div>
       </div>
-      <div class="rounded-xl border border-ink-200/90 bg-surface/70 p-5 dark:border-white/[0.08] dark:bg-white/[0.02]">
-        <h3 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Datenschutz</h3>
-        <p class="mt-2 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          Klassenlisten und Auswertungen bleiben im <em>localStorage</em> des Browsers.
-          Es gibt keinen Server, der sie entgegennimmt. Auf geteilten Rechnern:
-          Klasse nach der Stunde im Werkzeug wieder löschen.
-        </p>
-      </div>
-      <div class="rounded-xl border border-ink-200/90 bg-surface/70 p-5 dark:border-white/[0.08] dark:bg-white/[0.02]">
-        <h3 class="font-display text-lg font-semibold text-ink-900 dark:text-ink-50">Weiterverwenden</h3>
-        <p class="mt-2 text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-          Quelltext und Inhalte stehen unter CC BY-SA 4.0 beziehungsweise MIT.
-          Kopieren, anpassen und im eigenen Kollegium verteilen ist ausdrücklich erwünscht –
-          <a href="/kontakt" class="underline underline-offset-2 hover:text-accent-700 dark:hover:text-teal-200">Rückmeldungen</a> ebenso.
-        </p>
-      </div>
-    </div>
-  </section>
+      <p class="wz-weiter">
+        <span>Und die Aufgaben selbst?</span>
+        <a class="p-pfeil" href="/themen/">Übungsgeneratoren nach Thema</a>
+        <a class="p-pfeil" href="/quizzes/">Diagnostische Fragen</a>
+        <a class="p-pfeil" href="/ausb/">Handreichungen für die Ausbildung</a>
+      </p>
+    </section>
+  </div>
 </BaseLayout>
+
+<style>
+  kbd { padding: 0 0.35rem; border: 1px solid var(--p-linie-stark); border-radius: 0.3rem; font-family: var(--p-sans); font-size: 0.82em; background: var(--p-flaeche); }
+  .wz-filter { margin: 1.6rem 0 0; }
+  .wz-status { min-height: 1.3rem; margin: 0.7rem 0 0; font-family: var(--p-sans); font-size: 0.86rem; color: var(--p-leise); }
+  .wz-gruppe { scroll-margin-top: 5rem; padding-bottom: 0.4rem; }
+  .wz-band-text { font-weight: 400; letter-spacing: 0; text-transform: none; font-size: 0.9rem; color: var(--p-blass); }
+  .wz-liste { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2.5rem; }
+  @media (max-width: 820px) { .wz-liste { grid-template-columns: minmax(0, 1fr); } .wz-band-text { display: none; } }
+  .wz-eintrag { display: grid; gap: 0.35rem; align-content: start; padding: 0.95rem 0; border-bottom: 1px solid var(--p-linie); }
+  .wz-kopf { display: block; padding: 0.2rem 0.5rem; margin: -0.2rem -0.5rem 0; border-radius: 0.6rem; text-decoration: none; color: var(--p-text); transition: background .15s; }
+  .wz-kopf:hover { background: color-mix(in srgb, var(--p-akzent-flaeche) 70%, transparent); }
+  .wz-kopf:hover .p-zeile-titel { color: var(--p-akzent-stark); }
+  .wz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; margin: 0; font-family: var(--p-sans); font-size: 0.82rem; color: var(--p-leise); cursor: pointer; list-style: none; }
+  .wz-meta::-webkit-details-marker { display: none; }
+  .wz-auf { margin-left: auto; font-size: 0.84rem; text-decoration: underline; text-decoration-color: var(--p-linie-stark); text-underline-offset: 0.2em; }
+  .wz-meta:hover .wz-auf { color: var(--p-akzent-stark); }
+  .wz-mehr[open] .wz-auf { color: var(--p-stark); }
+  .wz-meta [data-rolle='Regie'] { border-color: color-mix(in srgb, var(--p-akzent) 45%, transparent); color: var(--p-akzent-stark); }
+  .wz-meta [data-rolle='Schülergerät'] { border-color: color-mix(in srgb, var(--p-gut) 50%, transparent); color: var(--p-gut); }
+  .wz-mehr > div { padding-top: 0.6rem; font-size: 0.95rem; line-height: 1.6; color: var(--p-text); }
+  .wz-mehr > div p { margin: 0 0 0.6rem; }
+  .wz-fund { display: grid; gap: 0.15rem; justify-items: start; }
+  .wz-fund b { font-family: var(--p-sans); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--p-leise); }
+
+  .wz-fuss { margin-top: clamp(2.5rem, 6vw, 4rem); padding-top: clamp(2rem, 4vw, 3rem); border-top: 1px solid var(--p-linie); }
+  .wz-drei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1.6rem 2.5rem; }
+  .wz-drei p { margin: 0.4rem 0 0; font-size: 0.97rem; line-height: 1.6; color: var(--p-text); }
+  .wz-weiter { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem 2rem; margin: 2.2rem 0 0; }
+  .wz-weiter > span { font-family: var(--p-display); font-size: 1.3rem; font-weight: 600; color: var(--p-stark); }
+</style>
+
+<script>
+  const feld = document.getElementById('wz-suche') as HTMLInputElement | null;
+  const status = document.getElementById('wz-status');
+  const leer = document.getElementById('wz-leer');
+  const eintraege = Array.from(document.querySelectorAll<HTMLElement>('.wz-eintrag'));
+  const gruppen = Array.from(document.querySelectorAll<HTMLElement>('.wz-gruppe'));
+  const knoepfe = Array.from(document.querySelectorAll<HTMLButtonElement>('#wz-rolle button'));
+  const falten = (s: string) => s.toLowerCase().replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+  const texte = new Map(eintraege.map((e) => [e, falten(e.dataset.text ?? '')]));
+  let rolle = 'alle';
+
+  function filtern() {
+    const worte = falten(feld?.value.trim() ?? '').split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const e of eintraege) {
+      const passt = (rolle === 'alle' || e.dataset.rolle === rolle) && worte.every((w) => texte.get(e)!.includes(w));
+      e.hidden = !passt;
+      if (passt) n++;
+    }
+    for (const g of gruppen) g.hidden = !g.querySelector('.wz-eintrag:not([hidden])');
+    if (status) status.textContent = rolle !== 'alle' || worte.length > 0 ? `${n} von ${eintraege.length} Werkzeugen` : '';
+    if (leer) leer.hidden = n > 0;
+  }
+  knoepfe.forEach((k) => k.addEventListener('click', () => {
+    rolle = k.dataset.rolle ?? 'alle';
+    knoepfe.forEach((b) => b.setAttribute('aria-pressed', String(b === k)));
+    filtern();
+  }));
+  feld?.addEventListener('input', filtern);
+</script>

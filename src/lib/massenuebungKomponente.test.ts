@@ -62,7 +62,7 @@ describe('Übungsgeneratoren-Registry', () => {
       const quelle = fs.readFileSync(path.join(seitenVerzeichnis, `${slug}.astro`), 'utf8');
       expect(quelle, slug).toContain(`uebungsgenerator('${slug}')`);
       expect(quelle, slug).toContain(`variant="${slug}"`);
-      expect(quelle, slug).toContain(`backHref="/themen#thema-${slug}"`);
+      expect(quelle, slug).toContain(`backHref="/themen/${slug}/#thema-${slug}"`);
     }
   });
 

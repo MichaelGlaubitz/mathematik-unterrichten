@@ -47,3 +47,38 @@ export const gruppen: Gruppe[] = [
   },
 ];
 
+
+/**
+ * Entschlackte Kopfleiste (12/2026): vier direkte Wege, alles Weitere unter
+ * „Mehr“. Die vier folgen dem, was Lehrkräfte hier suchen: ein Thema, eine
+ * fertige Stunde, Aufgaben, ein Werkzeug für den Beamer.
+ */
+export const hauptpunkte: Punkt[] = [
+  { href: '/themen/', label: 'Themen' },
+  { href: '/stunden/', label: 'Stunden' },
+  { href: '/aufgaben/', label: 'Aufgaben' },
+  { href: '/werkzeuge/', label: 'Werkzeuge' },
+];
+
+export const mehrGruppen: Gruppe[] = [
+  {
+    label: 'Didaktik',
+    punkte: [
+      { href: '/konzept/', label: 'Das KLAR-Konzept', hinweis: 'Der Stundenablauf in vier Schritten' },
+      { href: '/fehlvorstellungen/', label: 'Fehlvorstellungen', hinweis: 'Katalog mit Gegenmitteln' },
+      { href: '/quizzes/', label: 'Diagnostische Fragen', hinweis: 'Jede falsche Antwort ein Denkfehler' },
+      { href: '/methoden/', label: 'Methodenkoffer', hinweis: `Methoden in je drei Schritten` },
+      { href: '/blog/', label: 'Blog', hinweis: 'Didaktik kurz und praxisnah' },
+    ],
+  },
+  {
+    label: 'Außerdem',
+    punkte: [
+      { href: '/material/', label: 'Interaktives Material', hinweis: 'Für iPad und PC' },
+      { href: '/ki/', label: 'KI-Prompts', hinweis: 'Erprobt, zum Kopieren' },
+      { href: '/ausb/', label: 'Hamelner Seminar', hinweis: 'Handreichungen fürs Referendariat' },
+      { href: '/fortbildung/', label: 'Fortbildung', hinweis: 'Für Fachschaften und Seminare' },
+      { href: '/ueber/', label: 'Über diese Seite', hinweis: 'Wer hier schreibt' },
+    ],
+  },
+];

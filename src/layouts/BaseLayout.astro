@@ -3,6 +3,7 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Einwilligung from '../components/Einwilligung.astro';
 import '../styles/global.css';
+import '../styles/papier.css';
 
 export interface Props {
   title: string;
@@ -138,9 +139,8 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
     <script is:inline>
       (function () {
         try {
-          var stored = localStorage.getItem('mu-theme');
-          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-          var dark = stored === 'dark' || (stored === null && prefersDark);
+          // Hell ist der Normalfall; dunkel nur, wenn es jemand gewählt hat.
+          var dark = localStorage.getItem('mu-theme') === 'dark';
           if (dark) document.documentElement.classList.add('dark');
         } catch (e) {}
       })();
@@ -187,7 +187,7 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
   </head>
 
   <body
-    class="min-h-screen mu-page-bg text-ink-800 antialiased font-sans dark:text-ink-200"
+    class="min-h-screen p-grund mu-page-bg text-ink-800 antialiased font-sans dark:text-ink-200"
     data-gh-repo={githubRepo}
     data-gh-branch={githubBranch}
   >
@@ -208,52 +208,62 @@ const githubBranch = (import.meta.env.PUBLIC_GITHUB_BRANCH as string | undefined
 
     <Einwilligung />
 
-    {/* KaTeX Auto-Render: rendert $...$ und $$...$$ im fertigen DOM (auch in dynamisch eingefuegtem Quiz-Inhalt). */}
-    <script
-      defer
-      src="/katex/katex.min.js"
-    ></script>
-    <script
-      defer
-      src="/katex/auto-render.min.js"
-      onload="renderMathInElement(document.body, {
-        delimiters: [
-          {left: '$$', right: '$$', display: true},
-          {left: '$',  right: '$',  display: false}
-        ],
-        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
-        ignoredClasses: ['katex', 'mu-katex-skip'],
-        throwOnError: false
-      });"
-    ></script>
-
+    {/*
+      Formelsatz nur bei Bedarf: KaTeX (rund 280 KB) wird erst geladen, wenn auf
+      der Seite wirklich $…$ steht oder ein Baustein nachträglich Formeln
+      einfügt. Bausteine rufen window.renderMathInElement auf – bis das echte
+      Skript da ist, sammelt ein Platzhalter die Aufrufe und spielt sie ab.
+    */}
     <script is:inline>
-      // Re-Render nach Quiz-Interaktionen (Optionen-Auswahl, Reset, etc.):
-      // Die Quiz-Komponente fuegt Inhalt dynamisch ein - KaTeX muss dann erneut laufen.
-      document.addEventListener('quiz:rerender', () => {
-        if (typeof window.renderMathInElement === 'function') {
-          window.renderMathInElement(document.body, {
-            delimiters: [
-              { left: '$$', right: '$$', display: true },
-              { left: '$',  right: '$',  display: false }
-            ],
-            ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
-            ignoredClasses: ['katex', 'mu-katex-skip'],
-            throwOnError: false
+      (function () {
+        var opt = {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option'],
+          ignoredClasses: ['katex', 'mu-katex-skip'],
+          throwOnError: false
+        };
+        var wartend = [];
+        var laedt = false;
+        function skript(src, dann) {
+          var s = document.createElement('script');
+          s.src = src; s.onload = dann; document.head.appendChild(s);
+        }
+        function platzhalter(el, o) { wartend.push([el, o || opt]); lade(); }
+        function lade() {
+          if (laedt) return;
+          laedt = true;
+          skript('/katex/katex.min.js', function () {
+            skript('/katex/auto-render.min.js', function () {
+              // auto-render hat window.renderMathInElement jetzt durch das echte ersetzt
+              if (window.renderMathInElement === platzhalter) return;
+              var w = wartend; wartend = [];
+              w.forEach(function (a) { try { window.renderMathInElement(a[0], a[1]); } catch (e) {} });
+            });
           });
         }
-      });
-    </script>
-
-    <script is:inline>
-      // Bausteine mit .mu-auftauchen gleiten beim ersten Sichtkontakt herein.
-      (function () {
-        var el = document.querySelectorAll('.mu-auftauchen');
-        if (!('IntersectionObserver' in window)) { el.forEach(function (e) { e.classList.add('ist-da'); }); return; }
-        var io = new IntersectionObserver(function (eintraege) {
-          eintraege.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('ist-da'); io.unobserve(e.target); } });
-        }, { rootMargin: '0px 0px -8% 0px' });
-        el.forEach(function (e) { io.observe(e); });
+        window.renderMathInElement = platzhalter;
+        window.muFormelsatz = function (el) { window.renderMathInElement(el || document.body, opt); };
+        function pruefe() {
+          // Nur sichtbarer Text zählt – Skripte enthalten selbst Dollarzeichen.
+          var lauf = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (n) {
+              var p = n.parentNode && n.parentNode.nodeName;
+              return p === 'SCRIPT' || p === 'STYLE' || p === 'TEXTAREA' || p === 'NOSCRIPT'
+                ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+            }
+          });
+          var n, zahl = 0;
+          while ((n = lauf.nextNode())) {
+            var t = n.nodeValue, i = t.indexOf('$');
+            while (i >= 0) { if (++zahl >= 2) { window.muFormelsatz(); return; } i = t.indexOf('$', i + 1); }
+          }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pruefe); else pruefe();
+        // Bausteine, die Inhalt nachträglich einfügen (Quiz, Übungen), melden sich so:
+        document.addEventListener('quiz:rerender', function () { window.muFormelsatz(); });
       })();
     </script>
 
