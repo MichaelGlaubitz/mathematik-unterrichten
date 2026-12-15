@@ -1,44 +1,71 @@
 ---
 /**
- * Eingangsseite (12/2026): zwei Türen, „Für Lehrkräfte“ und „Für Schülerinnen
- * und Schüler“.
+ * Eingangsseite (Neubau 15.12.2026 mit dem Skill wow-sites, Bildmodus).
+ * Die Fassung davor (zwei Türen auf Schwarz) steht in Git unter der Marke
+ * sicherung-2026-12-15-live.
  *
- * Wer eine Tür nimmt, dessen Browser merkt sich die Wahl (localStorage,
- * Schlüssel „mu-zielgruppe“); beim nächsten Aufruf von / springt ein kleines
- * Skript im Kopf noch vor dem ersten Bild auf die gewählte Seite. Mit /?wahl
- * erscheint die Eingangsseite trotzdem. Gewechselt wird über den Umschalter in
- * der Kopfleiste beider Seiten, der die Wahl mit umstellt.
+ * Ein Gegenstand trägt die Seite: ein Dodekaeder aus Ahorn auf dem Lehrerpult,
+ * im leeren Klassenzimmer bei Sonnenuntergang. Sechs Bildschirme:
+ *   1. Tiefenbühne: die Szene in Ebenen (Platte, Körper, Zirkel, Kreide),
+ *      Scrollen und Zeiger schieben sie gegeneinander.
+ *   2. Teilchen: der Körper zerfällt in Punkte, die sich zu echten Zahlen der
+ *      Seite ordnen (Stunden, Diagnosequizze, Trainer) und wieder zum Körper.
+ *   3. Zwei Türen: dasselbe Pult zweimal (Lehrkraft, Schüler), pixelgleich;
+ *      Halten flutet vom einen ins andere, Scrollen auch.
+ *   4. Tafel: eine Diagnosefrage, die Erklärung liegt unter Raureif, den der
+ *      Zeiger wegwischt; eine Antwort oder Scrollen löst ihn ganz.
+ *   5. Ring: die zwölf Flächen des Körpers, zwölf Seiten des Fachs, kreisen
+ *      um ihn.
+ *   6. Fragen und die beiden Türen noch einmal.
  *
- * Ohne Skript sind die Türen gewöhnliche Links.
+ * Wer schon gewählt hat, springt wie bisher noch vor dem ersten Bild auf seine
+ * Seite (localStorage „mu-zielgruppe“); /?wahl zeigt die Eingangsseite trotzdem.
+ * Ohne Skript und bei „weniger Bewegung“ steht jede Szene als fertiges Bild da.
+ * Bilder: Nano Banana 3 über fal.ai, in public/eingang/.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { bilder } from '../lib/bilder';
+import { getCollection } from 'astro:content';
+import { werkzeuge } from '../lib/werkzeuge';
 
-const tueren = [
-  {
-    wahl: 'lehrkraefte',
-    href: '/lehrkraefte/',
-    bild: 'tafel' as const,
-    kicker: 'Für Lehrkräfte',
-    titel: 'Gute Stunden sind <em>kein Zufall.</em>',
-    satz: 'Fertige Stunden nach KLAR, Aufgabenfolgen, Diagnosefragen, Fehlvorstellungen und Werkzeuge für den Beamer.',
-    weiter: 'Zum Unterricht',
-  },
-  {
-    wahl: 'schueler',
-    href: '/schueler/',
-    bild: 'nautilus' as const,
-    kicker: 'Für Schülerinnen und Schüler',
-    titel: 'Üben, bis es <em>sitzt.</em>',
-    satz: 'Trainer, die vormachen und immer neue Aufgaben stellen, und deine Klassenseite mit dem Code deiner Lehrkraft.',
-    weiter: 'Zum Üben',
-  },
+// Die Zahlen werden beim Bauen gezählt, sie stimmen also immer.
+const diagnosefragen = (await getCollection('quizzes', ({ data }) => !data.entwurf)).reduce((s, q) => s + q.data.fragen.length, 0);
+const trainer = Object.keys(import.meta.glob('./uebung/*.astro')).length;
+
+const fakten = [
+  { zahl: String(diagnosefragen), wort: 'Diagnosefragen' },
+  { zahl: String(trainer), wort: 'Trainer zum Üben' },
+  { zahl: String(werkzeuge.length), wort: 'Werkzeuge für den Beamer' },
+];
+
+// Lage der Ebenen in Prozent der Platte (aus der Zerlegung, beschnitten)
+const quer = [
+  { name: 'koerper', tiefe: 0.45, left: 53.088, top: 39.412, width: 17.831, alt: 'Ein Dodekaeder aus Ahorn auf dem Lehrerpult' },
+  { name: 'zirkel', tiefe: 1, left: 0, top: 76.928, width: 39.191, alt: '' },
+  { name: 'kreide', tiefe: 1, left: 81.838, top: 83.791, width: 18.162, alt: '' },
+];
+const hoch = [
+  { name: 'koerper', tiefe: 0.45, left: 43.333, top: 55.956, width: 39.477, alt: 'Ein Dodekaeder aus Ahorn auf dem Lehrerpult' },
+  { name: 'zirkel', tiefe: 1, left: 0, top: 79.485, width: 42.288, alt: '' },
+  { name: 'kreide', tiefe: 1, left: 76.667, top: 80.515, width: 23.333, alt: '' },
+];
+
+const flaechen = [
+  'Grundvorstellungen', 'Darstellen', 'Erklären', 'Üben', 'Aufgaben', 'Problemlösen',
+  'Modellieren', 'Begründen', 'Sprache', 'Diagnose', 'Rückmeldung', 'Planen',
+];
+
+const fragen = [
+  { f: 'Kostet das etwas?', a: 'Nein. Alles ist kostenlos und ohne Anmeldung nutzbar.' },
+  { f: 'Wer steckt dahinter?', a: 'Dr. Michael Glaubitz: Mathematik und Physik, Lehrerausbildung, Schulleitung.' },
+  { f: 'Was speichert die Seite?', a: 'Nur deine Wahl hier, in deinem Browser. Statistik erst nach deiner Einwilligung.' },
+  { f: 'Wie wechsle ich die Seite?', a: 'Oben rechts in der Kopfleiste, jederzeit.' },
 ];
 ---
 
 <BaseLayout
   title="mathematik-unterrichten"
   beschreibung="Mathematik unterrichten und lernen: für Lehrkräfte fertige Stunden, Aufgabenfolgen und Diagnosefragen, für Schülerinnen und Schüler Trainer mit immer neuen Aufgaben – kostenlos und ohne Anmeldung."
+  ogBild="/eingang/og.jpg"
   sourceFile="src/pages/index.astro"
   buehne
 >
@@ -52,87 +79,599 @@ const tueren = [
       } catch (e) {}
     })();
   </script>
+  <link slot="kopf" rel="preload" as="image" href="/eingang/quer-platte.webp" media="(min-aspect-ratio: 4/5)" />
+  <link slot="kopf" rel="preload" as="image" href="/eingang/hoch-platte.webp" media="(max-aspect-ratio: 4/5)" />
 
-  <div class="ein">
-    <header class="ein-kopf">
-      <span class="ein-marke">mathematik<span>·</span>unterrichten</span>
-      <p>Für wen darf es sein?</p>
+  <svg class="eg-defs" width="0" height="0" aria-hidden="true">
+    <filter id="eg-goo">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b" />
+      <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10" />
+    </filter>
+  </svg>
+
+  <div class="eg">
+    <header class="eg-kopf" data-kopf>
+      <a class="eg-marke" href="/?wahl">mathematik<span>·</span>unterrichten</a>
+      <nav aria-label="Bereiche">
+        <a href="/lehrkraefte/" data-zielgruppe-wahl="lehrkraefte">Lehrkräfte</a>
+        <a href="/schueler/" data-zielgruppe-wahl="schueler">Schüler</a>
+        <a href="#fragen">Fragen</a>
+      </nav>
     </header>
 
-    <div class="ein-tueren">
-      {tueren.map((t, i) => {
-        const b = bilder[t.bild];
-        return (
-          <a class="ein-tuer" href={t.href} data-zielgruppe-wahl={t.wahl}>
-            {b && (
-              <img
-                src={`/bilder/${t.bild}-1200.jpg`}
-                srcset={b.srcset}
-                sizes="(min-width: 860px) 50vw, 100vw"
-                alt=""
-                width={b.breite}
-                height={b.hoehe}
-                style={b.ausschnitt ? `object-position:${b.ausschnitt}` : undefined}
-                loading="eager"
-                fetchpriority={i === 0 ? 'high' : 'auto'}
-                decoding="async"
-              />
-            )}
-            <span class="ein-wort">
-              <span class="ein-kicker">{t.kicker}</span>
-              <span class="ein-titel" set:html={t.titel} />
-              <span class="ein-satz">{t.satz}</span>
-              <span class="ein-weiter">{t.weiter}</span>
+    <!-- 1 · Tiefenbühne -->
+    <section class="eg-tiefe" data-tiefe aria-labelledby="eg-titel">
+      <div class="eg-buehne">
+        <div class="eg-rahmen eg-quer">
+          <img class="eg-ebene" data-tiefe-wert="0" src="/eingang/quer-platte.webp" alt="" style="left:0;top:0;width:100%" fetchpriority="high" />
+          {quer.map((e) => (
+            <img class:list={['eg-ebene', { 'eg-nah': e.tiefe === 1 }]} data-tiefe-wert={e.tiefe} src={`/eingang/quer-${e.name}.webp`} alt={e.alt} style={`left:${e.left}%;top:${e.top}%;width:${e.width}%`} />
+          ))}
+        </div>
+        <div class="eg-rahmen eg-hoch">
+          <img class="eg-ebene" data-tiefe-wert="0" src="/eingang/hoch-platte.webp" alt="" style="left:0;top:0;width:100%" />
+          {hoch.map((e) => (
+            <img class:list={['eg-ebene', { 'eg-nah': e.tiefe === 1 }]} data-tiefe-wert={e.tiefe} src={`/eingang/hoch-${e.name}.webp`} alt={e.alt} style={`left:${e.left}%;top:${e.top}%;width:${e.width}%`} />
+          ))}
+        </div>
+        <div class="eg-schatten" aria-hidden="true"></div>
+        <div class="eg-aufmacher">
+          <h1 id="eg-titel">Mathematik, die man <em>versteht.</em></h1>
+          <p>Kostenlos. Ohne Anmeldung.</p>
+          <div class="eg-knoepfe">
+            <span class="venom" data-venom>
+              <span class="venom-goo" aria-hidden="true"><span class="venom-leib"></span><i></i><i></i><i></i><i></i></span>
+              <a class="venom-knopf" href="/lehrkraefte/" data-zielgruppe-wahl="lehrkraefte">Für Lehrkräfte</a>
             </span>
-          </a>
-        );
-      })}
-    </div>
+            <a class="eg-pfeil" href="/schueler/" data-zielgruppe-wahl="schueler"><span>Zum Üben</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
 
-    <p class="ein-fuss">
-      Dein Browser merkt sich die Wahl. Wechseln geht jederzeit oben rechts in der Kopfleiste.
-      <span>Bilder: KI-generiert (Nano Banana 2.1 über fal.ai)</span>
-    </p>
+    <!-- 2 · Teilchen, die die Zahlen schreiben -->
+    <section class="eg-teilchen" data-teilchen data-fakten={JSON.stringify(fakten)} aria-labelledby="eg-fakten-titel">
+      <h2 id="eg-fakten-titel" class="eg-nur-lesbar">Was es hier gibt</h2>
+      <div class="eg-buehne">
+        <canvas aria-hidden="true"></canvas>
+        <img class="eg-teilchen-bild" src="/eingang/dodekaeder.webp" alt="" />
+      </div>
+      <ul class="eg-fakten">
+        {fakten.map((f) => <li><strong>{f.zahl}</strong> {f.wort}</li>)}
+      </ul>
+    </section>
+
+    <!-- 3 · Zwei Türen -->
+    <section class="eg-tueren" id="tueren" data-tueren aria-label="Zwei Türen">
+      <div class="eg-buehne">
+        <div class="eg-pult" data-pult>
+          <img class="eg-pult-unten" src="/eingang/pult-schueler.webp" alt="Das Pult einer Schülerin: Heft mit Parabel, Tablet, Bleistift" loading="lazy" />
+          <img class="eg-pult-oben" src="/eingang/pult-lehrer.webp" alt="Das Pult einer Lehrkraft: Hefte, Geodreieck, Zirkel, Kreide" loading="lazy" />
+        </div>
+        <div class="eg-tuer eg-tuer-l">
+          <h2>Für Lehrkräfte</h2>
+          <p>Stunden nach KLAR, Aufgabenfolgen, Diagnosefragen, Werkzeuge für den Beamer.</p>
+          <a href="/lehrkraefte/" data-zielgruppe-wahl="lehrkraefte">Zum Unterricht</a>
+        </div>
+        <div class="eg-tuer eg-tuer-s">
+          <h2>Für Schülerinnen und Schüler</h2>
+          <p>Trainer, die vormachen, und deine Klassenseite mit dem Code deiner Lehrkraft.</p>
+          <a href="/schueler/" data-zielgruppe-wahl="schueler">Zum Üben</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 · Tafel mit Raureif -->
+    <section class="eg-tafel" data-tafel aria-labelledby="eg-frage">
+      <div class="eg-buehne">
+        <img class="eg-tafel-bild" src="/eingang/tafel.webp" alt="" loading="lazy" />
+        <div class="eg-tafel-unter" data-tafel-antwort>
+          <p class="eg-loesung"><strong>0,8</strong> ist größer.</p>
+          <p>Wer 0,75 wählt, denkt: mehr Stellen, größere Zahl. Solche Fehler zeigen, wie gedacht wurde.</p>
+          <a href="/quizzes/" data-zielgruppe-wahl="lehrkraefte">Zu den Diagnosefragen</a>
+        </div>
+        <canvas class="eg-reif" aria-hidden="true"></canvas>
+        <div class="eg-tafel-frage">
+          <h2 id="eg-frage">Welche Zahl ist größer?</h2>
+          <div class="eg-wahl" role="group" aria-label="Antworten">
+            <button type="button" data-antwort="richtig">0,8</button>
+            <button type="button" data-antwort="falsch">0,75</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 · Ring der zwölf Flächen -->
+    <section class="eg-ring" data-ring aria-labelledby="eg-ring-titel">
+      <div class="eg-buehne">
+        <h2 id="eg-ring-titel">Zwölf Flächen. <em>Ein Fach.</em></h2>
+        <div class="eg-ring-raum">
+          <div class="eg-ring-welt">
+            <img src="/eingang/dodekaeder.webp" alt="" loading="lazy" />
+            <ul class="eg-ring-kreis" data-ring-kreis>
+              {flaechen.map((w, i) => <li style={`--i:${i}`}>{w}</li>)}
+            </ul>
+          </div>
+        </div>
+        <a class="eg-ring-link" href="/themen/" data-zielgruppe-wahl="lehrkraefte">Alle Themen</a>
+      </div>
+    </section>
+
+    <!-- 6 · Fragen und Wahl -->
+    <section class="eg-schluss" id="fragen" aria-labelledby="eg-schluss-titel">
+      <h2 id="eg-schluss-titel">Für wen darf es sein?</h2>
+      <div class="eg-knoepfe">
+        <span class="venom" data-venom>
+          <span class="venom-goo" aria-hidden="true"><span class="venom-leib"></span><i></i><i></i><i></i><i></i></span>
+          <a class="venom-knopf" href="/lehrkraefte/" data-zielgruppe-wahl="lehrkraefte">Für Lehrkräfte</a>
+        </span>
+        <a class="eg-pfeil" href="/schueler/" data-zielgruppe-wahl="schueler"><span>Zum Üben</span></a>
+      </div>
+      <dl class="eg-fragen">
+        {fragen.map((q) => (
+          <div>
+            <dt>{q.f}</dt>
+            <dd>{q.a}</dd>
+          </div>
+        ))}
+      </dl>
+      <p class="eg-herkunft">Bilder: KI-generiert (Nano Banana 3 über fal.ai)</p>
+    </section>
   </div>
 </BaseLayout>
 
-<style>
-  .ein { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; background: #0b0b0c; color: #e3dccd; font-family: var(--p-sans); }
-  .ein-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.3rem var(--p-rand) 1.1rem; }
-  .ein-marke { font-family: var(--p-display); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #fbf8f1; }
-  .ein-marke span { margin: 0 0.15em; color: #e08a5c; }
-  .ein-kopf p { margin: 0; font-family: var(--p-display); font-style: italic; font-size: 1.35rem; color: #b5aa92; }
+<style is:global>
+  .eg {
+    --grund: #0b0b0c;
+    --tinte: #f4eee2;
+    --leise: #cfc4ae;
+    --akzent: #e08a5c;
+    --rand: clamp(1.15rem, 4vw, 2.75rem);
+    --ein: cubic-bezier(0.16, 1, 0.3, 1);
+    background: var(--grund);
+    color: var(--tinte);
+    font-family: var(--p-sans);
+    font-size: 1.0625rem;
+  }
+  .eg-defs { position: absolute; width: 0; height: 0; }
+  .eg h1, .eg h2 { font-family: var(--p-display); font-weight: 500; letter-spacing: -0.01em; hyphens: auto; -webkit-hyphens: auto; margin: 0; }
+  .eg em { font-style: italic; color: var(--akzent); }
+  .eg a { color: inherit; }
+  .eg-nur-lesbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-  .ein-tueren { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgb(246 242 232 / 0.14); }
-  @media (max-width: 859px) { .ein-tueren { grid-template-columns: 1fr; } }
+  /* Kopfleiste */
+  .eg-kopf { position: fixed; inset: 0 0 auto; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem var(--rand); transition: background-color .3s, padding .3s; }
+  .eg-kopf.ist-unten { background: rgb(11 11 12 / 0.86); padding-block: 0.7rem; }
+  .eg-marke { font-family: var(--p-display); font-weight: 600; font-size: 1rem; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; white-space: nowrap; }
+  .eg-marke span { margin: 0 0.15em; color: var(--akzent); }
+  .eg-kopf nav { display: flex; gap: clamp(0.9rem, 2.4vw, 2rem); }
+  .eg-kopf nav a { font-weight: 600; font-size: 0.95rem; text-decoration: none; padding: 0.6rem 0; text-shadow: 0 1px 14px rgb(0 0 0 / 0.6); }
+  .eg-kopf nav a:hover { color: var(--akzent); }
+  @media (max-width: 560px) {
+    .eg-marke { font-size: 0.78rem; letter-spacing: 0.12em; white-space: normal; line-height: 1.15; }
+    .eg-marke span { display: block; width: 0; height: 0; overflow: hidden; }
+    .eg-kopf nav { gap: 1rem; }
+    .eg-kopf nav a[href="#fragen"] { display: none; }
+  }
 
-  .ein-tuer { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(19rem, 46svh, 40rem); padding: clamp(1.6rem, 4vw, 3.4rem) var(--p-rand); overflow: hidden; color: inherit; text-decoration: none; background: #0b0b0c; }
-  @media (min-width: 860px) { .ein-tuer { min-height: 0; } }
-  .ein-tuer img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; transition: opacity .5s, transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
-  .ein-tuer::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0b0b0c 8%, rgb(11 11 12 / 0.72) 45%, rgb(11 11 12 / 0.25)); }
-  .ein-tuer:hover img, .ein-tuer:focus-visible img { opacity: 0.95; transform: scale(1.03); }
-  .ein-tuer:focus-visible { outline: 2px solid #e08a5c; outline-offset: -6px; }
+  .eg-buehne { position: relative; height: 100vh; height: 100dvh; overflow: hidden; }
+  .mu-js .eg-tiefe, .mu-js .eg-teilchen, .mu-js .eg-tueren, .mu-js .eg-tafel, .mu-js .eg-ring { position: relative; }
+  .mu-js .eg-tiefe .eg-buehne, .mu-js .eg-teilchen .eg-buehne, .mu-js .eg-tueren .eg-buehne, .mu-js .eg-tafel .eg-buehne, .mu-js .eg-ring .eg-buehne { position: sticky; top: 0; }
+  .mu-js .eg-tiefe { height: 240vh; }
+  .mu-js .eg-teilchen { height: 520vh; }
+  .mu-js .eg-tueren { height: 260vh; }
+  .mu-js .eg-tafel { height: 220vh; }
+  .mu-js .eg-ring { height: 280vh; }
 
-  .ein-wort { display: grid; gap: 0.7rem; max-width: 30rem; }
-  .ein-kicker { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #e08a5c; }
-  .ein-titel { font-family: var(--p-display); font-size: clamp(2.4rem, 4.6vw, 3.9rem); font-weight: 500; line-height: 1.02; color: #fbf8f1; text-shadow: 0 1px 24px rgb(11 11 12 / 0.55); }
-  .ein-titel :global(em) { font-style: italic; color: #f0a57d; }
-  .ein-satz { font-family: var(--p-lese); font-size: 1.02rem; line-height: 1.6; color: #e3dccd; }
-  .ein-weiter { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; margin-top: 0.4rem; padding: 0.7rem 1.25rem; border: 1px solid rgb(246 242 232 / 0.4); border-radius: 999px; font-weight: 600; color: #fbf8f1; transition: background .2s, border-color .2s; }
-  .ein-weiter::after { content: '→'; transition: translate .2s; }
-  .ein-tuer:hover .ein-weiter { background: #e08a5c; border-color: #e08a5c; color: #0b0b0c; }
-  .ein-tuer:hover .ein-weiter::after { translate: 3px 0; }
+  /* 1 · Tiefenbühne */
+  .eg-rahmen { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 16 / 9; width: max(100vw, 177.78vh); }
+  .eg-hoch { display: none; aspect-ratio: 9 / 16; width: max(100vw, 56.25vh); }
+  @media (max-aspect-ratio: 4/5) { .eg-quer { display: none; } .eg-hoch { display: block; } }
+  .eg-ebene { position: absolute; max-width: none; will-change: transform; filter: brightness(0.86) saturate(1.05); }
+  .eg-nah { filter: brightness(0.8) blur(calc(1.5px + var(--p, 0) * 5px)); }
+  .eg-schatten { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 80% at 18% 20%, rgb(11 11 12 / 0.72), rgb(11 11 12 / 0) 62%), linear-gradient(0deg, rgb(11 11 12 / calc(var(--p, 0) * 1.6)), rgb(11 11 12 / calc(var(--p, 0) * 1.6))); }
+  .eg-aufmacher { position: absolute; left: var(--rand); top: clamp(6rem, 20vh, 12rem); max-width: min(40rem, 88vw); opacity: calc(1 - var(--p, 0) * 2.6); transform: translateY(calc(var(--p, 0) * -8vh)); }
+  .eg-aufmacher h1 { font-size: clamp(3rem, min(8.4vw, 13.5vh), 8.25rem); line-height: 0.92; text-shadow: 0 2px 40px rgb(0 0 0 / 0.55); }
+  .eg-aufmacher p { margin: 1.1rem 0 1.8rem; font-size: 1.2rem; font-weight: 600; color: var(--tinte); text-shadow: 0 1px 18px rgb(0 0 0 / 0.7); }
+  .eg-knoepfe { display: flex; flex-wrap: wrap; align-items: center; gap: 1.1rem 2rem; }
+  @media (max-aspect-ratio: 4/5) { .eg-aufmacher { top: clamp(5.5rem, 13vh, 8rem); } }
 
-  .ein-fuss { margin: 0; padding: 1rem var(--p-rand) 1.3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; font-size: 0.86rem; color: #b5aa92; }
-  .ein-fuss span { font-size: 0.75rem; color: #8a7d66; }
+  /* Gift-Knopf: Knopf und Tropfen teilen einen Goo-Filter */
+  .venom { position: relative; display: inline-block; }
+  .venom-goo { position: absolute; inset: -40px; filter: url(#eg-goo); pointer-events: none; }
+  .venom-leib { position: absolute; inset: 40px; border-radius: 999px; background: var(--akzent); }
+  .venom-goo i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; background: var(--akzent); transform: translate(var(--x, 0px), var(--y, 0px)); }
+  .venom-knopf { position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0.85rem 1.7rem; font-weight: 700; font-size: 1.05rem; color: #160d07 !important; text-decoration: none; border-radius: 999px; }
+  .venom-knopf:focus-visible { outline: 2px solid var(--tinte); outline-offset: 4px; }
+  /* Zweiter Weg: Pfeil, der auf seiner Linie läuft */
+  .eg-pfeil { position: relative; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; font-weight: 700; font-size: 1.05rem; text-decoration: none; }
+  .eg-pfeil span { background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1.5px no-repeat; padding-bottom: 2px; transition: background-size .35s var(--ein); }
+  .eg-pfeil::after { content: '→'; transition: transform .35s var(--ein); }
+  .eg-pfeil:hover span { background-size: 0 1.5px; background-position: 100% 100%; }
+  .eg-pfeil:hover::after { transform: translateX(6px); }
 
-  @media (prefers-reduced-motion: reduce) { .ein-tuer img { transition: none; } .ein-tuer:hover img { transform: none; } }
+  /* 2 · Teilchen */
+  .eg-teilchen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .eg-teilchen-bild { display: none; }
+  .eg-fakten { list-style: none; margin: 0; padding: 4rem var(--rand); display: grid; gap: 1rem; }
+  .eg-fakten li { font-family: var(--p-display); font-size: clamp(2rem, 5vw, 4rem); line-height: 1; }
+  .eg-fakten strong { color: var(--akzent); font-weight: 600; font-size: 1.6em; margin-right: 0.2em; }
+  .mu-js .eg-teilchen.hat-gl .eg-fakten { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+  .mu-js .eg-teilchen:not(.hat-gl) { height: auto; }
+  .mu-js .eg-teilchen:not(.hat-gl) .eg-buehne { display: none; }
+
+  /* 3 · Zwei Türen */
+  .eg-pult, .eg-pult img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .eg-pult { --x: 72%; --y: 22%; --r: -90px; filter: brightness(0.78); }
+  .eg-pult-oben { -webkit-mask-image: radial-gradient(circle at var(--x) var(--y), transparent 0, transparent var(--r), #000 calc(var(--r) + 70px)); mask-image: radial-gradient(circle at var(--x) var(--y), transparent 0, transparent var(--r), #000 calc(var(--r) + 70px)); }
+  .eg-tueren .eg-buehne { cursor: crosshair; touch-action: pan-y; }
+  .eg-tueren .eg-buehne::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgb(11 11 12 / 0.92), rgb(11 11 12 / 0) 55%); }
+  .eg-tuer { position: absolute; z-index: 2; bottom: clamp(2rem, 8vh, 5rem); width: min(26rem, 42vw); transition: opacity .4s, transform .5s var(--ein); }
+  .eg-tuer-l { left: var(--rand); }
+  .eg-tuer-s { right: var(--rand); text-align: right; }
+  .eg-tuer h2 { font-size: clamp(2.2rem, 4.2vw, 3.8rem); line-height: 0.95; }
+  .eg-tuer p { margin: 0.8rem 0 1rem; line-height: 1.5; color: var(--leise); }
+  .eg-tuer a { display: inline-block; min-height: 44px; padding: 0.7rem 1.3rem; border: 1px solid rgb(244 238 226 / 0.45); border-radius: 999px; font-weight: 700; text-decoration: none; transition: background .2s, color .2s, border-color .2s; }
+  .eg-tuer a:hover { background: var(--akzent); border-color: var(--akzent); color: #160d07; }
+  .eg-tueren .eg-tuer-s { opacity: 0.45; }
+  .eg-tueren.ist-schueler .eg-tuer-s { opacity: 1; transform: translateY(-6px); }
+  .eg-tueren.ist-schueler .eg-tuer-l { opacity: 0.45; }
+  .eg-tueren:not(.ist-schueler) .eg-tuer-l { transform: translateY(-6px); }
+  @media (max-width: 700px) {
+    .eg-tuer { width: auto; left: var(--rand); right: var(--rand); text-align: left; }
+    .eg-tuer-l { bottom: auto; top: 5rem; }
+    .eg-tuer-s { bottom: 2rem; }
+    .eg-tueren .eg-buehne::before { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(11 11 12 / 0.9), rgb(11 11 12 / 0) 45%); }
+  }
+
+  /* 4 · Tafel */
+  .eg-tafel-bild { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.7); }
+  .eg-tafel-frage, .eg-tafel-unter { position: absolute; z-index: 2; left: var(--rand); right: var(--rand); }
+  .eg-tafel-frage { top: clamp(5rem, 14vh, 9rem); }
+  .eg-tafel-frage h2 { font-size: clamp(2.6rem, min(6vw, 10vh), 6rem); line-height: 0.95; }
+  .eg-wahl { display: flex; gap: 1rem; margin-top: 1.6rem; }
+  .eg-wahl button { min-width: 7rem; min-height: 56px; padding: 0.6rem 1.4rem; font-family: var(--p-display); font-size: 2rem; font-weight: 600; color: var(--tinte); background: rgb(244 238 226 / 0.06); border: 1.5px solid rgb(244 238 226 / 0.5); border-radius: 14px; cursor: pointer; transition: transform .12s, background .2s, border-color .2s; }
+  .eg-wahl button:hover { border-color: var(--tinte); }
+  .eg-wahl button:active { transform: scale(0.96); }
+  .eg-wahl button.ist-richtig { background: var(--akzent); border-color: var(--akzent); color: #160d07; }
+  .eg-wahl button.ist-falsch { border-color: var(--akzent); color: var(--akzent); }
+  .eg-tafel-unter { z-index: 1; bottom: clamp(2.5rem, 12vh, 7rem); max-width: 40rem; font-size: 1.2rem; line-height: 1.5; }
+  .eg-tafel-unter p { margin: 0 0 0.8rem; }
+  .eg-loesung { font-family: var(--p-display); font-size: clamp(2.4rem, 5vw, 4rem); line-height: 1; }
+  .eg-loesung strong { color: var(--akzent); }
+  .eg-tafel-unter a { font-weight: 700; color: var(--akzent); }
+  .eg-reif { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; transition: opacity .9s; touch-action: pan-y; }
+  .eg-reif.ist-weg { opacity: 0 !important; pointer-events: none; }
+
+  /* 5 · Ring */
+  .eg-ring h2 { position: absolute; z-index: 3; left: var(--rand); top: clamp(5rem, 13vh, 8rem); font-size: clamp(2.6rem, min(6vw, 10vh), 6rem); line-height: 0.95; max-width: 12ch; }
+  .eg-ring-raum { position: absolute; inset: 0; display: grid; place-items: center; perspective: 1400px; }
+  .eg-ring-welt { position: relative; width: min(34vw, 46vh); aspect-ratio: 1; transform-style: preserve-3d; }
+  .eg-ring-welt img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateZ(0); filter: drop-shadow(0 30px 50px rgb(0 0 0 / 0.6)); }
+  .eg-ring-kreis { --rad: min(30vw, 40vh); position: absolute; left: 50%; top: 50%; margin: 0; padding: 0; list-style: none; transform-style: preserve-3d; transform: rotateX(-14deg) rotateY(var(--dreh, 0deg)); }
+  .eg-ring-kreis li { position: absolute; left: 0; top: 0; translate: -50% -50%; white-space: nowrap; font-family: var(--p-display); font-weight: 600; font-size: clamp(1.3rem, 2.6vw, 2.4rem); color: var(--tinte); transform: rotateY(calc(var(--i) * 30deg)) translateZ(var(--rad)); backface-visibility: hidden; -webkit-backface-visibility: hidden; text-shadow: 0 2px 20px rgb(0 0 0 / 0.8); }
+  .eg-ring-kreis li:nth-child(odd) { color: var(--akzent); }
+  .eg-ring-link { position: absolute; z-index: 3; right: var(--rand); bottom: clamp(2rem, 8vh, 5rem); font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+  @media (max-width: 700px) { .eg-ring-welt { width: 52vw; } .eg-ring-kreis { --rad: 40vw; } .eg-ring-kreis li { font-size: 1.05rem; } }
+
+  /* 6 · Schluss */
+  .eg-schluss { padding: clamp(5rem, 14vh, 9rem) var(--rand) 3rem; max-width: 1400px; margin: 0 auto; }
+  .eg-schluss h2 { font-size: clamp(3rem, 7vw, 6.5rem); line-height: 0.92; margin-bottom: 2rem; }
+  .eg-fragen { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 2rem 3rem; margin: clamp(4rem, 10vh, 6rem) 0 0; padding-top: 2.5rem; border-top: 1px solid rgb(244 238 226 / 0.16); }
+  .eg-fragen dt { font-family: var(--p-display); font-size: 1.6rem; font-weight: 600; margin-bottom: 0.4rem; }
+  .eg-fragen dd { margin: 0; line-height: 1.55; color: var(--leise); }
+  .eg-herkunft { margin: 3rem 0 0; font-size: 0.8rem; color: #9a8f7a; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mu-js .eg-tiefe, .mu-js .eg-tueren, .mu-js .eg-tafel, .mu-js .eg-ring { height: auto; }
+    .mu-js .eg-teilchen { height: auto; }
+    .eg-buehne { position: relative !important; }
+    .eg-teilchen .eg-buehne { display: none; }
+    .eg-reif { display: none; }
+    .eg-nah { filter: brightness(0.8) blur(1.5px); }
+  }
 </style>
 
-<script is:inline>
-  document.querySelectorAll('[data-zielgruppe-wahl]').forEach(function (a) {
-    a.addEventListener('click', function () {
-      try { localStorage.setItem('mu-zielgruppe', a.getAttribute('data-zielgruppe-wahl')); } catch (e) {}
+<script>
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const klemm = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const glatt = (a: number, b: number, v: number) => { const t = klemm((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+  function fortschritt(el: HTMLElement) {
+    const r = el.getBoundingClientRect();
+    const weg = r.height - innerHeight;
+    return weg > 0 ? klemm(-r.top / weg) : (r.top < 0 ? 1 : 0);
+  }
+  function sichtbar(el: HTMLElement) {
+    const r = el.getBoundingClientRect();
+    return r.bottom > -100 && r.top < innerHeight + 100;
+  }
+
+  // Wahl merken (wie bisher)
+  document.querySelectorAll<HTMLElement>('[data-zielgruppe-wahl]').forEach((a) => {
+    a.addEventListener('click', () => {
+      try { localStorage.setItem('mu-zielgruppe', a.dataset.zielgruppeWahl!); } catch {}
     });
   });
+
+  // Kopfleiste bekommt Grund, sobald die Bühne vorbei ist
+  const kopf = document.querySelector<HTMLElement>('[data-kopf]');
+  const pruefeKopf = () => kopf?.classList.toggle('ist-unten', scrollY > innerHeight * 1.2);
+  addEventListener('scroll', pruefeKopf, { passive: true });
+  pruefeKopf();
+
+  let mx = 0, my = 0;
+  addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
+
+  // 1 · Tiefenbühne
+  const tiefe = document.querySelector<HTMLElement>('[data-tiefe]');
+  function tiefeBild(now: number) {
+    if (!tiefe) return;
+    const p = fortschritt(tiefe);
+    tiefe.style.setProperty('--p', p.toFixed(4));
+    if (sichtbar(tiefe)) {
+      const t = now / 1000;
+      tiefe.querySelectorAll<HTMLElement>('.eg-ebene').forEach((el) => {
+        if (!el.offsetParent && getComputedStyle(el.parentElement!).display === 'none') return;
+        const d = +el.dataset.tiefeWert!;
+        const drift = Math.sin(t * 0.4 + d * 2) * 0.6 * (0.3 + d);
+        const y = -p * 26 * d * d + drift;
+        const s = 1.04 + p * (0.04 + 0.55 * d * d);
+        el.style.transform = `translate3d(${mx * -26 * (d + 0.15)}px, calc(${y}vh + ${my * -14 * (d + 0.15)}px), 0) scale(${s})`;
+      });
+    }
+  }
+
+  // Gift-Knöpfe: Tropfen folgen dem Zeiger an Federn
+  type Tropfen = { el: HTMLElement; x: number; y: number; vx: number; vy: number; k: number; f: number };
+  const knoepfe = [...document.querySelectorAll<HTMLElement>('[data-venom]')].map((v) => ({
+    v,
+    tropfen: [...v.querySelectorAll<HTMLElement>('.venom-goo i')].map((el, i): Tropfen => ({ el, x: 0, y: 0, vx: 0, vy: 0, k: 0.05 + i * 0.022, f: 0.55 + i * 0.12 })),
+  }));
+  let px = -9999, py = -9999;
+  addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; }, { passive: true });
+  function giftBild() {
+    for (const { v, tropfen } of knoepfe) {
+      const r = v.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) continue;
+      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const dx = px - cx, dy = py - cy;
+      const nah = Math.hypot(dx, dy) < Math.max(r.width, 120) * 1.4;
+      for (const tr of tropfen) {
+        const zx = nah ? klemm(dx * tr.f, -r.width / 2 - 26, r.width / 2 + 26) : 0;
+        const zy = nah ? klemm(dy * tr.f, -r.height / 2 - 30, r.height / 2 + 30) : 0;
+        tr.vx = (tr.vx + (zx - tr.x) * tr.k) * 0.82;
+        tr.vy = (tr.vy + (zy - tr.y) * tr.k) * 0.82;
+        tr.x += tr.vx; tr.y += tr.vy;
+        tr.el.style.setProperty('--x', tr.x.toFixed(1) + 'px');
+        tr.el.style.setProperty('--y', tr.y.toFixed(1) + 'px');
+      }
+    }
+  }
+
+  // 2 · Teilchen, die die Zahlen schreiben
+  const teilchen = document.querySelector<HTMLElement>('[data-teilchen]');
+  let teilchenBild: ((now: number) => void) | null = null;
+  async function teilchenStart() {
+    if (!teilchen || ruhig) return;
+    const cv = teilchen.querySelector('canvas')!;
+    const gl = cv.getContext('webgl', { antialias: false, premultipliedAlpha: false });
+    if (!gl) return;
+    const img = teilchen.querySelector<HTMLImageElement>('.eg-teilchen-bild')!;
+    await Promise.all([img.decode().catch(() => {}), document.fonts.ready]);
+    const fakten: { zahl: string; wort: string }[] = JSON.parse(teilchen.dataset.fakten!);
+    const N = innerWidth < 700 ? 9000 : 22000;
+    const schmal = innerWidth / innerHeight < 0.9;
+    const BW = schmal ? 800 : 1200, BH = schmal ? 1000 : 700, A = BW / BH;
+    const off = document.createElement('canvas'); off.width = BW; off.height = BH;
+    const c2 = off.getContext('2d', { willReadFrequently: true })!;
+    const ziehe = (): { pos: Float32Array; col: Float32Array } => {
+      const d = c2.getImageData(0, 0, BW, BH).data;
+      const voll: number[] = [];
+      for (let i = 0; i < BW * BH; i += 2) if (d[i * 4 + 3] > 140) voll.push(i);
+      const pos = new Float32Array(N * 2), col = new Float32Array(N * 3);
+      for (let n = 0; n < N; n++) {
+        const i = voll[(Math.random() * voll.length) | 0] ?? 0;
+        const x = i % BW, y = (i / BW) | 0;
+        pos[n * 2] = (x / BW - 0.5) * 2 * A + (Math.random() - 0.5) * 0.004;
+        pos[n * 2 + 1] = -(y / BH - 0.5) * 2;
+        col[n * 3] = d[i * 4] / 255; col[n * 3 + 1] = d[i * 4 + 1] / 255; col[n * 3 + 2] = d[i * 4 + 2] / 255;
+      }
+      return { pos, col };
+    };
+    const formen: { pos: Float32Array; col: Float32Array }[] = [];
+    const koerper = () => {
+      c2.clearRect(0, 0, BW, BH);
+      const h = schmal ? 620 : 600, w = h * img.naturalWidth / img.naturalHeight;
+      c2.filter = 'brightness(1.45) saturate(1.1)';
+      c2.drawImage(img, (BW - w) / 2, (BH - h) / 2, w, h);
+      c2.filter = 'none';
+      return ziehe();
+    };
+    formen.push(koerper());
+    for (const f of fakten) {
+      c2.clearRect(0, 0, BW, BH);
+      c2.textAlign = 'center';
+      c2.fillStyle = '#e08a5c';
+      c2.font = '600 400px "Cormorant Garamond", Georgia, serif';
+      c2.fillText(f.zahl, BW / 2, schmal ? 500 : 430);
+      c2.fillStyle = '#f4eee2';
+      c2.font = `600 ${schmal ? 82 : 84}px "Source Sans 3", system-ui, sans-serif`;
+      // Auf schmalen Schirmen bricht das Wort in Zeilen um
+      const zeilen: string[] = [];
+      for (const w of f.wort.split(' ')) {
+        const z = zeilen.length ? zeilen[zeilen.length - 1] + ' ' + w : w;
+        if (zeilen.length && c2.measureText(z).width <= BW - 60) zeilen[zeilen.length - 1] = z; else zeilen.push(w);
+      }
+      zeilen.forEach((z, k) => c2.fillText(z, BW / 2, (schmal ? 650 : 590) + k * 92));
+      formen.push(ziehe());
+    }
+    formen.push(formen[0]);
+
+    const vs = `
+      attribute vec2 a_a; attribute vec2 a_b; attribute vec3 c_a; attribute vec3 c_b; attribute vec3 a_s;
+      uniform float u_t; uniform vec2 u_zoom; uniform vec2 u_maus; uniform float u_pt; uniform float u_zeit;
+      varying vec3 v_c;
+      void main() {
+        float s = a_s.x;
+        float e = clamp((u_t - 0.2 - s * 0.18) / 0.42, 0.0, 1.0);
+        e = e * e * (3.0 - 2.0 * e);
+        vec2 p = mix(a_a, a_b, e);
+        p += a_s.yz * sin(e * 3.14159) * 0.6;
+        p += a_s.yz * 0.006 * sin(u_zeit * 1.3 + s * 40.0);
+        vec2 q = p * u_zoom;
+        vec2 d = q - u_maus; float l = length(d);
+        q += d / (l + 0.0001) * 0.14 * exp(-l * l * 30.0);
+        gl_Position = vec4(q, 0.0, 1.0);
+        gl_PointSize = u_pt;
+        v_c = mix(c_a, c_b, e);
+      }`;
+    const fs = `
+      precision mediump float; varying vec3 v_c;
+      void main() { vec2 c = gl_PointCoord - 0.5; if (dot(c, c) > 0.25) discard; gl_FragColor = vec4(v_c, 1.0); }`;
+    const sh = (t: number, q: string) => { const s = gl.createShader(t)!; gl.shaderSource(s, q); gl.compileShader(s); return s; };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    gl.useProgram(prog);
+    const puffer = (name: string, groesse: number) => {
+      const b = gl.createBuffer()!; const ort = gl.getAttribLocation(prog, name);
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(ort); gl.vertexAttribPointer(ort, groesse, gl.FLOAT, false, 0, 0);
+      return (daten: Float32Array) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, daten, gl.DYNAMIC_DRAW); };
+    };
+    const setA = puffer('a_a', 2), setB = puffer('a_b', 2), setCA = puffer('c_a', 3), setCB = puffer('c_b', 3), setS = puffer('a_s', 3);
+    const samen = new Float32Array(N * 3);
+    for (let n = 0; n < N; n++) { const w = Math.random() * Math.PI * 2, r = 0.3 + Math.random(); samen[n * 3] = Math.random(); samen[n * 3 + 1] = Math.cos(w) * r; samen[n * 3 + 2] = Math.sin(w) * r; }
+    setS(samen);
+    const u = (n: string) => gl.getUniformLocation(prog, n);
+    const uT = u('u_t'), uZoom = u('u_zoom'), uMaus = u('u_maus'), uPt = u('u_pt'), uZeit = u('u_zeit');
+    let abschnitt = -1;
+    let mausX = 9, mausY = 9;
+    teilchen.addEventListener('pointermove', (e) => {
+      const r = cv.getBoundingClientRect();
+      mausX = (e.clientX - r.left) / r.width * 2 - 1; mausY = -((e.clientY - r.top) / r.height * 2 - 1);
+    });
+    teilchen.addEventListener('pointerleave', () => { mausX = 9; mausY = 9; });
+    teilchen.classList.add('hat-gl');
+    teilchenBild = (now: number) => {
+      if (!sichtbar(teilchen)) return;
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      const w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; gl.viewport(0, 0, w, h); }
+      const p = fortschritt(teilchen) * (formen.length - 1);
+      const i = Math.min(formen.length - 2, Math.floor(p));
+      if (i !== abschnitt) { abschnitt = i; setA(formen[i].pos); setB(formen[i + 1].pos); setCA(formen[i].col); setCB(formen[i + 1].col); }
+      const asp = w / h, zoom = Math.min(0.86, 0.86 * asp / A) ;
+      gl.uniform1f(uT, p - i);
+      gl.uniform2f(uZoom, zoom / asp, zoom);
+      gl.uniform2f(uMaus, mausX, mausY);
+      gl.uniform1f(uPt, Math.max(1.5, 2.2 * dpr * Math.min(1, w / 1600 + 0.35)));
+      gl.uniform1f(uZeit, now / 1000);
+      gl.clearColor(0.043, 0.043, 0.047, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.POINTS, 0, N);
+    };
+  }
+  const teilchenBeobachter = new IntersectionObserver((e) => {
+    if (e.some((x) => x.isIntersecting)) { teilchenBeobachter.disconnect(); teilchenStart(); }
+  }, { rootMargin: '100% 0px' });
+  if (teilchen) teilchenBeobachter.observe(teilchen);
+
+  // 3 · Zwei Türen: Halten flutet, Scrollen auch
+  const tueren = document.querySelector<HTMLElement>('[data-tueren]');
+  const pult = tueren?.querySelector<HTMLElement>('[data-pult]');
+  let halten = false, drinnen = false, rHalten = 0, tx = 0.72, ty = 0.22, lx = 0.72, ly = 0.22;
+  if (tueren && pult) {
+    const buehne = tueren.querySelector<HTMLElement>('.eg-buehne')!;
+    buehne.addEventListener('pointermove', (e) => { const r = pult.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top) / r.height; drinnen = true; });
+    buehne.addEventListener('pointerleave', () => { drinnen = false; halten = false; });
+    buehne.addEventListener('pointerdown', (e) => { if ((e.target as HTMLElement).closest('a')) return; halten = true; const r = pult.getBoundingClientRect(); tx = (e.clientX - r.left) / r.width; ty = (e.clientY - r.top) / r.height; });
+    addEventListener('pointerup', () => { halten = false; });
+    addEventListener('pointercancel', () => { halten = false; });
+  }
+  function tuerenBild() {
+    if (!tueren || !pult || !sichtbar(tueren)) return;
+    const r = pult.getBoundingClientRect();
+    const diag = Math.hypot(r.width, r.height);
+    const p = ruhig ? 0 : fortschritt(tueren);
+    rHalten = halten ? Math.min(diag, rHalten + (diag - rHalten) * 0.06 + 6) : rHalten * 0.9;
+    const rScroll = glatt(0.3, 0.78, p) * diag;
+    const rLinse = drinnen && !ruhig ? 110 : 0;
+    const rad = Math.max(rHalten, rScroll, rLinse);
+    if (rScroll > rHalten && rScroll > rLinse) { tx += (0.72 - tx) * 0.08; ty += (0.22 - ty) * 0.08; }
+    lx += (tx - lx) * 0.2; ly += (ty - ly) * 0.2;
+    pult.style.setProperty('--x', (lx * 100).toFixed(2) + '%');
+    pult.style.setProperty('--y', (ly * 100).toFixed(2) + '%');
+    pult.style.setProperty('--r', (rad > 1 ? rad : -90).toFixed(1) + 'px');
+    tueren.classList.toggle('ist-schueler', rad > diag * 0.55);
+  }
+
+  // 4 · Tafel mit Raureif
+  const tafel = document.querySelector<HTMLElement>('[data-tafel]');
+  let tafelBild: (() => void) | null = null;
+  if (tafel && !ruhig) {
+    const reif = tafel.querySelector<HTMLCanvasElement>('.eg-reif')!;
+    const bild = tafel.querySelector<HTMLImageElement>('.eg-tafel-bild')!;
+    const c = reif.getContext('2d')!;
+    let bereit = false;
+    const male = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      reif.width = Math.round(reif.clientWidth * dpr); reif.height = Math.round(reif.clientHeight * dpr);
+      const W = reif.width, H = reif.height, k = Math.max(W / bild.naturalWidth, H / bild.naturalHeight);
+      const bw = bild.naturalWidth * k, bh = bild.naturalHeight * k;
+      c.globalCompositeOperation = 'source-over';
+      c.filter = `blur(${Math.round(16 * dpr)}px) brightness(1.25)`;
+      c.drawImage(bild, (W - bw) / 2 - 20, (H - bh) / 2 - 20, bw + 40, bh + 40);
+      c.filter = 'none';
+      c.fillStyle = 'rgba(226, 232, 238, 0.42)';
+      c.fillRect(0, 0, W, H);
+      for (let i = 0; i < 900; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.12})`; c.fillRect(Math.random() * W, Math.random() * H, 1.5 * dpr, 1.5 * dpr); }
+      bereit = true;
+    };
+    const wische = (e: PointerEvent) => {
+      if (!bereit) return;
+      const r = reif.getBoundingClientRect(), dpr = reif.width / r.width;
+      const x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr, rad = 70 * dpr;
+      const g = c.createRadialGradient(x, y, 0, x, y, rad);
+      g.addColorStop(0, 'rgba(0,0,0,0.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    };
+    reif.addEventListener('pointermove', wische);
+    reif.addEventListener('pointerdown', wische);
+    const los = () => { if (bild.complete && bild.naturalWidth) male(); else bild.addEventListener('load', male, { once: true }); };
+    new IntersectionObserver((e, b) => { if (e.some((x) => x.isIntersecting)) { b.disconnect(); bild.loading = 'eager'; los(); } }, { rootMargin: '100% 0px' }).observe(tafel);
+    let breite = innerWidth;
+    addEventListener('resize', () => { if (bereit && Math.abs(innerWidth - breite) > 40) { breite = innerWidth; male(); } });
+    tafelBild = () => {
+      if (!sichtbar(tafel) || reif.classList.contains('ist-weg')) return;
+      reif.style.opacity = String(1 - glatt(0.55, 0.92, fortschritt(tafel)));
+    };
+  }
+  tafel?.querySelectorAll<HTMLButtonElement>('[data-antwort]').forEach((b) => {
+    b.addEventListener('click', () => {
+      tafel.querySelectorAll('[data-antwort]').forEach((x) => x.classList.remove('ist-richtig', 'ist-falsch'));
+      b.classList.add(b.dataset.antwort === 'richtig' ? 'ist-richtig' : 'ist-falsch');
+      tafel.querySelector('.eg-reif')?.classList.add('ist-weg');
+    });
+  });
+
+  // 5 · Ring der zwölf Flächen
+  const ring = document.querySelector<HTMLElement>('[data-ring]');
+  const kreis = ring?.querySelector<HTMLElement>('[data-ring-kreis]');
+  function ringBild(now: number) {
+    if (!ring || !kreis || ruhig || !sichtbar(ring)) return;
+    const p = fortschritt(ring);
+    kreis.style.setProperty('--dreh', (p * -330 - now / 1000 * 4 + mx * 20).toFixed(2) + 'deg');
+  }
+
+  function bild(now: number) {
+    if (!ruhig) { tiefeBild(now); giftBild(); }
+    teilchenBild?.(now);
+    tuerenBild();
+    tafelBild?.();
+    ringBild(now);
+    requestAnimationFrame(bild);
+  }
+  requestAnimationFrame(bild);
 </script>
