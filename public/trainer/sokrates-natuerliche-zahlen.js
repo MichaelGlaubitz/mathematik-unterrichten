@@ -77,7 +77,7 @@ function strahlZ(z, von, bis, o = {}) {
   }
   if (o.ziel !== undefined) z.strecke("wegZiel", X(o.punkt), 0.1, X(o.ziel), 0.1, { farbe: "gruen", dicke: 7 }, false);
   if (o.punkt !== undefined) {
-    z.obj("punktZahl", `(${k3(X(o.punkt))},0)`, { farbe: "gold", punkt: 6 }, true);
+    z.obj("punktZahl", `Point({${k3(X(o.punkt))},0})`, { farbe: "gold", punkt: 6 }, true);
     zahl("zahlPunkt", o.punkt, "hellgold", true, 1.1);
   }
   return [-1.4, 11.4, -2.1, 1.8];

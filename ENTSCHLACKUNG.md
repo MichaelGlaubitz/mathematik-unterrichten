@@ -204,6 +204,24 @@ Blogbeiträge den Text in eine 98 px schmale Spalte.
 - **GeoGebra-Texte** hängen an ihrer linken oberen Ecke: Eine Beschriftung
   über einer Linie braucht etwa 0,5 Einheiten Abstand nach oben.
 
+## Nachtrag: Klasse 8 und 9, Sokrates sichtbar (15.12.2026)
+
+- **Neue Trainer** mit Sokrates, aus `trainer-bau/stationen_<l|bi|q|p>.js`:
+  - Klasse 8: **Lineare Funktionen**, **Terme und binomische Formeln**
+  - Klasse 9: **Quadratische Funktionen**, **Pythagoras und Wurzeln**
+- **Sokrates war schwer zu finden**: Der Knopf erschien erst unten im
+  Übungsteil, die Trainer selbst nur hinter der Schülertür. Jetzt:
+  - `public/trainer/sokrates-sichtbar.js` setzt „🏛 mit Sokrates“ in den Kopf
+    jeder Trainerseite mit Sokrates und neben „direkt üben“. Ein Klick öffnet
+    das Gespräch zur aktuellen Aufgabe (hat die gezogene Aufgabe keins, wird
+    neu gezogen). `baue_klasse.mjs` bindet es mit Inhaltsmarke ein; in den drei
+    Oberstufen-Trainern steht es von Hand vor `</body>` – bei einer Änderung
+    dort die Marke `?v=` nachziehen.
+  - `/trainer/` erklärt Sokrates oben und kennzeichnet jeden Trainer, der ihn hat.
+  - Die Schülerseite kennzeichnet sie ebenso.
+  - Lehrkräfte: Abschnitt „Trainer für Ihre Klasse“ auf `/lehrkraefte/`,
+    Eintrag „Trainer mit Sokrates“ im Menü „Mehr“, „Trainer“ in der Fußzeile.
+
 ## Unverändert
 
 - unter `public/` alles außer den fünf Trainer-Seiten oben (Klassenmaterial,

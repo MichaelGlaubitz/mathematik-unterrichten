@@ -78,6 +78,10 @@ for (const k of KAPITEL) {
   /* Kopf, Spickzettel, Lernstand */
   ersetze("<h1>Bedingte Wahrscheinlichkeit</h1>", `<p class="klein leise brotkrume"><a href="./">Trainer</a> ▸ ${k.stufe}</p>\n    <h1>${k.titel}</h1>`);
   ersetze(/<p class="leise wegweiser">[\s\S]*?<\/p>/, `<p class="leise wegweiser"><span class="c vor-b">zuschauen</span> ▸ <span class="c ueben-b">üben</span> ▸ <span class="c zettel-b">Spickzettel</span></p>`);
+  /* Sokrates sichtbar machen: sokrates-sichtbar.js setzt „🏛 mit Sokrates“ in den Kopf
+     und neben „direkt üben“ (vorher erschien der Knopf erst unten beim Üben). Das Gerüst
+     bindet es selbst ein; Trainer ohne Sokrates bekommen es nicht. */
+  ersetze(/<script src="sokrates-sichtbar\.js\?v=[0-9a-f]+"><\/script>\n/, k.sokrates ? `<script src="sokrates-sichtbar.js?v=${marke("sokrates-sichtbar.js")}"></script>\n` : "");
   ersetze(/<details class="karte bereich zettel-b zettel" id="zettel">\s*<summary>Spickzettel<\/summary>\s*<table>[\s\S]*?<\/table>/, `<details class="karte bereich zettel-b zettel" id="zettel">\n  <summary>Spickzettel</summary>\n  <table>\n${k.zettel.map(([a, b]) => `    <tr><td>${a}</td><td>${b}</td></tr>`).join("\n")}\n  </table>`);
   ersetze('const STAND_KEY = "mu-wahrscheinlichkeit-stand";', `const STAND_KEY = "mu-${k.datei}-stand";`);
   ersetze('"mu-wahrscheinlichkeit-zuletzt"', `"mu-${k.datei}-zuletzt"`, 2);

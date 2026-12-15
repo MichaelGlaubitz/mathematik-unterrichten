@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineare Funktionen – Trainer</title>
+<meta name="description" content="Trainer Klasse 8: Steigung bestimmen, Funktionsgleichungen aufstellen, Punkte und Nullstellen berechnen, Schnittpunkte zweier Geraden, Sachaufgaben mit Tarifen und Füllständen. Zuschauen, dann üben mit immer neuen Aufgaben, auf Wunsch mit Sokrates.">
+<!--
+  ===========================================================================
+  Lineare Funktionen (Trainer, Klasse 8)
+  ---------------------------------------------------------------------------
+  Gebaut mit trainer-bau/baue_klasse.mjs aus dem Gerüst von
+  wahrscheinlichkeit.html und trainer-bau/stationen_l.js.
+  Nicht hier ändern, sondern dort und neu bauen.
+
+  BUCHFREI, OHNE LERNGRUPPE: keine Schulbuchaufgabe, kein Seitenverweis,
+  kein Bezug auf eine Klasse oder Person.
+
+  WAS DAS GERÄT VERLÄSST: nichts. Der Lernstand bleibt im Browser
+  (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.
+  Das Gespräch mit Sokrates (sokrates-lineare-funktionen.js) entsteht auf dieser Seite und
+  geht nur über localStorage an sokrates.html, nicht ins Netz.
+  ===========================================================================
+-->
+<style>
+:root{
+  --grund:#faf8f2; --flaeche:#ffffff; --flaeche-2:#f3efe6;
+  --linie:#dcd5c5; --linie-stark:#bfb39c;
+  --text:#2a241d; --text-leise:#564938; --text-schwach:#857355;
+  --akzent:#2563eb; --akzent-hell:#dbeafe; --akzent-tief:#1e40af;
+  --teal:#0d9488; --teal-hell:#ccfbf1;
+  --violett:#7c3aed; --violett-hell:#ede9fe;
+  --gold:#b45309; --gold-hell:#fef3c7;
+  --gruen:#15803d; --gruen-hell:#dcfce7;
+  --rot:#be123c; --rot-hell:#ffe4e6;
+  --radius:12px; --radius-klein:8px;
+  --schatten:0 1px 2px rgba(42,36,29,.06), 0 8px 24px -12px rgba(42,36,29,.18);
+  --schrift:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+    --linie:#423a56; --linie-stark:#5b5175;
+    --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+    --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+    --teal:#2dd4bf; --teal-hell:#123a37;
+    --violett:#a78bfa; --violett-hell:#2e2450;
+    --gold:#f2b35b; --gold-hell:#3a2c14;
+    --gruen:#4ade80; --gruen-hell:#143322;
+    --rot:#fb7185; --rot-hell:#3d1823;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+  --linie:#423a56; --linie-stark:#5b5175;
+  --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+  --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+  --teal:#2dd4bf; --teal-hell:#123a37;
+  --violett:#a78bfa; --violett-hell:#2e2450;
+  --gold:#f2b35b; --gold-hell:#3a2c14;
+  --gruen:#4ade80; --gruen-hell:#143322;
+  --rot:#fb7185; --rot-hell:#3d1823;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--grund);color:var(--text);font-family:var(--schrift);font-size:17px;line-height:1.55}
+.huelle{max-width:900px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.7rem;line-height:1.2;margin:.4em 0 .2em}
+h2{font-size:1.3rem;margin:0 0 .4em}
+h3{font-size:1.05rem;margin:1.2em 0 .4em}
+p{margin:.5em 0}
+a{color:var(--akzent)}
+.leise{color:var(--text-leise)}
+.klein{font-size:.88rem}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.kopf .werkzeuge{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);padding:.45em .9em}
+button:hover{border-color:var(--akzent)}
+button.voll{background:var(--akzent);border-color:var(--akzent);color:#fff}
+:root[data-theme="dark"] button.voll{color:#10131c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.voll{color:#10131c}}
+button:disabled{opacity:.5;cursor:default}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--radius);box-shadow:var(--schatten);padding:18px;margin:16px 0}
+/* Wegübersicht */
+/* Bereiche: jeder hat seine Farbe (Fläche, linker Balken, Marke) */
+.vor-b{--b:var(--akzent);--b-hell:var(--akzent-hell)}
+.ueben-b{--b:var(--teal);--b-hell:var(--teal-hell)}
+.ki-b{--b:var(--violett);--b-hell:var(--violett-hell)}
+.zettel-b{--b:var(--gold);--b-hell:var(--gold-hell)}
+.bereich{background:var(--b-hell);border-left:6px solid var(--b)}
+.marke{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--b);margin-bottom:2px}
+.bereich .bild,.bereich .aufgabe,.bereich .antwort,.bereich textarea{background:var(--flaeche)}
+.bereich .merke,.bereich .stolper{background:var(--flaeche);border-width:1px 1px 1px 5px}
+.bereich .merke h3{color:var(--teal)} .bereich .stolper h3{color:var(--gold)}
+.bereich .aufgabe{border-radius:var(--radius-klein);padding:12px 14px;border:1px solid var(--linie)}
+.wegweiser .c{background:var(--b-hell);color:var(--b);padding:1px 9px;border-radius:999px;font-weight:600}
+/* Wegleiste: Nummer + ein Wort */
+.weg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.weg button{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;font-size:.9rem}
+.weg button .nr{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--flaeche-2);font-weight:700;font-size:.85rem}
+.weg button.aktiv{border-color:var(--akzent);background:var(--akzent-hell)}
+.weg button.aktiv .nr{background:var(--akzent);color:#fff}
+.weg button.geschafft .nr{background:var(--gruen);color:#fff}
+/* Eingeklapptes */
+details.karte>summary{cursor:pointer;font-weight:600;list-style:none}
+details.karte>summary::before{content:"▸ ";color:var(--akzent)}
+details.karte[open]>summary::before{content:"▾ "}
+details.karte[open]>summary{margin-bottom:10px}
+/* Text, der sich aufschreibt */
+.w{opacity:0;transition:opacity .18s}
+.w.da{opacity:1}
+.punkte{display:inline-flex;gap:5px;vertical-align:middle}
+.punkte i{width:9px;height:9px;border-radius:50%;background:var(--linie-stark)}
+.punkte i.an{background:var(--akzent)}
+.einblenden{animation:ein .35s ease-out}
+@keyframes ein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.w{transition:none}.einblenden{animation:none}}
+/* Mathe-Schreibweisen */
+.q{display:inline-block;border-top:1.5px solid currentColor;line-height:1.05;padding-top:1px;margin-top:2px}
+.bruch{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .15em;font-size:.95em}
+.bruch>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.bruch>span:last-child{padding:0 .2em}
+.formel{font-family:var(--schrift);white-space:nowrap}
+.m{white-space:nowrap}
+/* Vorführung */
+.vor{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.vor{grid-template-columns:1.05fr 1fr}}
+.schritt{border-left:3px solid var(--akzent);padding:4px 0 4px 14px;font-size:1.08rem;min-height:5.5em;cursor:pointer}
+.bild{background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow-x:auto;align-self:start}
+@media (min-width:760px){.bild{position:sticky;top:12px}}
+.leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sokrates-leiste{padding-top:10px;border-top:1px dashed var(--linie)}
+.zaehl{color:var(--text-schwach);font-size:.88rem}
+/* Merke / Stolperstein */
+.kaesten{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.kaesten{grid-template-columns:1fr 1fr}}
+.merke,.stolper{border-radius:var(--radius-klein);padding:12px 14px}
+.merke{background:var(--teal-hell);border:1px solid var(--teal)}
+.stolper{background:var(--gold-hell);border:1px solid var(--gold)}
+.merke h3,.stolper h3{margin:0 0 .3em;font-size:.95rem}
+/* Vierfeldertafel */
+table.tafel{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px auto}
+table.tafel th,table.tafel td{border:1px solid var(--linie-stark);padding:6px 10px;text-align:center;min-width:64px}
+table.tafel th{background:var(--flaeche);font-weight:600;font-size:.92rem}
+table.tafel td{background:var(--flaeche)}
+table.tafel td.rand{background:var(--flaeche-2)}
+table.tafel td.hl{background:var(--akzent-hell);outline:2px solid var(--akzent);outline-offset:-2px}
+table.tafel td.hl2{background:var(--gold-hell)}
+table.tafel td.falsch{background:var(--rot-hell)}
+table.tafel input{width:74px;text-align:center}
+table.tafel .kl{display:block;font-size:.72rem;color:var(--text-schwach);font-weight:400}
+/* Würfelseiten */
+.seiten{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.seiten span{width:44px;height:44px;border-radius:8px;border:1.5px solid var(--linie-stark);display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--flaeche)}
+.seiten span.an{background:var(--akzent-hell);border-color:var(--akzent)}
+.seiten span.gegen{background:var(--gold-hell);border-color:var(--gold)}
+/* Baum */
+svg.baum{width:100%;max-width:520px;height:auto}
+svg.baum line{stroke:var(--linie-stark);stroke-width:2}
+svg.baum line.hl{stroke:var(--akzent);stroke-width:4}
+svg.baum text{fill:var(--text);font-family:var(--schrift);font-size:21px}
+svg.baum text.p{fill:var(--akzent-tief);font-size:19px;font-weight:600}
+svg.baum text.e{fill:var(--violett);font-size:19px;font-weight:600}
+svg.baum text.nr{fill:var(--gold);font-size:14px;font-weight:700}
+/* Üben */
+.aufgabe{margin:8px 0 12px}
+/* Aufgabe mit Bild: auf breiten Schirmen nebeneinander */
+.mitbild{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.mitbild{grid-template-columns:1fr 290px;align-items:start}}
+.abild{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px}
+.abild svg{width:100%;height:auto}
+.abild .unterschrift{margin:0;text-align:center}
+.abild .seiten span{width:36px;height:36px;font-size:.92rem}
+.tippbar span{cursor:pointer;user-select:none}
+/* Piktogramme */
+svg.ik{width:20px;height:20px;flex:none}
+svg.ik.gross{width:44px;height:44px}
+.legende{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;border:1px solid var(--linie);background:var(--flaeche-2);font-size:.9rem}
+.chip.ca svg{color:var(--akzent)} .chip.cb svg{color:var(--gold)}
+table.tafel .kl svg.ik{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+table.tafel th:not(:first-child) .kl svg.ik{color:var(--gold)}
+table.tafel tr th:first-child .kl svg.ik{color:var(--akzent)}
+.bildkopf{color:var(--akzent)}
+/* Würfelkörper */
+svg.koerper{max-width:130px}
+svg.koerper polygon,svg.koerper path,svg.koerper line{stroke:var(--text-leise);stroke-width:1.6;stroke-linejoin:round;fill:none}
+svg.koerper .f1{fill:var(--flaeche)} svg.koerper .f2{fill:var(--akzent-hell)} svg.koerper .f3{fill:var(--linie)}
+svg.koerper text{fill:var(--text);font:700 15px var(--schrift);text-anchor:middle}
+/* Urnen */
+svg.urnen{width:100%;max-width:340px;height:auto}
+svg.urnen .zA{fill:var(--akzent-hell);stroke:var(--akzent);stroke-width:2}
+svg.urnen .zB{fill:var(--gold-hell);stroke:var(--gold);stroke-width:2}
+svg.urnen text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.urnen .zz{font-size:16px;font-weight:700}
+svg.urnen .leg{font-size:13px;fill:var(--text-leise)}
+svg.urnen .un{font-size:15px;font-weight:700} svg.urnen .uA{fill:var(--akzent)} svg.urnen .uB{fill:var(--gold)}
+svg.urnen .glas{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:2}
+svg.urnen .kugel{stroke:var(--text-leise);stroke-width:1.2}
+/* Flächenbild */
+svg.mosaik{max-width:280px}
+svg.mosaik .mA{fill:var(--akzent)} svg.mosaik .mN{fill:var(--linie)}
+svg.mosaik text{font-family:var(--schrift);text-anchor:middle}
+svg.mosaik .mz{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mz.hell{fill:var(--flaeche)}
+svg.mosaik .mb,svg.mosaik .ma{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mk{color:var(--gold)}
+/* Hundert Punkte */
+svg.hundert{max-width:220px}
+svg.hundert circle{fill:var(--linie)}
+svg.hundert circle.an{fill:var(--akzent)}
+/* Kärtchen, Glücksrad, Ergebnisraster */
+.seiten.breit span{width:auto;min-width:36px;padding:0 6px}
+.seiten span.rotschrift{color:var(--rot)}
+svg.rad{width:100%;max-width:170px;height:auto}
+svg.rad .feld{stroke:var(--flaeche);stroke-width:2} svg.rad .f1{fill:var(--akzent-hell)} svg.rad .f2{fill:var(--flaeche-2)} svg.rad .an{fill:var(--teal)}
+svg.rad text{font:700 13px var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.rad .nabe{fill:var(--text-leise)} svg.rad .zeiger{fill:var(--rot)}
+svg.raster{width:100%;max-width:300px;height:auto}
+.bild{flex-wrap:wrap} .bild .unterschrift{flex-basis:100%;text-align:center;margin:6px 0 0}
+svg.raster text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.raster .rk{font-size:14px;font-weight:700} svg.raster .rk.rot{fill:var(--rot)}
+svg.raster .rt{font-size:12px;fill:var(--text-leise)}
+svg.raster .rz{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:1.2}
+svg.raster .rz.a{fill:var(--akzent-hell);stroke:var(--akzent)} svg.raster .rz.b{fill:var(--gold-hell);stroke:var(--gold)}
+svg.raster .rz.ab{fill:var(--violett);stroke:var(--violett)}
+.punkt{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1.5px solid}
+.punkt.a{background:var(--akzent-hell);border-color:var(--akzent)} .punkt.b{background:var(--gold-hell);border-color:var(--gold)} .punkt.ab{background:var(--violett);border-color:var(--violett)}
+.felder{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.feld{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feld label{min-width:170px}
+.feld input,.feld select{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:150px}
+.feld select{width:auto}
+.feld.richtig input,.feld.richtig select{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch input,.feld.falsch select{border-color:var(--rot);background:var(--rot-hell)}
+.meldung{border-radius:var(--radius-klein);padding:10px 12px;margin:10px 0}
+.meldung.gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.meldung.schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.meldung.neutral{background:var(--flaeche-2);border:1px solid var(--linie)}
+.tipp{background:var(--violett-hell);border:1px solid var(--violett);border-radius:var(--radius-klein);padding:10px 12px;margin:8px 0}
+.serie{display:inline-flex;gap:4px;vertical-align:middle}
+.serie i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gruen);display:inline-block}
+.serie i.an{background:var(--gruen)}
+/* KI */
+.ki textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text)}
+.ki .antwort{white-space:pre-wrap;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;margin-top:10px}
+.ki .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ki input[type=password],.ki input[type=text]{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:180px}
+.zettel table{border-collapse:collapse;width:100%}
+.zettel td{border-top:1px solid var(--linie);padding:8px 6px;vertical-align:top}
+.zettel td:first-child{white-space:nowrap;font-weight:600;padding-right:14px}
+footer{margin-top:40px;color:var(--text-schwach);font-size:.85rem}
+@media (max-width:520px){
+  .feld label{min-width:0;width:100%}
+  table.tafel th,table.tafel td{padding:5px 6px;min-width:52px;font-size:.92rem}
+  table.tafel input{width:60px}
+}
+/* Trainer der Mittelstufe: Fragen beim Zuschauen, Knopfauswahl, Figuren */
+.brotkrume{margin:0 0 .2em} .brotkrume a{color:inherit}
+.vfrage{margin-top:14px;padding:12px 14px;background:var(--flaeche);border:1px solid var(--linie);border-left:4px solid var(--violett);border-radius:var(--radius-klein)}
+.vf-kopf{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--violett)}
+.vf-frage{font-weight:600;margin:.25em 0 .6em}
+.vf-optionen,.wahlen{display:flex;flex-direction:column;gap:6px}
+.vf-opt,.wahl{text-align:left;line-height:1.5}
+.vf-opt:disabled{opacity:1;cursor:default}
+.vf-opt.richtig{border-color:var(--gruen);background:var(--gruen-hell)}
+.vf-opt.falsch{border-color:var(--rot);background:var(--rot-hell);opacity:.65}
+.vf-gut,.vf-schlecht{margin-top:8px;padding:8px 10px;border-radius:6px}
+.vf-gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.vf-schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.wahlfeld{flex-direction:column;align-items:stretch}
+.wahl.an{border-color:var(--akzent);background:var(--akzent-hell)}
+.feld.richtig .wahl.an{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch .wahl.an{border-color:var(--rot);background:var(--rot-hell)}
+.rweg{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.rz{display:flex;gap:10px;align-items:baseline;padding:5px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.rz.neu{background:var(--akzent-hell)}
+.rnr{color:var(--text-schwach);min-width:5.5em;font-size:.86em}
+.aufgabe .gl{font-size:1.12em;font-weight:600;letter-spacing:.01em;margin:.3em 0}
+svg.fig{width:100%;max-width:380px;height:auto;overflow:visible}
+svg.fig text{font-family:var(--schrift);font-size:14px;fill:var(--text)}
+svg.fig .l{stroke:var(--text-leise);stroke-width:1.6;fill:none}
+svg.fig .d{stroke:var(--text-leise);stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+svg.fig .a{stroke:var(--akzent);stroke-width:2.8;fill:none}
+svg.fig .b{stroke:var(--teal);stroke-width:2.8;fill:none}
+svg.fig .c{stroke:var(--violett);stroke-width:2.8;fill:none}
+svg.fig .fa{fill:var(--akzent);fill-opacity:.16}
+svg.fig .fb{fill:var(--teal);fill-opacity:.18}
+svg.fig .fl{fill:var(--flaeche-2)}
+svg.fig .ta{fill:var(--akzent);font-weight:700}
+svg.fig .tb{fill:var(--teal);font-weight:700}
+svg.fig .tc{fill:var(--violett);font-weight:700}
+svg.fig .tl{fill:var(--text-leise);font-size:12px}
+svg.fig .pt{fill:var(--text)}
+svg.fig .pa{fill:var(--akzent)}
+svg.fig .pb{fill:var(--teal)}
+
+</style>
+<link rel="stylesheet" href="/papier-haut.css">
+</head>
+<body>
+<div class="huelle">
+
+<header class="kopf">
+  <div>
+    <p class="klein leise brotkrume"><a href="./">Trainer</a> ▸ Klasse 8</p>
+    <h1>Lineare Funktionen</h1>
+    <p class="leise wegweiser"><span class="c vor-b">zuschauen</span> ▸ <span class="c ueben-b">üben</span> ▸ <span class="c zettel-b">Spickzettel</span></p>
+  </div>
+  <div class="werkzeuge"><button id="thema" type="button" title="hell / dunkel">◐</button></div>
+</header>
+
+<nav class="weg" id="weg" aria-label="Stationen"></nav>
+
+<main id="station"></main>
+
+<details class="karte bereich zettel-b zettel" id="zettel">
+  <summary>Spickzettel</summary>
+  <table>
+    <tr><td>Funktionsgleichung</td><td>y = m · x + b: m ist die Steigung, b der y-Achsenabschnitt.</td></tr>
+    <tr><td>Steigung</td><td>m = (y₂ − y₁) : (x₂ − x₁). Steigungsdreieck: eine nach rechts, m nach oben.</td></tr>
+    <tr><td>b bestimmen</td><td>Einen Punkt einsetzen: 5 = 2 · 3 + b, also b = −1.</td></tr>
+    <tr><td>Punktprobe</td><td>x einsetzen und rechnen: Kommt der y-Wert des Punktes heraus, liegt er auf der Geraden.</td></tr>
+    <tr><td>Nullstelle</td><td>y = 0 setzen: 0 = 2x − 6, also x = 3.</td></tr>
+    <tr><td>Schnittpunkt</td><td>Beide Terme gleichsetzen, x ausrechnen, x in eine Gleichung einsetzen. Gleiche Steigung: parallel.</td></tr>
+  </table>
+</details>
+
+<footer>Ohne Anmeldung · Lernstand bleibt auf diesem Gerät · <a href="./">alle Trainer</a> · mathematik-unterrichten.de</footer>
+</div>
+
+<script src="sokrates-trainer.js?v=ec945cf805"></script>
+<script src="sokrates-lineare-funktionen.js?v=ea9026fb97"></script>
+<script>
+"use strict";
+/* ============================================================
+   1. Kleine Helfer
+   ============================================================ */
+const $ = (s, w = document) => w.querySelector(s);
+const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const wahl = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const ggt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function kz(x, st = 3) {          // Kommazahl ohne überflüssige Nullen
+  const s = (Math.round(x * 10 ** st) / 10 ** st).toFixed(st).replace(/\.?0+$/, "");
+  return s.replace(".", ",");
+}
+const pz = (x, st = 1) => kz(x * 100, st) + " %";
+function br(z, n) {               // Bruch als HTML, gekürzt
+  const g = ggt(z, n); z /= g; n /= g;
+  if (n === 1) return String(z);
+  return `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+}
+const brRoh = (z, n) => `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+const brT = (z, n) => { const g = ggt(z, n); return n / g === 1 ? String(z / g) : `${z / g}/${n / g}`; };
+const Q = (s) => `<span class="q">${s}</span>`;
+/* HTML → lesbarer Text (für Meldungen und für die KI): Überstrich als Ā,
+   Bruch als (a)/(b), Tabellen zeilenweise mit „|“. SVG fällt weg. */
+function text(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  d.querySelectorAll("svg").forEach((e) => e.remove());
+  d.querySelectorAll(".q").forEach((e) => { e.textContent = e.textContent.split("").map((c) => c + "̄").join(""); });
+  d.querySelectorAll(".bruch").forEach((e) => { const [z, n] = e.children; e.textContent = ` (${z.textContent})/(${n.textContent}) `; });
+  d.querySelectorAll("th,td").forEach((e) => e.append(" | "));
+  d.querySelectorAll("tr").forEach((e) => e.append("\n"));
+  d.querySelectorAll("table").forEach((e) => { e.prepend("\n"); e.append("\n"); });
+  d.querySelectorAll("p,div").forEach((e) => e.append("\n"));
+  return d.textContent.split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
+/* Eingabe lesen: 0,27 · 27 % · 53/194 · 0.27 */
+function lies(roh) {
+  let s = String(roh || "").trim().replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/^[a-zA-Zα-ωÄÖÜäöü]{1,3}=/, "").replace(/(°|€|[a-zA-Zäöü]+[²³]?)$/, "").replace(/,/g, ".");
+  if (!s) return null;
+  let prozent = false;
+  if (s.endsWith("%")) { prozent = true; s = s.slice(0, -1); }
+  let w;
+  if (/^-?\d+(\.\d+)?\/\d+(\.\d+)?$/.test(s)) { const [a, b] = s.split("/").map(Number); if (!b) return null; w = a / b; }
+  else if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) w = Number(s);
+  else return null;
+  if (prozent) w /= 100;
+  return { wert: w, prozent };
+}
+
+/* Lernstand: nur auf diesem Gerät */
+const STAND_KEY = "mu-lineare-funktionen-stand";
+let stand = {};
+try { stand = JSON.parse(localStorage.getItem(STAND_KEY) || "{}") || {}; } catch { stand = {}; }
+function sichern() { try { localStorage.setItem(STAND_KEY, JSON.stringify(stand)); } catch {} }
+const st = (id) => (stand[id] ||= { serie: 0, richtig: 0, geschafft: false });
+
+/* Thema hell/dunkel */
+(function () {
+  let t = null;
+  try { t = localStorage.getItem("mu-thema"); } catch {}
+  if (t) document.documentElement.dataset.theme = t;
+  $("#thema").onclick = () => {
+    const dunkel = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    const neu = dunkel ? "light" : "dark";
+    document.documentElement.dataset.theme = neu;
+    try { localStorage.setItem("mu-thema", neu); } catch {}
+  };
+})();
+
+/* ============================================================
+   2. Bilder: Vierfeldertafel, Baum, Würfelseiten
+   ============================================================ */
+/* w: 3×3 Werte [[AB, AnB, A],[nAB, nAnB, nA],[B, nB, N]]
+   o: { kopf:[B,nB], seite:[A,nA], fmt, eingabe:Set("r,c"), hl:{ "r,c": "hl"|"hl2" }, id } */
+function tafel(w, o = {}) {
+  const fmt = o.fmt || ((x) => String(x));
+  const kopf = o.kopf || ["B", Q("B")], seite = o.seite || ["A", Q("A")];
+  const kl = o.kl || {};
+  const zelle = (r, c) => {
+    const k = r + "," + c, cls = [];
+    if (r === 2 || c === 2) cls.push("rand");
+    if (o.hl && o.hl[k]) cls.push(o.hl[k]);
+    let inhalt;
+    if (o.eingabe && o.eingabe.has(k)) inhalt = `<input inputmode="decimal" data-zelle="${k}" aria-label="Feld ${k}">`;
+    else if (w[r][c] === null || w[r][c] === undefined) inhalt = "";
+    else inhalt = fmt(w[r][c], r, c);
+    return `<td class="${cls.join(" ")}" data-k="${k}">${inhalt}</td>`;
+  };
+  const th = (h, k) => `<th>${h}${k ? ` <span class="kl">${k}</span>` : ""}</th>`;
+  return `<table class="tafel"${o.id ? ` id="${o.id}"` : ""}>
+    <tr><th></th>${th(kopf[0], kl.b)}${th(kopf[1], kl.nb)}${th("Summe")}</tr>
+    <tr>${th(seite[0], kl.a)}${zelle(0, 0)}${zelle(0, 1)}${zelle(0, 2)}</tr>
+    <tr>${th(seite[1], kl.na)}${zelle(1, 0)}${zelle(1, 1)}${zelle(1, 2)}</tr>
+    <tr>${th("Summe")}${zelle(2, 0)}${zelle(2, 1)}${zelle(2, 2)}</tr></table>`;
+}
+
+/* Baum mit zwei Stufen.
+   b = { s1:[l,l], p1:[t,t], s2:[[l,l],[l,l]], p2:[[t,t],[t,t]], enden:[t,t,t,t], hl:[pfadindex...], nr:true } */
+function baum(b) {
+  const W = 600, H = 275;
+  const wurzel = [24, 135], k1 = [[200, 68], [200, 202]], bl = [[372, 30], [372, 108], [372, 166], [372, 244]];
+  const hl = new Set(b.hl || []);
+  /* SVG-Text verträgt kein HTML: Brüche als a/b, Überstrich als Kombinationszeichen */
+  const leer = (x) => (x === undefined || x === null ? "" : String(x)
+    .replace(/<span class="bruch"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1/$2")
+    .replace(/<span class="q">([^<]*)<\/span>/g, (_, s) => QS(s))
+    .replace(/<[^>]+>/g, ""));
+  let s = `<svg class="baum" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumdiagramm">`;
+  for (let i = 0; i < 2; i++) {
+    const an = hl.has(2 * i) || hl.has(2 * i + 1);
+    s += `<line x1="${wurzel[0] + 6}" y1="${wurzel[1]}" x2="${k1[i][0] - 14}" y2="${k1[i][1]}" class="${an ? "hl" : ""}"/>`;
+    const mx = (wurzel[0] + k1[i][0]) / 2 - 8, my = (wurzel[1] + k1[i][1]) / 2 + (i ? 22 : -10);
+    s += `<text class="p" x="${mx}" y="${my}" text-anchor="middle">${leer(b.p1 && b.p1[i])}</text>`;
+    s += `<text x="${k1[i][0]}" y="${k1[i][1] + 5}" text-anchor="middle">${leer(b.s1[i])}</text>`;
+    for (let j = 0; j < 2; j++) {
+      const n = 2 * i + j, e = bl[n];
+      s += `<line x1="${k1[i][0] + 16}" y1="${k1[i][1]}" x2="${e[0] - 12}" y2="${e[1]}" class="${hl.has(n) ? "hl" : ""}"/>`;
+      const px = (k1[i][0] + e[0]) / 2 + 6, py = (k1[i][1] + e[1]) / 2 + (j ? 20 : -8);
+      s += `<text class="p" x="${px}" y="${py}" text-anchor="middle">${leer(b.p2 && b.p2[i][j])}</text>`;
+      s += `<text x="${e[0]}" y="${e[1] + 5}" text-anchor="middle">${leer(b.s2[i][j])}</text>`;
+      if (b.enden && b.enden[n] !== undefined && b.enden[n] !== null)
+        s += `<text class="e" x="${e[0] + 52}" y="${e[1] + 5}">${leer(b.enden[n])}</text>`;
+    }
+  }
+  if (b.wurzel) s += `<text x="2" y="${wurzel[1] - 16}" text-anchor="start" class="e">${leer(b.wurzel)}</text>`;
+  return s + `<circle cx="${wurzel[0]}" cy="${wurzel[1]}" r="4" fill="currentColor"/></svg>`;
+}
+/* SVG-Text verträgt kein HTML: Überstrich als Kombinationszeichen */
+const QS = (s) => s.split("").map((c) => c + "̅").join("");
+
+function seiten(n, an = [], gegen = []) {
+  let s = '<div class="seiten">';
+  for (let i = 1; i <= n; i++) s += `<span class="${an.includes(i) ? "an" : gegen.includes(i) ? "gegen" : ""}">${i}</span>`;
+  return s + "</div>";
+}
+
+/* ---------- Bildchen für die Übungen (alles gezeichnet, nichts geladen) ---------- */
+/* Strich-Piktogramme, 24er-Raster, Farbe über currentColor */
+const IKON = {
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  mikro: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  kunde: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 8.3l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/>',
+  karte: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  bar: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  m1: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">1</text>',
+  m2: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">2</text>',
+  fehler: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.2 9.5"/>',
+  garten: '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M8.5 22h7"/>',
+  pfote: '<ellipse cx="12" cy="16.5" rx="4.6" ry="3.8"/><circle cx="5.3" cy="10.8" r="2"/><circle cx="9.4" cy="6.6" r="2"/><circle cx="14.6" cy="6.6" r="2"/><circle cx="18.7" cy="10.8" r="2"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 10h16M7 18v3M17 18v3M7.5 14h.01M16.5 14h.01"/>',
+  rad: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16L10 9h6l2.5 7M10 9l2 7H5.5M16 9l-4 7M16 9V6.5M14.5 6.5h3"/>',
+  uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4.2l2.8 2M9.5 2h5"/>',
+  spaet: '<circle cx="12" cy="13" r="8"/><path d="M12 8.5v5M12 17h.01M9.5 2h5"/>',
+  virus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.6 3.6M15.5 15.5l3.6 3.6M4.9 19.1l3.6-3.6M15.5 8.5l3.6-3.6"/>',
+  test: '<rect x="8" y="2" width="8" height="20" rx="2"/><path d="M12 6.5v4M10 8.5h4M10 16h4"/>',
+  mail: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/>',
+  filter: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  spritze: '<path d="M18 2l4 4M20 4l-9.5 9.5M17 7l-2-2M14.5 9.5l-2-2M3 21l3.5-3.5M6.5 17.5l-2-2 9-9 4 4-9 9z"/>',
+  paket: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+  tasse: '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>',
+  mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  klammer: '<path d="M20.5 11.5l-8.3 8.3a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6a3.5 3.5 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.5-2.5l7.7-7.7"/>',
+  lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5h6.6M14.1 10.5h6.6M12 14.2V21"/>',
+  wolke: '<path d="M7 16a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.3 2A3.6 3.6 0 0 1 17.5 16z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+  blitz: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hand: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15l-1.3-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>',
+  jacke: '<path d="M9 3l3 2 3-2 5 3v5l-3-1v11H7V10l-3 1V6z"/><path d="M12 5v16"/>',
+};
+const ikon = (name, durch, cls = "") => `<svg viewBox="0 0 24 24" class="ik ${cls}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IKON[name] || ""}${durch ? '<path d="M3.5 3.5l17 17" stroke-width="2.2"/>' : ""}</svg>`;
+/* Piktogramm zu einem Ereignis: eigenes Bild oder das Bild des Gegenstücks, durchgestrichen */
+const ikonFuer = (ik, s) => (ik[s] ? ikon(ik[s], false) : ikon(ik[s.slice(1)], true));
+
+/* Würfel mit n Seiten als Körper (W6, W8, W10, W12, W20) */
+function wuerfelBild(n) {
+  const P = (pts) => pts.map((p) => p.join(",")).join(" ");
+  const rund = (k, r, dreh = -90) => [...Array(k)].map((_, i) => { const w = (dreh + i * 360 / k) * Math.PI / 180; return [60 + r * Math.cos(w), 62 + r * Math.sin(w)].map((x) => Math.round(x * 10) / 10); });
+  let s = "", zahl = [60, 66, String(n)];
+  if (n === 6) {
+    s = `<polygon class="f1" points="60,16 100,37 60,58 20,37"/><polygon class="f2" points="20,37 60,58 60,106 20,85"/><polygon class="f3" points="60,58 100,37 100,85 60,106"/>`;
+    s += `<text x="60" y="43">5</text><text x="40" y="86">1</text><text x="80" y="86">3</text>`; zahl = null;
+  } else if (n === 8) {
+    s = `<polygon class="f1" points="60,8 16,60 60,76"/><polygon class="f3" points="60,8 60,76 104,60"/><polygon class="f2" points="16,60 60,112 60,76"/><polygon class="f2" points="60,76 60,112 104,60"/>`;
+    zahl = [47, 56, "8"]; s += `<text x="73" y="56">3</text>`;
+  } else if (n === 10) {
+    s = `<polygon class="f2" points="60,8 14,58 30,74 60,112 90,74 106,58"/><polygon class="f1" points="60,8 34,58 60,80 86,58"/><path d="M34,58 L14,58 M86,58 L106,58 M60,80 L60,112 M34,58 L30,74 M86,58 L90,74"/>`;
+    zahl = [60, 60, "10"];
+  } else if (n === 12) {
+    const aus = rund(10, 54, -90), inn = rund(5, 27, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>` + inn.map((p, i) => `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[2 * i][0]}" y2="${aus[2 * i][1]}"/>`).join("");
+  } else {
+    const aus = rund(6, 54, -90), inn = rund(3, 30, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>`;
+    const zu = [[5, 0, 1], [1, 2, 3], [3, 4, 5]];
+    inn.forEach((p, i) => zu[i].forEach((j) => { s += `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[j][0]}" y2="${aus[j][1]}"/>`; }));
+  }
+  if (zahl) s += `<text x="${zahl[0]}" y="${zahl[1]}">${zahl[2]}</text>`;
+  return `<svg class="koerper" viewBox="0 0 120 124" role="img" aria-label="Würfel mit ${n} Seiten">${s}</svg>`;
+}
+
+/* Kugeln in einer Urne: Farbname → Füllung */
+const KUGEL = { rot: "#dc2626", blau: "#2563eb", grün: "#16a34a", gelb: "#facc15", schwarz: "#27272a", weiß: "#ffffff" };
+function mischen(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+/* Würfel entscheidet über die Urne, darunter beide Urnen mit ihren Kugeln */
+function urnenBild(kA, f1, f2, inA, inB, m = 6) {
+  let s = `<svg class="urnen" viewBox="0 0 320 236" role="img" aria-label="Zufallsgerät und zwei Urnen">`;
+  const schritt = Math.min(46, 300 / m), breite = Math.min(34, schritt - 6), start = 160 - (m * schritt - (schritt - breite)) / 2;
+  const name = (z) => (m === 2 ? ["W", "Z"][z - 1] : z);
+  for (let z = 1; z <= m; z++) {
+    const x = start + (z - 1) * schritt, a = z <= kA;
+    s += `<rect x="${x}" y="6" width="${breite}" height="34" rx="7" class="${a ? "zA" : "zB"}"/><text x="${x + breite / 2}" y="29" class="zz">${name(z)}</text>`;
+  }
+  s += `<text x="160" y="60" class="leg">${m === 2 ? "Wappen" : kA === 1 ? "1" : "1 bis " + kA} → Urne A · sonst Urne B</text>`;
+  const urne = (x0, name, kl, r, b) => {
+    let u = `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+    const kugeln = mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]);
+    kugeln.forEach((f, i) => {
+      const reihe = Math.floor(i / 4), sp = i % 4;
+      u += `<circle class="kugel" cx="${x0 + 24 + sp * 24}" cy="${195 - reihe * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+    });
+    return u + `<text x="${x0 + 60}" y="232" class="un ${kl}">${name}</text>`;
+  };
+  s += urne(14, "Urne A", "uA", inA[0], inA[1]) + urne(186, "Urne B", "uB", inB[0], inB[1]);
+  return s + "</svg>";
+}
+
+/* Flächenbild einer Vierfeldertafel: Spaltenbreite = Anteil an allen,
+   Höhe in der Spalte = Anteil innerhalb der Spalte. Zahlen nur, wo Platz ist. */
+function mosaikBild(w, k) {
+  const X = 34, Y = 34, B = 236, H = 170, luecke = 4;
+  const b0 = Math.round((B - luecke) * w[2][0] / w[2][2]);
+  const spalten = [[X, b0, 0], [X + b0 + luecke, B - luecke - b0, 1]];
+  let s = `<svg class="mosaik" viewBox="0 0 ${X + B + 6} ${Y + H + 8}" role="img" aria-label="Flächenbild der Tafel">`;
+  for (const [x, breite, c] of spalten) {
+    const hA = Math.round((H - luecke) * w[0][c] / w[2][c]);
+    s += `<rect x="${x}" y="${Y}" width="${breite}" height="${hA}" class="mA" rx="3"/>`;
+    s += `<rect x="${x}" y="${Y + hA + luecke}" width="${breite}" height="${H - luecke - hA}" class="mN" rx="3"/>`;
+    if (hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA / 2 + 6}" class="mz hell">${w[0][c]}</text>`;
+    if (H - luecke - hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA + luecke + (H - luecke - hA) / 2 + 6}" class="mz">${w[1][c]}</text>`;
+    s += `<g transform="translate(${x + breite / 2 - 21},4)" class="mk">${k.ik ? ikonFuer(k.ik, c ? "nB" : "B").replace('<svg ', '<svg width="20" height="20" ') : ""}</g>`;
+    s += `<text x="${x + breite / 2 + 12}" y="21" class="mb">${c ? QS("B") : "B"}</text>`;
+  }
+  s += `<text x="14" y="${Y + 18}" class="ma">A</text><text x="14" y="${Y + H - 6}" class="ma">${QS("A")}</text>`;
+  return s + `</svg><p class="klein leise unterschrift">Breite: Anteil an allen ${w[2][2]}. Höhe: Anteil innerhalb der Spalte. Blau: A.</p>`;
+}
+
+/* Hundert Punkte, davon k markiert: zeigt, wie selten oder häufig A ist */
+function hundertBild(k, name, ik) {
+  let s = `<svg class="hundert" viewBox="0 0 210 210" role="img" aria-label="${k} von 100">`;
+  for (let i = 0; i < 100; i++) s += `<circle cx="${12 + (i % 10) * 20.6}" cy="${12 + Math.floor(i / 10) * 20.6}" r="7.2" class="${i < k ? "an" : ""}"/>`;
+  s += "</svg>";
+  return `${ik ? `<div class="bildkopf">${ikon(ik, false, "gross")}</div>` : ""}${s}<p class="klein leise unterschrift">${k} von 100 sind „${name}“</p>`;
+}
+
+/* Kärtchenreihe zum Antippen: labels = alle Ergebnisse, rot = Indizes in Rot */
+function kaertchen(labels, rot = []) {
+  return `<div class="seiten tippbar${labels.some((l) => String(l).length > 2) ? " breit" : ""}">${labels.map((l, i) => `<span class="${rot.includes(i) ? "rotschrift" : ""}">${l}</span>`).join("")}</div>`;
+}
+const TIPP_HINWEIS = `<p class="klein leise unterschrift" data-zaehler>Tippe an, was zu E gehört.</p>`;
+
+/* Eine einzelne Urne */
+function urneBild(f1, f2, r, b, zeile) {
+  const x0 = 26;
+  let s = `<svg class="urnen" viewBox="0 30 172 192" role="img" aria-label="Urne mit ${r} ${f1}en und ${b} ${f2}en Kugeln" style="max-width:210px">`;
+  s += `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+  mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]).forEach((f, i) => {
+    s += `<circle class="kugel" cx="${x0 + 24 + (i % 4) * 24}" cy="${195 - Math.floor(i / 4) * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+  });
+  if (zeile) s += `<text x="${x0 + 60}" y="56" class="un uA">${zeile}</text>`;
+  return s + "</svg>";
+}
+
+/* Glücksrad mit n gleich großen Feldern; farbig = Indizes (0-basiert) */
+function radBild(n, farbig = []) {
+  const R = 70, cx = 80, cy = 82;
+  let s = `<svg class="rad" viewBox="0 0 160 170" role="img" aria-label="Glücksrad mit ${n} Feldern">`;
+  for (let i = 0; i < n; i++) {
+    const w0 = (-90 + i * 360 / n) * Math.PI / 180, w1 = (-90 + (i + 1) * 360 / n) * Math.PI / 180, wm = (w0 + w1) / 2;
+    const p = (w, r) => `${(cx + r * Math.cos(w)).toFixed(1)},${(cy + r * Math.sin(w)).toFixed(1)}`;
+    s += `<path d="M${cx},${cy} L${p(w0, R)} A${R},${R} 0 0 1 ${p(w1, R)} z" class="feld ${farbig.includes(i) ? "an" : i % 2 ? "f2" : "f1"}"/>`;
+    s += `<text x="${(cx + R * 0.72 * Math.cos(wm)).toFixed(1)}" y="${(cy + R * 0.72 * Math.sin(wm) + 5).toFixed(1)}">${i + 1}</text>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="6" class="nabe"/><path d="M${cx - 7},4 h14 l-7,12 z" class="zeiger"/></svg>`;
+}
+
+/* Raster aller Ergebnisse (Würfelpaare, Karten, Münzen). mark(r, c) → "", "a", "b", "ab" */
+function rasterBild(zeilenKopf, spaltenKopf, mark, titelZ, titelS, zeileFarbe) {
+  const Z = zeilenKopf.length, S = spaltenKopf.length, cw = S > 6 ? 30 : S > 4 ? 36 : 46, ch = 30;
+  const L = 40, T = 40, B = L + S * cw + 6, H = T + Z * ch + 6;
+  let s = `<svg class="raster" viewBox="0 0 ${B} ${H}" role="img" aria-label="Alle ${Z * S} Ergebnisse">`;
+  s += `<text x="${L + S * cw / 2}" y="13" class="rt">${titelS}</text>`;
+  spaltenKopf.forEach((k, c) => { s += `<text x="${L + c * cw + cw / 2}" y="${T - 8}" class="rk">${k}</text>`; });
+  s += `<text x="10" y="${T + Z * ch / 2}" class="rt" transform="rotate(-90 10 ${T + Z * ch / 2})">${titelZ}</text>`;
+  zeilenKopf.forEach((k, r) => { s += `<text x="${L - 10}" y="${T + r * ch + ch / 2 + 5}" class="rk ${zeileFarbe ? zeileFarbe(r) : ""}">${k}</text>`; });
+  for (let r = 0; r < Z; r++) for (let c = 0; c < S; c++)
+    s += `<rect x="${L + c * cw + 2}" y="${T + r * ch + 2}" width="${cw - 4}" height="${ch - 4}" rx="5" class="rz ${mark ? mark(r, c) : ""}"/>`;
+  return s + "</svg>";
+}
+const RASTER_LEG = `<p class="klein leise unterschrift"><span class="punkt a"></span> nur A <span class="punkt b"></span> nur B <span class="punkt ab"></span> A und B</p>`;
+/* Kartenspiel mit 32 Karten */
+const FARB = ["♣", "♠", "♥", "♦"], FARBNAME = ["Kreuz", "Pik", "Herz", "Karo"];
+const WERTE = ["7", "8", "9", "10", "B", "D", "K", "A"];
+
+/* ============================================================
+   3. Sachzusammenhänge (frei erfunden, kein Schulbuch)
+   ============================================================ */
+const KONTEXTE = [
+  { wer: "Jugendliche", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Instrument", nA: "kein Instrument", B: "Chor", nB: "kein Chor",
+    aP: "spielen ein Instrument", naP: "spielen kein Instrument", bP: "singen im Chor", nbP: "singen nicht im Chor",
+    aD: "ein Instrument spielt", naD: "kein Instrument spielt", bD: "im Chor singt", nbD: "nicht im Chor singt",
+    ik: { A: "note", B: "mikro" },
+    intro: (N) => `In einer Umfrage wurden ${N} Jugendliche befragt.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Kundenkarte", nA: "keine Kundenkarte", B: "Karte", nB: "bar",
+    aP: "haben eine Kundenkarte", naP: "haben keine Kundenkarte", bP: "zahlen mit Karte", nbP: "zahlen bar",
+    aD: "eine Kundenkarte hat", naD: "keine Kundenkarte hat", bD: "mit Karte zahlt", nbD: "bar zahlt",
+    ik: { A: "kunde", B: "karte", nB: "bar" },
+    intro: (N) => `An einem Vormittag kaufen ${N} Personen in einem Supermarkt ein.` },
+  { wer: "Werkstücke", pron: "es", rel: "das", eine: "ein Werkstück", akk: "ein Werkstück",
+    A: "Maschine 1", nA: "Maschine 2", B: "fehlerhaft", nB: "in Ordnung",
+    aP: "stammen von Maschine 1", naP: "stammen von Maschine 2", bP: "sind fehlerhaft", nbP: "sind in Ordnung",
+    aD: "von Maschine 1 stammt", naD: "von Maschine 2 stammt", bD: "fehlerhaft ist", nbD: "in Ordnung ist",
+    ik: { A: "m1", nA: "m2", B: "fehler", nB: "ok" },
+    intro: (N) => `Ein Betrieb prüft ${N} Werkstücke aus zwei Maschinen.` },
+  { wer: "Haushalte", pron: "er", rel: "der", eine: "ein Haushalt", akk: "einen Haushalt",
+    A: "Garten", nA: "kein Garten", B: "Haustier", nB: "kein Haustier",
+    aP: "haben einen Garten", naP: "haben keinen Garten", bP: "haben ein Haustier", nbP: "haben kein Haustier",
+    aD: "einen Garten hat", naD: "keinen Garten hat", bD: "ein Haustier hat", nbD: "kein Haustier hat",
+    ik: { A: "garten", B: "pfote" },
+    intro: (N) => `In einer Gemeinde wurden ${N} Haushalte befragt.` },
+  { wer: "Schülerinnen und Schüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Bus", nA: "Rad", B: "pünktlich", nB: "zu spät",
+    aP: "kommen mit dem Bus", naP: "kommen mit dem Rad", bP: "sind pünktlich", nbP: "kommen zu spät",
+    aD: "mit dem Bus kommt", naD: "mit dem Rad kommt", bD: "pünktlich ist", nbD: "zu spät kommt",
+    ik: { A: "bus", nA: "rad", B: "uhr", nB: "spaet" },
+    intro: (N) => `An einem Morgen wurde bei ${N} Schülerinnen und Schülern notiert, wie sie zur Schule kamen und ob sie pünktlich waren.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "geimpft", nA: "nicht geimpft", B: "Grippe", nB: "keine Grippe",
+    aP: "sind gegen Grippe geimpft", naP: "sind nicht geimpft", bP: "hatten Grippe", nbP: "hatten keine Grippe",
+    aD: "geimpft ist", naD: "nicht geimpft ist", bD: "Grippe hatte", nbD: "keine Grippe hatte",
+    ik: { A: "spritze", B: "virus" },
+    intro: (N) => `Über einen Winter wurden ${N} Personen beobachtet: geimpft oder nicht, Grippe oder nicht.` },
+  { wer: "Pakete", pron: "es", rel: "das", eine: "ein Paket", akk: "ein Paket",
+    A: "Express", nA: "Standard", B: "pünktlich", nB: "verspätet",
+    aP: "wurden als Express verschickt", naP: "wurden als Standard verschickt", bP: "kamen pünktlich an", nbP: "kamen verspätet an",
+    aD: "als Express verschickt wurde", naD: "als Standard verschickt wurde", bD: "pünktlich ankam", nbD: "verspätet ankam",
+    ik: { A: "paket", B: "uhr", nB: "spaet" },
+    intro: (N) => `Ein Versanddienst wertet ${N} Pakete aus.` },
+  { wer: "Gäste", pron: "er", rel: "der", eine: "ein Gast", akk: "einen Gast",
+    A: "Frühstück", nA: "ohne Frühstück", B: "mehr als 3 Nächte", nB: "höchstens 3 Nächte",
+    aP: "buchten Frühstück", naP: "buchten kein Frühstück", bP: "blieben mehr als 3 Nächte", nbP: "blieben höchstens 3 Nächte",
+    aD: "Frühstück gebucht hat", naD: "kein Frühstück gebucht hat", bD: "mehr als 3 Nächte bleibt", nbD: "höchstens 3 Nächte bleibt",
+    ik: { A: "tasse", B: "mond" },
+    intro: (N) => `Ein Hotel hatte im Sommer ${N} Gäste.` },
+  { wer: "E-Mails", pron: "sie", rel: "die", eine: "eine E-Mail", akk: "eine E-Mail",
+    A: "Anhang", nA: "kein Anhang", B: "Spam", nB: "kein Spam",
+    aP: "haben einen Anhang", naP: "haben keinen Anhang", bP: "sind Spam", nbP: "sind kein Spam",
+    aD: "einen Anhang hat", naD: "keinen Anhang hat", bD: "Spam ist", nbD: "kein Spam ist",
+    ik: { A: "klammer", B: "filter" },
+    intro: (N) => `In einem Postfach wurden ${N} E-Mails untersucht.` },
+  { wer: "Fahrschülerinnen und Fahrschüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "über 25 Fahrstunden", nA: "höchstens 25", B: "bestanden", nB: "nicht bestanden",
+    aP: "hatten mehr als 25 Fahrstunden", naP: "hatten höchstens 25 Fahrstunden", bP: "bestanden die Prüfung", nbP: "bestanden nicht",
+    aD: "mehr als 25 Fahrstunden hatte", naD: "höchstens 25 Fahrstunden hatte", bD: "die Prüfung bestanden hat", nbD: "nicht bestanden hat",
+    ik: { A: "lenkrad", B: "ok", nB: "fehler" },
+    intro: (N) => `Eine Fahrschule wertet die Prüfungen von ${N} Fahrschülerinnen und Fahrschülern aus.` },
+];
+/* Zeile/Spalte → Ereignis: x ∈ {A, nA}, y ∈ {B, nB} */
+const ereignisName = { A: "A", nA: Q("A"), B: "B", nB: Q("B") };
+
+/* Eine passende Vierfeldertafel mit ganzen Zahlen, jedes Feld ≥ 5 */
+function neueTafel() {
+  for (;;) {
+    const N = wahl([200, 250, 300, 400, 500, 600, 800, 1000]);
+    const a = Math.round(zufall(25, 75) * N / 100);
+    const b = Math.round(zufall(20, 80) * N / 100);
+    const lo = Math.max(5, a + b - N + 5), hi = Math.min(a, b) - 5;
+    if (hi < lo) continue;
+    const ab = zufall(lo, hi);
+    const w = [[ab, a - ab, a], [b - ab, N - a - b + ab, N - a], [b, N - b, N]];
+    if (w[0][1] < 5 || w[1][0] < 5 || w[1][1] < 5) continue;
+    // nicht unabhängig (sonst sind bedingte und unbedingte Werte gleich – schlecht zum Unterscheiden)
+    if (Math.abs(ab / b - a / N) < 0.06) continue;
+    return { N, w, k: wahl(KONTEXTE) };
+  }
+}
+const tafelKopf = (k) => ({ kopf: ["B", Q("B")], seite: ["A", Q("A")],
+  kl: k.ik ? { a: ikonFuer(k.ik, "A") + k.A, na: ikonFuer(k.ik, "nA") + k.nA, b: ikonFuer(k.ik, "B") + k.B, nb: ikonFuer(k.ik, "nB") + k.nB }
+          : { a: k.A, na: k.nA, b: k.B, nb: k.nB } });
+/* Legende als Bildkarten: Piktogramm, Buchstabe, Bedeutung */
+const leg = (k) => `<div class="legende">${[["A", "A", k.A], ["nA", Q("A"), k.nA], ["B", "B", k.B], ["nB", Q("B"), k.nB]]
+  .map(([s, n, wort]) => `<span class="chip ${s.endsWith("A") ? "ca" : "cb"}">${k.ik ? ikonFuer(k.ik, s) : ""}<b>${n}</b> = ${wort}</span>`).join(" ")}</div>`;
+
+/* ============================================================
+   4. Die Stationen · Lineare Funktionen (Klasse 8)
+   Jede Station: id, titel, vor (Schritte, auf Wunsch mit Frage f),
+   merke, stolper, neu() → Aufgabe, ziel (Serie richtig in Folge)
+   Aufgabe: { html, bild?, geschichte, felder:[{id,label,wert,tol,art,fallen}],
+              auswahl?, tipps:[html], loesung:html, sok:{…} }
+   Steigungen sind Brüche p/q (q = 1, 2, 3, 4, 5). Wo q = 3 vorkommt, gilt
+   eine Toleranz von 0,006 (−0,67 und −2/3 zählen beide). Alle anderen Werte
+   sind ganz oder abbrechend und gehen durch r6().
+   sok trägt die gewürfelten Größen für das Gespräch mit Sokrates
+   (public/trainer/sokrates-lineare-funktionen.js).
+   ============================================================ */
+const STATIONEN = [];
+
+const r6 = (x) => Math.round(x * 1e6) / 1e6;
+const zf = (x) => (r6(x) < 0 ? "−" : "") + kz(Math.abs(r6(x)), 6);           // −2,5
+const zfK = (x) => (r6(x) < 0 ? `(${zf(x)})` : zf(x));                      // (−2) in Produkten
+const pkt = (n, x, y) => `${n}(${zf(x)} | ${zf(y)})`;
+const TOL3 = 0.006;
+const tolM = (q) => (q % 3 === 0 ? TOL3 : 1e-6);
+/* Bruch p/q gekürzt, mit Vorzeichen: HTML */
+function mH(p, q) {
+  const g = ggt(p, q); p /= g; q /= g;
+  if (q < 0) { p = -p; q = -q; }
+  if (q === 1) return zf(p);
+  if (q === 2 || q === 4 || q === 5) return zf(p / q);
+  return (p < 0 ? "−" : "") + brRoh(Math.abs(p), q);
+}
+/* „2x“, „−x“, „½x“ … ohne y = */
+function mxH(p, q) {
+  const g = ggt(p, q); p /= g; q /= g;
+  if (p === 0) return "";
+  if (q === 1 && p === 1) return "x";
+  if (q === 1 && p === -1) return "−x";
+  return mH(p, q) + "x";
+}
+/* Funktionsterm m·x + b als HTML: „2x − 3“, „−x + 4“, „5“ */
+function termH(p, q, b) {
+  const mx = mxH(p, q);
+  if (!mx) return zf(b);
+  if (r6(b) === 0) return mx;
+  return `${mx} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))}`;
+}
+const glH = (p, q, b, f = "y") => `${f} = ${termH(p, q, b)}`;
+/* Fallen: ohne Text, nicht endlich, mit dem Wert der Lösung oder doppelt fallen weg */
+function sieb(wert, fallen, tol = 1e-6) {
+  const da = new Set();
+  return fallen.filter((f) => {
+    if (!f.text || !Number.isFinite(f.wert) || Math.abs(f.wert - wert) <= tol + 1e-9) return false;
+    const k = r6(f.wert);
+    if (da.has(k)) return false;
+    da.add(k); return true;
+  }).map((f) => ({ ...f, wert: r6(f.wert) }));
+}
+const Fz = (id, label, wert, fallen = [], tol = 1e-6) => ({ id, label, wert: r6(wert), tol, art: "z", fallen: sieb(wert, fallen, tol) });
+const rechenweg = (zeilen) => `<div class="rweg">${zeilen.map(([g, r], i) => `<div class="rz${i === zeilen.length - 1 ? " neu" : ""}"><span>${g}</span>${r ? `<span class="rnr">${r}</span>` : ""}</div>`).join("")}</div>`;
+const gross = (html) => `<p class="gl" style="font-size:1.3em;text-align:center;padding:10px 0">${html}</p>`;
+const nichtNull = (a, b) => { let v; do v = zufall(a, b); while (v === 0); return v; };
+/* Steigung würfeln: {p, q} gekürzt, q aus der Liste */
+function steigung(qs = [1, 1, 1, 2, 3, 4], pMax = 4) {
+  for (;;) {
+    const q = wahl(qs), p = nichtNull(-pMax * q, pMax * q);
+    if (ggt(p, q) === 1 && Math.abs(p / q) <= pMax && !(q > 1 && Math.abs(p) > 2 * q + 1)) return { p, q };
+  }
+}
+
+/* ---------- Koordinatensystem als SVG ----------
+   o = {x:[x0,x1], y:[y0,y1], geraden:[{m, b, k}], punkte:[{x, y, k, t}],
+        dreieck:{x, y, dx, dy, tx?, ty?}, beschr:[{x, y, t, k}]} */
+function ksys(o) {
+  const [x0, x1] = o.x, [y0, y1] = o.y;
+  const u = Math.min(24, 330 / (x1 - x0), 250 / (y1 - y0));
+  const W = Math.round((x1 - x0) * u + 44), H = Math.round((y1 - y0) * u + 30);
+  const X = (x) => 24 + (x - x0) * u, Y = (y) => 12 + (y1 - y) * u;
+  const schritt = u < 13 ? 2 : 1;
+  let s = `<svg class="fig" viewBox="0 0 ${W} ${H}" role="img" aria-label="Koordinatensystem" style="max-width:${Math.min(W, 420)}px">`;
+  for (let x = Math.ceil(x0); x <= x1; x++) s += `<line x1="${X(x)}" y1="${Y(y0)}" x2="${X(x)}" y2="${Y(y1)}" style="stroke:var(--text-leise);stroke-width:.5;opacity:.35"/>`;
+  for (let y = Math.ceil(y0); y <= y1; y++) s += `<line x1="${X(x0)}" y1="${Y(y)}" x2="${X(x1)}" y2="${Y(y)}" style="stroke:var(--text-leise);stroke-width:.5;opacity:.35"/>`;
+  s += `<line class="l" x1="${X(x0)}" y1="${Y(0)}" x2="${X(x1) + 8}" y2="${Y(0)}"/><path class="pt" d="M${X(x1) + 14},${Y(0)} l-9,-4.5 v9 z"/>`;
+  s += `<line class="l" x1="${X(0)}" y1="${Y(y0)}" x2="${X(0)}" y2="${Y(y1) - 4}"/><path class="pt" d="M${X(0)},${Y(y1) - 10} l-4.5,9 h9 z"/>`;
+  s += `<text x="${X(x1) + 10}" y="${Y(0) + 16}" class="tl">x</text><text x="${X(0) + 8}" y="${Y(y1) - 2}" class="tl">y</text>`;
+  for (let x = Math.ceil(x0 / schritt) * schritt; x <= x1; x += schritt) if (x !== 0) s += `<text x="${X(x)}" y="${Y(0) + 13}" text-anchor="middle" class="tl" style="font-size:10px">${zf(x)}</text>`;
+  for (let y = Math.ceil(y0 / schritt) * schritt; y <= y1; y += schritt) if (y !== 0) s += `<text x="${X(0) - 4}" y="${Y(y) + 3.5}" text-anchor="end" class="tl" style="font-size:10px">${zf(y)}</text>`;
+  for (const g of o.geraden || []) {
+    let lo = x0, hi = x1;
+    if (g.m !== 0) { const xa = (y0 - g.b) / g.m, xb = (y1 - g.b) / g.m; lo = Math.max(x0, Math.min(xa, xb)); hi = Math.min(x1, Math.max(xa, xb)); }
+    if (lo < hi) s += `<line class="${g.k || "a"}" x1="${X(lo)}" y1="${Y(g.m * lo + g.b)}" x2="${X(hi)}" y2="${Y(g.m * hi + g.b)}"/>`;
+  }
+  if (o.dreieck) {
+    const d = o.dreieck, xa = d.x, ya = d.y, xb = d.x + d.dx, yb = d.y + d.dy;
+    s += `<line class="b" x1="${X(xa)}" y1="${Y(ya)}" x2="${X(xb)}" y2="${Y(ya)}"/><line class="c" x1="${X(xb)}" y1="${Y(ya)}" x2="${X(xb)}" y2="${Y(yb)}"/>`;
+    s += `<text x="${(X(xa) + X(xb)) / 2}" y="${Y(ya) + (d.dy > 0 ? 15 : -6)}" text-anchor="middle" class="tb">${d.tx ?? zf(d.dx)}</text>`;
+    s += `<text x="${X(xb) + 6}" y="${(Y(ya) + Y(yb)) / 2 + 4}" class="tc">${d.ty ?? zf(d.dy)}</text>`;
+  }
+  for (const p of o.punkte || []) {
+    s += `<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="4.5" class="p${p.k || "t"}"/>`;
+    if (p.t) s += `<text x="${X(p.x) + 7}" y="${Y(p.y) - 7}" class="t${p.k || "a"}" style="font-size:12px">${p.t}</text>`;
+  }
+  for (const b of o.beschr || []) s += `<text x="${X(b.x)}" y="${Y(b.y)}" class="t${b.k || "a"}" style="font-size:12px">${b.t}</text>`;
+  return s + `</svg>`;
+}
+/* Sichtfenster um ein paar Punkte, ganze Zahlen, mit Rand, mindestens −1…1 */
+function fenster(xs, ys, rand = 1.5) {
+  const a = Math.floor(Math.min(0, ...xs) - rand), b = Math.ceil(Math.max(0, ...xs) + rand);
+  const c = Math.floor(Math.min(0, ...ys) - rand), d = Math.ceil(Math.max(0, ...ys) + rand);
+  return { x: [a, b], y: [c, d] };
+}
+
+/* ---------- 1 · Steigung ---------- */
+STATIONEN.push({
+  id: "l-steigung", titel: "Steigung bestimmen", ziel: 5,
+  vor: [
+    { t: `Eine <b>lineare Funktion</b> hat die Gleichung <span class="m">y = m · x + b</span>. Ihr Graph ist eine Gerade. Die Zahl <b>m</b> heißt <b>Steigung</b>: Gehst du 1 nach rechts, geht es m nach oben.`,
+      v: () => ksys({ x: [-1, 5], y: [-2, 6], geraden: [{ m: 2, b: -1 }], dreieck: { x: 1, y: 1, dx: 1, dy: 2 }, punkte: [{ x: 1, y: 1, k: "a" }] }) },
+    { t: `Das <b>Steigungsdreieck</b> darf auch größer sein. Du teilst dann: <span class="m">m = Höhe : Breite</span>. Hier 3 nach oben bei 4 nach rechts, also <span class="m">m = ${brRoh(3, 4)} = 0,75</span>.`,
+      v: () => ksys({ x: [-1, 6], y: [-1, 5], geraden: [{ m: 0.75, b: 0.5 }], dreieck: { x: 1, y: 1.25, dx: 4, dy: 3 } }),
+      f: { q: "4 nach rechts, 3 nach oben. Wie groß ist m?", o: [
+        { t: "0,75", ok: true, w: "Genau: 3 : 4 = 0,75. Die Höhe steht oben, die Breite unten." },
+        { t: "1,33…", w: "Das ist 4 : 3. Die Breite gehört in den Nenner: m = Höhe : Breite." },
+        { t: "3", w: "3 ist nur die Höhe. Sie verteilt sich auf 4 Schritte nach rechts." }] } },
+    { t: `Geht die Gerade nach rechts <b>bergab</b>, ist m <b>negativ</b>. Aus zwei Punkten rechnest du: <span class="m">m = (y₂ − y₁) : (x₂ − x₁)</span>. Für P(1 | 4) und Q(3 | 0): <span class="m">m = (0 − 4) : (3 − 1) = −4 : 2 = −2</span>.`,
+      v: () => ksys({ x: [-1, 5], y: [-1, 7], geraden: [{ m: -2, b: 6 }], dreieck: { x: 1, y: 4, dx: 2, dy: -4 }, punkte: [{ x: 1, y: 4, k: "a", t: "P" }, { x: 3, y: 0, k: "a", t: "Q" }] }),
+      f: { q: "P(1 | 4), Q(3 | 0). Welche Steigung hat die Gerade?", o: [
+        { t: "−2", ok: true, w: "Genau: (0 − 4) : (3 − 1) = −2. Es geht bergab." },
+        { t: "2", w: "Die y-Werte werden kleiner: von 4 auf 0. Das ergibt eine negative Steigung." },
+        { t: "−0,5", w: "Das ist Breite : Höhe. Richtig ist Höhe : Breite, also (y₂ − y₁) : (x₂ − x₁)." }] } },
+    { t: `Steht die Gleichung schon da, liest du m ab: Es ist die Zahl <b>vor dem x</b>. In <span class="m">y = 5 − 3x</span> ist <span class="m">m = −3</span>, das Minus gehört dazu. Die 5 ist b.`,
+      v: () => ksys({ x: [-1, 4], y: [-5, 6], geraden: [{ m: -3, b: 5 }], punkte: [{ x: 0, y: 5, k: "b", t: "b = 5" }] }) },
+  ],
+  merke: `m = (y₂ − y₁) : (x₂ − x₁) = Höhe : Breite des Steigungsdreiecks. Bergauf ist m positiv, bergab negativ. In y = m · x + b steht m vor dem x.`,
+  stolper: `Nicht Breite : Höhe rechnen. Und bei beiden Differenzen denselben Punkt zuerst nehmen, sonst stimmt das Vorzeichen nicht.`,
+  neu() {
+    const art = wahl(["punkte", "punkte", "dreieck", "dreieck", "ablesen"]);
+    if (art === "punkte") {
+      const { p, q } = steigung([1, 1, 2, 3, 4]);
+      const k = wahl([1, 1, 2]), dx = q * k * (Math.random() < 0.25 ? -1 : 1), dy = p * k * Math.sign(dx);
+      const x1 = zufall(-5, 4), y1 = zufall(-5, 5), x2 = x1 + dx, y2 = y1 + dy, m = r6(p / q), tol = tolM(q);
+      const fallen = [
+        ...(dy !== 0 ? [{ wert: dx / dy, text: `Du hast Breite durch Höhe geteilt. Richtig ist (y₂ − y₁) : (x₂ − x₁) = ${zf(dy)} : ${zfK(dx)}.` }] : []),
+        { wert: -m, text: `Das Vorzeichen stimmt nicht. Nimm bei beiden Differenzen Q zuerst: y: ${zf(y2)} − ${zfK(y1)} = ${zf(dy)}, x: ${zf(x2)} − ${zfK(x1)} = ${zf(dx)}.` },
+        { wert: dy, text: `${zf(dy)} ist nur der Unterschied der y-Werte. Teile noch durch den Unterschied der x-Werte, ${zf(dx)}.` },
+        { wert: (y2 + y1) / (x2 + x1), text: `Gesucht sind Unterschiede, keine Summen: y₂ − y₁ und x₂ − x₁.` },
+      ];
+      return {
+        html: `<p>Eine Gerade geht durch die Punkte <b>${pkt("P", x1, y1)}</b> und <b>${pkt("Q", x2, y2)}</b>. Berechne die Steigung m.</p>`,
+        geschichte: "punkte-" + (q === 1 ? "ganz" : "bruch"),
+        felder: [Fz("m", "Steigung m", m, fallen, tol)],
+        tipps: [`m = (y₂ − y₁) : (x₂ − x₁)`, `y: ${zf(y2)} − ${zfK(y1)} = ${zf(dy)}, x: ${zf(x2)} − ${zfK(x1)} = ${zf(dx)}.`, q > 1 ? "Du kannst auch einen Bruch eingeben, zum Beispiel 2/3." : "Teile die beiden Unterschiede."],
+        loesung: rechenweg([[`m = (${zf(y2)} − ${zfK(y1)}) : (${zf(x2)} − ${zfK(x1)})`, ""], [`= ${zf(dy)} : ${zfK(dx)} = <b>${mH(p, q)}</b>`, ""]]),
+        sok: { art, x1, y1, x2, y2, dx, dy, p, q, m },
+      };
+    }
+    if (art === "dreieck") {
+      const { p, q } = steigung([1, 2, 2, 3, 3, 4], 3);
+      const k = q === 1 ? wahl([1, 2]) : 1, dx = q * k, dy = p * k, m = r6(p / q), tol = tolM(q);
+      let b = zufall(-3, 3); const xa = zufall(-1, 2), ya = r6(m * xa + b);
+      if (!Number.isInteger(ya)) b = r6(b + (Math.round(ya) - ya));
+      const yaG = r6(m * xa + b), fw = fenster([xa, xa + dx], [yaG, yaG + dy, b], 1);
+      const fallen = [
+        { wert: dx / dy, text: `Du hast Breite durch Höhe geteilt. m = Höhe : Breite = ${zf(dy)} : ${dx}.` },
+        { wert: -m, text: dy < 0 ? `Die Gerade fällt nach rechts. Dann ist die Steigung negativ.` : `Die Gerade steigt nach rechts. Dann ist die Steigung positiv.` },
+        { wert: dy, text: `${zf(Math.abs(dy))} ist nur die Höhe. Sie verteilt sich auf ${dx} Kästchen nach rechts: Teile durch ${dx}.` },
+        { wert: b, text: `${zf(b)} ist der y-Achsenabschnitt b, nicht die Steigung.` },
+      ];
+      return {
+        html: `<p>Lies am Steigungsdreieck die Steigung der Geraden ab.</p>`,
+        geschichte: "dreieck-" + (p < 0 ? "fallend" : "steigend"),
+        bild: ksys({ ...fw, geraden: [{ m, b }], dreieck: { x: xa, y: yaG, dx, dy, tx: "", ty: "" }, punkte: [{ x: xa, y: yaG, k: "a" }, { x: xa + dx, y: r6(yaG + dy), k: "a" }] }),
+        felder: [Fz("m", "Steigung m", m, fallen, tol)],
+        tipps: [`Zähle die Kästchen: wie weit nach rechts, wie weit nach ${dy > 0 ? "oben" : "unten"}?`, `${dx} nach rechts, ${Math.abs(dy)} nach ${dy > 0 ? "oben" : "unten"}. m = Höhe : Breite.`],
+        loesung: `${ksys({ ...fw, geraden: [{ m, b }], dreieck: { x: xa, y: yaG, dx, dy } })}${rechenweg([[`${dx} nach rechts, ${Math.abs(dy)} nach ${dy > 0 ? "oben" : "unten"}`, ""], [`m = ${zf(dy)} : ${dx} = <b>${mH(p, q)}</b>`, ""]])}`,
+        sok: { art, xa, ya: yaG, dx, dy, p, q, m, b, fw },
+      };
+    }
+    /* ablesen */
+    const { p, q } = steigung([1, 1, 1, 2, 4], 5), m = r6(p / q);
+    let b = zufall(-8, 8); if (b === 0) b = 3;
+    const form = wahl(["normal", "normal", "vorn", "geteilt"].filter((f) => f !== "geteilt" || q === 2));
+    let glText;
+    if (form === "normal") glText = glH(p, q, b);
+    else if (form === "vorn") glText = `y = ${zf(b)} ${p < 0 ? "−" : "+"} ${mxH(Math.abs(p), q)}`;
+    else glText = `y = ${p < 0 ? "−" : ""}${brRoh(Math.abs(p) === 1 ? "x" : Math.abs(p) + "x", 2)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))}`;
+    const fallen = [
+      { wert: b, text: `${zf(b)} ist der y-Achsenabschnitt b. Die Steigung ist die Zahl, die mit x malgenommen wird.` },
+      { wert: -m, text: `Das Vorzeichen vor dem x gehört zur Steigung.` },
+      ...(form === "geteilt" ? [{ wert: p, text: `Der ganze Term ${Math.abs(p) === 1 ? "x" : Math.abs(p) + "x"} wird durch 2 geteilt. Also ist m = ${zf(p)} : 2 = ${zf(m)}.` }] : []),
+    ];
+    return {
+      html: `<p>Welche Steigung hat die Gerade?</p>${gross(glText)}`,
+      geschichte: "ablesen-" + form,
+      felder: [Fz("m", "Steigung m", m, fallen)],
+      tipps: [`Ordne zur Form y = m · x + b: Welche Zahl wird mit x malgenommen?`, `Das Vorzeichen davor gehört dazu.`],
+      loesung: rechenweg([[`${glText}`, ""], ...(form === "normal" ? [] : [[`y = ${termH(p, q, b)} <span class="leise">(geordnet)</span>`, ""]]), [`m = <b>${mH(p, q)}</b>`, `b = ${zf(b)}`]]),
+      sok: { art, p, q, m, b, form },
+    };
+  },
+});
+
+/* ---------- 2 · Gleichung aufstellen ---------- */
+STATIONEN.push({
+  id: "l-gleichung", titel: "Gleichung aufstellen", ziel: 5,
+  vor: [
+    { t: `Für die Gleichung <span class="m">y = m · x + b</span> brauchst du zwei Zahlen: die Steigung <b>m</b> und den <b>y-Achsenabschnitt b</b>. b ist der y-Wert, an dem die Gerade die y-Achse schneidet.`,
+      v: () => ksys({ x: [-2, 4], y: [-3, 5], geraden: [{ m: 1.5, b: -2 }], punkte: [{ x: 0, y: -2, k: "b", t: "b = −2" }], dreieck: { x: 0, y: -2, dx: 2, dy: 3 } }),
+      f: { q: "Am Graphen: b = −2, 2 nach rechts und 3 nach oben. Wie heißt die Gleichung?", o: [
+        { t: "y = 1,5x − 2", ok: true, w: "Genau: m = 3 : 2 = 1,5 und b = −2." },
+        { t: "y = −2x + 1,5", w: "m und b sind vertauscht. Die Steigung steht vor dem x." },
+        { t: "y = 3x − 2", w: "3 ist nur die Höhe. Sie gehört zu 2 Schritten nach rechts: m = 3 : 2." }] } },
+    { t: `Kennst du <b>m und einen Punkt</b>, setzt du den Punkt ein und rechnest b aus. Für m = 2 und P(3 | 5): <span class="m">5 = 2 · 3 + b</span>, also <span class="m">5 = 6 + b</span> und <span class="m">b = −1</span>.`,
+      v: () => ksys({ x: [-1, 5], y: [-2, 7], geraden: [{ m: 2, b: -1 }], punkte: [{ x: 3, y: 5, k: "a", t: "P(3 | 5)" }, { x: 0, y: -1, k: "b", t: "b" }] }),
+      f: { q: "m = 2, P(3 | 5). Wie groß ist b?", o: [
+        { t: "−1", ok: true, w: "Genau: 5 = 6 + b, also b = 5 − 6 = −1." },
+        { t: "11", w: "Du hast 6 addiert statt abgezogen. Aus 5 = 6 + b folgt b = 5 − 6." },
+        { t: "5", w: "5 ist der y-Wert von P. b ist der y-Wert bei x = 0." }] } },
+    { t: `Kennst du <b>zwei Punkte</b>, rechnest du zuerst m aus den Unterschieden und dann b mit einem der Punkte. Zur Probe setzt du den anderen Punkt ein.`,
+      v: () => ksys({ x: [-1, 6], y: [-1, 6], geraden: [{ m: -1, b: 5 }], punkte: [{ x: 1, y: 4, k: "a", t: "P(1 | 4)" }, { x: 4, y: 1, k: "a", t: "Q(4 | 1)" }] }) },
+  ],
+  merke: `Erst m bestimmen (Steigungsdreieck oder zwei Punkte), dann einen Punkt in y = m · x + b einsetzen und nach b auflösen. Probe mit einem zweiten Punkt.`,
+  stolper: `b ist nicht der y-Wert irgendeines Punktes, sondern der y-Wert bei x = 0. Beim Auflösen nach b das Vorzeichen mitnehmen.`,
+  neu() {
+    const art = wahl(["mPunkt", "mPunkt", "zweiPunkte", "zweiPunkte", "graph"]);
+    const { p, q } = steigung(art === "graph" ? [1, 1, 2, 3] : [1, 1, 1, 2, 3], 3), m = r6(p / q), tol = tolM(q);
+    const b = nichtNull(-6, 6);
+    const xP = q * zufall(-3, 3) || q, yP = r6(m * xP + b);
+    const bFallen = [
+      { wert: yP + m * xP, text: `Beim Auflösen ist ein Vorzeichen verrutscht: b = y − m · x = ${zf(yP)} − ${zfK(r6(m * xP))}.` },
+      { wert: yP, text: `${zf(yP)} ist der y-Wert des Punktes. b ist der y-Wert bei x = 0.` },
+      { wert: m, text: `Das ist die Steigung. Gefragt ist der y-Achsenabschnitt.` },
+      { wert: yP - xP, text: `Du hast x statt m · x abgezogen. b = y − m · x.` },
+    ];
+    if (art === "mPunkt") {
+      return {
+        html: `<p>Eine Gerade hat die Steigung <b>m = ${mH(p, q)}</b> und geht durch den Punkt <b>${pkt("P", xP, yP)}</b>. Stelle die Funktionsgleichung y = m · x + b auf.</p>`,
+        geschichte: "mPunkt",
+        felder: [Fz("m", "m", m, [{ wert: -m, text: "Die Steigung ist in der Aufgabe gegeben." }], tol), Fz("b", "b", b, bFallen)],
+        tipps: [`Setze P in y = m · x + b ein: ${zf(yP)} = ${mH(p, q)} · ${zfK(xP)} + b.`, `${zf(yP)} = ${zf(r6(m * xP))} + b. Löse nach b auf.`],
+        loesung: rechenweg([[`${zf(yP)} = ${mH(p, q)} · ${zfK(xP)} + b`, "P eingesetzt"], [`${zf(yP)} = ${zf(r6(m * xP))} + b`, ""], [`b = ${zf(yP)} − ${zfK(r6(m * xP))} = ${zf(b)}`, ""], [`<b>${glH(p, q, b)}</b>`, ""]]),
+        sok: { art, p, q, m, b, xP, yP },
+      };
+    }
+    if (art === "zweiPunkte") {
+      const k = wahl([1, 2]) * (Math.random() < 0.3 ? -1 : 1), xQ = xP + q * k, yQ = r6(m * xQ + b), dx = xQ - xP, dy = r6(yQ - yP);
+      return {
+        html: `<p>Eine Gerade geht durch <b>${pkt("P", xP, yP)}</b> und <b>${pkt("Q", xQ, yQ)}</b>. Stelle die Funktionsgleichung y = m · x + b auf.</p>`,
+        geschichte: "zweiPunkte",
+        felder: [
+          Fz("m", "m", m, [
+            ...(dy !== 0 ? [{ wert: dx / dy, text: `Breite durch Höhe ist falsch herum. m = (y₂ − y₁) : (x₂ − x₁) = ${zf(dy)} : ${zfK(dx)}.` }] : []),
+            { wert: -m, text: `Das Vorzeichen stimmt nicht: beide Differenzen mit demselben Punkt zuerst bilden.` },
+            { wert: dy, text: `Teile den Unterschied der y-Werte noch durch den der x-Werte (${zf(dx)}).` }], tol),
+          Fz("b", "b", b, bFallen),
+        ],
+        tipps: [`Erst m: (${zf(yQ)} − ${zfK(yP)}) : (${zf(xQ)} − ${zfK(xP)}).`, `m = ${mH(p, q)}. Setze nun P ein: ${zf(yP)} = ${mH(p, q)} · ${zfK(xP)} + b.`],
+        loesung: rechenweg([[`m = ${zf(dy)} : ${zfK(dx)} = ${mH(p, q)}`, ""], [`${zf(yP)} = ${zf(r6(m * xP))} + b`, "P eingesetzt"], [`b = ${zf(b)}`, ""], [`<b>${glH(p, q, b)}</b>`, `Probe mit Q: ${mH(p, q)} · ${zfK(xQ)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))} = ${zf(yQ)}`]]),
+        sok: { art, p, q, m, b, xP, yP, xQ, yQ, dx, dy },
+      };
+    }
+    /* graph: Achsenabschnitt und Steigungsdreieck ablesen */
+    const dx = q, dy = p, fw = fenster([0, dx, -1], [b, b + dy], 1);
+    return {
+      html: `<p>Lies am Graphen den y-Achsenabschnitt und die Steigung ab. Wie heißt die Funktionsgleichung?</p>`,
+      geschichte: "graph-" + (q === 1 ? "ganz" : "bruch"),
+      bild: ksys({ ...fw, geraden: [{ m, b }], dreieck: { x: 0, y: b, dx, dy, tx: "", ty: "" }, punkte: [{ x: 0, y: b, k: "b" }, { x: dx, y: b + dy, k: "a" }] }),
+      felder: [
+        Fz("m", "m", m, [{ wert: dx / dy, text: `Breite durch Höhe ist falsch herum: m = Höhe : Breite.` }, { wert: -m, text: p < 0 ? "Die Gerade fällt, m ist negativ." : "Die Gerade steigt, m ist positiv." }, { wert: b, text: "Das ist der y-Achsenabschnitt." }], tol),
+        Fz("b", "b", b, [{ wert: m, text: "Das ist die Steigung. b ist die Stelle, an der die Gerade die y-Achse schneidet." }, { wert: -b, text: "Schau genau, ob der Schnittpunkt mit der y-Achse oberhalb oder unterhalb der x-Achse liegt." }, ...(m !== 0 ? [{ wert: -b / m, text: "Das ist die Stelle auf der x-Achse. b liegt auf der y-Achse." }] : [])]),
+      ],
+      tipps: [`Wo schneidet die Gerade die y-Achse? Das ist b.`, `Vom Punkt auf der y-Achse ${dx} nach rechts: Wie weit geht es nach ${dy > 0 ? "oben" : "unten"}?`],
+      loesung: `${ksys({ ...fw, geraden: [{ m, b }], dreieck: { x: 0, y: b, dx, dy }, punkte: [{ x: 0, y: b, k: "b", t: `b = ${zf(b)}` }] })}${rechenweg([[`b = ${zf(b)}, m = ${zf(dy)} : ${dx} = ${mH(p, q)}`, ""], [`<b>${glH(p, q, b)}</b>`, ""]])}`,
+      sok: { art, p, q, m, b, dx, dy, fw },
+    };
+  },
+});
+
+/* ---------- 3 · Punkte und Nullstelle ---------- */
+STATIONEN.push({
+  id: "l-punkte", titel: "Punkte und Nullstelle", ziel: 5,
+  vor: [
+    { t: `Liegt der Punkt P(2 | 1) auf der Geraden <span class="m">y = 3x − 5</span>? Setze x = 2 ein: <span class="m">3 · 2 − 5 = 1</span>. Das ist genau der y-Wert von P. Also liegt P auf der Geraden. Das heißt <b>Punktprobe</b>.`,
+      v: () => ksys({ x: [-1, 4], y: [-6, 5], geraden: [{ m: 3, b: -5 }], punkte: [{ x: 2, y: 1, k: "a", t: "P(2 | 1)" }] }) },
+    { t: `Ist <b>y gegeben</b> und x gesucht, setzt du y ein und löst die Gleichung: <span class="m">7 = 3x − 5</span>, also <span class="m">12 = 3x</span> und <span class="m">x = 4</span>.`,
+      v: () => ksys({ x: [-1, 5], y: [-6, 8], geraden: [{ m: 3, b: -5 }], punkte: [{ x: 4, y: 7, k: "a", t: "(4 | 7)" }] }),
+      f: { q: "y = 3x − 5. Für welches x ist y = 7?", o: [
+        { t: "x = 4", ok: true, w: "Genau: 7 + 5 = 12 und 12 : 3 = 4. Probe: 3 · 4 − 5 = 7." },
+        { t: "x = 16", w: "Das ist y für x = 7. Hier ist y gegeben, gesucht ist x." },
+        { t: "x = 0,67", w: "Du hast 5 abgezogen statt addiert: 7 = 3x − 5, auf beiden Seiten + 5." }] } },
+    { t: `Die <b>Nullstelle</b> ist die Stelle, an der die Gerade die x-Achse schneidet. Dort ist <span class="m">y = 0</span>: <span class="m">0 = 3x − 5</span>, also <span class="m">x = ${brRoh(5, 3)} ≈ 1,67</span>.`,
+      v: () => ksys({ x: [-1, 4], y: [-6, 5], geraden: [{ m: 3, b: -5 }], punkte: [{ x: 5 / 3, y: 0, k: "b", t: "Nullstelle" }] }) },
+  ],
+  merke: `x gegeben: einsetzen und ausrechnen. y gegeben: einsetzen und nach x auflösen. Nullstelle: y = 0 setzen. Punktprobe: Kommt beim Einsetzen der y-Wert des Punktes heraus?`,
+  stolper: `Bei negativem x Klammern setzen: 2 · (−3) + 1 = −5, nicht 2 · 3 + 1.`,
+  neu() {
+    const art = wahl(["probe", "yWert", "yWert", "xWert", "xWert", "null", "null"]);
+    const { p, q } = steigung([1, 1, 1, 2], 4), m = r6(p / q);
+    const b = nichtNull(-8, 8);
+    const gl = glH(p, q, b);
+    if (art === "probe") {
+      const xP = q * zufall(-3, 4), yEcht = r6(m * xP + b), liegt = Math.random() < 0.5;
+      const yP = liegt ? yEcht : r6(yEcht + wahl([-2, -1, 1, 2, 2 * b === 0 ? 3 : -2 * b].filter((d) => d !== 0)));
+      return {
+        html: `<p>Liegt der Punkt <b>${pkt("P", xP, yP)}</b> auf der Geraden?</p>${gross(gl)}`,
+        geschichte: "probe-" + (liegt ? "ja" : "nein"),
+        felder: [],
+        auswahl: { label: "Der Punkt P …", optionen: ["liegt auf der Geraden", "liegt nicht auf der Geraden"], richtig: liegt ? 0 : 1,
+          falsch: () => `Setze x = ${zf(xP)} ein: ${mH(p, q)} · ${zfK(xP)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))} = ${zf(yEcht)}. ${liegt ? "Das ist genau der y-Wert von P." : `P hat aber den y-Wert ${zf(yP)}.`}` },
+        tipps: [`Setze den x-Wert von P in die Gleichung ein.`, `Vergleiche das Ergebnis mit dem y-Wert von P.`],
+        loesung: rechenweg([[`${mH(p, q)} · ${zfK(xP)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))} = ${zf(yEcht)}`, "x eingesetzt"], [liegt ? `${zf(yEcht)} = ${zf(yP)}: P <b>liegt auf</b> der Geraden` : `${zf(yEcht)} ≠ ${zf(yP)}: P <b>liegt nicht auf</b> der Geraden`, ""]]),
+        sok: { art, p, q, m, b, xP, yP, yEcht, liegt },
+      };
+    }
+    if (art === "yWert") {
+      const x = q * nichtNull(-4, 5), y = r6(m * x + b);
+      return {
+        html: `<p>Berechne den y-Wert für <b>x = ${zf(x)}</b>.</p>${gross(gl)}`,
+        geschichte: "yWert-" + (x < 0 ? "neg" : "pos"),
+        felder: [Fz("y", "y", y, [
+          { wert: m * x - b, text: `Das Vorzeichen von b ist verrutscht: ${mH(p, q)} · ${zfK(x)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))}.` },
+          { wert: m * Math.abs(x) + b, text: `x ist negativ. Setze es mit Klammer ein: ${mH(p, q)} · ${zfK(x)}.` },
+          { wert: m + x + b, text: `m wird mit x malgenommen, nicht addiert.` },
+          { wert: (x - b) / m, text: `Hier ist x gegeben. Setze es einfach ein und rechne y aus.` }])],
+        tipps: [`Setze x = ${zf(x)} ein: y = ${mH(p, q)} · ${zfK(x)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))}.`, `Erst malnehmen, dann ${b < 0 ? "subtrahieren" : "addieren"}.`],
+        loesung: rechenweg([[`y = ${mH(p, q)} · ${zfK(x)} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))}`, ""], [`y = ${zf(r6(m * x))} ${b < 0 ? "−" : "+"} ${zf(Math.abs(b))} = <b>${zf(y)}</b>`, ""]]),
+        sok: { art, p, q, m, b, x, y },
+      };
+    }
+    if (art === "xWert") {
+      const x = q * nichtNull(-4, 5), y = r6(m * x + b);
+      return {
+        html: `<p>Für welches x hat die Funktion den Wert <b>y = ${zf(y)}</b>?</p>${gross(gl)}`,
+        geschichte: "xWert",
+        felder: [Fz("x", "x", x, [
+          { wert: (y + b) / m, text: `Beim Rüberbringen von ${zf(b)} ist das Vorzeichen verrutscht. Rechne auf beiden Seiten ${b < 0 ? "+ " + zf(-b) : "− " + zf(b)}.` },
+          { wert: m * y + b, text: `Das ist der y-Wert für x = ${zf(y)}. Hier ist y gegeben, x gesucht.` },
+          { wert: (y - b) * m, text: `Zum Schluss durch ${mH(p, q)} teilen, nicht malnehmen.` },
+          { wert: y / m - b, text: `Erst ${zf(b)} auf die andere Seite bringen, dann durch m teilen.` }])],
+        tipps: [`Setze ein: ${zf(y)} = ${termH(p, q, b)}.`, `${b < 0 ? "Addiere " + zf(-b) : "Subtrahiere " + zf(b)} auf beiden Seiten, dann teile durch ${mH(p, q)}.`],
+        loesung: rechenweg([[`${zf(y)} = ${termH(p, q, b)}`, ""], [`${zf(r6(y - b))} = ${mxH(p, q)}`, b < 0 ? `+ ${zf(-b)}` : `− ${zf(b)}`], [`x = <b>${zf(x)}</b>`, `: ${p < 0 ? `(${mH(p, q)})` : mH(p, q)}`]]),
+        sok: { art, p, q, m, b, x, y },
+      };
+    }
+    /* null: Nullstelle, ganz oder abbrechend */
+    let x0, bb, pp = p, qq = q;
+    do { x0 = r6(zufall(-12, 12) / wahl([1, 1, 2])); } while (x0 === 0);
+    bb = r6(-m * x0);
+    if (!Number.isInteger(bb * 2) || bb === 0) { pp = wahl([1, 2, 3, -1, -2, -3]); qq = 1; x0 = nichtNull(-6, 6); bb = -pp * x0; }
+    const mm = r6(pp / qq), gl2 = glH(pp, qq, bb);
+    return {
+      html: `<p>Berechne die <b>Nullstelle</b> der Funktion.</p>${gross(gl2)}`,
+      geschichte: "null-" + (Number.isInteger(x0) ? "ganz" : "halb"),
+      felder: [Fz("x", "Nullstelle x", x0, [
+        { wert: -x0, text: `Das Vorzeichen ist verrutscht: 0 = ${termH(pp, qq, bb)}, also ${mxH(pp, qq)} = ${zf(-bb)}.` },
+        { wert: bb, text: `${zf(bb)} ist der y-Achsenabschnitt. Die Nullstelle liegt auf der x-Achse: setze y = 0.` },
+        { wert: -bb * mm, text: `Zum Schluss durch ${mH(pp, qq)} teilen, nicht malnehmen.` }])],
+      tipps: [`An der Nullstelle ist y = 0: 0 = ${termH(pp, qq, bb)}.`, `${mxH(pp, qq)} = ${zf(-bb)}. Teile durch ${mH(pp, qq)}.`],
+      loesung: rechenweg([[`0 = ${termH(pp, qq, bb)}`, "y = 0"], [`${zf(-bb)} = ${mxH(pp, qq)}`, bb < 0 ? `+ ${zf(-bb)}` : `− ${zf(bb)}`], [`x = <b>${zf(x0)}</b>`, `: ${pp < 0 ? `(${mH(pp, qq)})` : mH(pp, qq)}`]]),
+      sok: { art, p: pp, q: qq, m: mm, b: bb, x: x0 },
+    };
+  },
+});
+
+/* ---------- 4 · Schnittpunkt ---------- */
+STATIONEN.push({
+  id: "l-schnitt", titel: "Schnittpunkt zweier Geraden", ziel: 4,
+  vor: [
+    { t: `Im <b>Schnittpunkt</b> haben beide Geraden denselben x-Wert und denselben y-Wert. Darum setzt du die beiden Terme <b>gleich</b>: <span class="m">2x + 1 = −x + 7</span>.`,
+      v: () => ksys({ x: [-1, 5], y: [-1, 8], geraden: [{ m: 2, b: 1 }, { m: -1, b: 7, k: "b" }], punkte: [{ x: 2, y: 5, k: "a", t: "S" }] }) },
+    { t: `Dann löst du nach x auf: <span class="m">3x + 1 = 7</span>, <span class="m">3x = 6</span>, <span class="m">x = 2</span>. Den y-Wert bekommst du, wenn du x = 2 in <b>eine</b> der Gleichungen einsetzt: <span class="m">y = 2 · 2 + 1 = 5</span>. Der Schnittpunkt ist S(2 | 5).`,
+      v: () => ksys({ x: [-1, 5], y: [-1, 8], geraden: [{ m: 2, b: 1 }, { m: -1, b: 7, k: "b" }], punkte: [{ x: 2, y: 5, k: "a", t: "S(2 | 5)" }] }),
+      f: { q: "x = 2 ist gefunden. Wie bekommst du y?", o: [
+        { t: "x = 2 in eine der beiden Gleichungen einsetzen", ok: true, w: "Genau. Zur Probe kannst du auch die andere nehmen: −2 + 7 = 5." },
+        { t: "y = x, also y = 2", w: "Im Schnittpunkt sind x und y nicht gleich, sondern beide Geraden haben dort denselben y-Wert." },
+        { t: "Die beiden b addieren: 1 + 7 = 8", w: "b ist nur der y-Wert bei x = 0. Setze x = 2 ein." }] } },
+    { t: `Haben zwei Geraden <b>dieselbe Steigung</b> und verschiedene b, sind sie <b>parallel</b>: Sie schneiden sich nie. Beim Gleichsetzen fällt x weg und es bleibt etwas Falsches wie <span class="m">1 = 4</span>.`,
+      v: () => ksys({ x: [-1, 5], y: [-1, 8], geraden: [{ m: 1, b: 1 }, { m: 1, b: 4, k: "b" }] }) },
+  ],
+  merke: `Terme gleichsetzen, nach x auflösen, x in eine Gleichung einsetzen. Gleiche Steigung, verschiedenes b: parallel, kein Schnittpunkt.`,
+  stolper: `Beim Gleichsetzen x-Glieder auf eine Seite, Zahlen auf die andere. Das Vorzeichen wandert mit.`,
+  neu() {
+    const art = wahl(["schnitt", "schnitt", "schnitt", "lage"]);
+    if (art === "schnitt") {
+      const xs = nichtNull(-4, 5), ys = zufall(-5, 6);
+      let m1, m2;
+      do { m1 = nichtNull(-4, 4); m2 = nichtNull(-4, 4); } while (m1 === m2);
+      const b1 = ys - m1 * xs, b2 = ys - m2 * xs;
+      const g1 = glH(m1, 1, b1), g2 = glH(m2, 1, b2), dm = m1 - m2, db = b2 - b1;
+      return {
+        html: `<p>Berechne den Schnittpunkt der beiden Geraden.</p>${gross(`g: ${g1}`)}${gross(`h: ${g2}`)}`,
+        geschichte: "schnitt",
+        felder: [
+          Fz("x", "x", xs, [
+            { wert: -xs, text: `Das Vorzeichen ist verrutscht. Aus ${termH(m1, 1, b1)} = ${termH(m2, 1, b2)} folgt ${mxH(dm, 1)} = ${zf(db)}.` },
+            { wert: (b1 + b2) / dm, text: `Bringe ${zf(b1)} mit umgedrehtem Vorzeichen auf die andere Seite.` },
+            ...(m1 + m2 !== 0 ? [{ wert: db / (m1 + m2), text: `Bringe ${mxH(m2, 1)} mit umgedrehtem Vorzeichen auf die linke Seite: ${mxH(m1, 1)} ${m2 < 0 ? "+" : "−"} ${mxH(Math.abs(m2), 1)}.` }] : []),
+            { wert: db * dm, text: `Zum Schluss durch ${zf(dm)} teilen.` }]),
+          Fz("y", "y", ys, [
+            { wert: xs, text: `Das ist x. Setze x = ${zf(xs)} in eine der Gleichungen ein.` },
+            { wert: b1, text: `Das ist nur der y-Achsenabschnitt von g. Setze x = ${zf(xs)} ein.` },
+            { wert: m1 * xs - b1, text: `Beim Einsetzen ist ein Vorzeichen verrutscht: ${zf(m1)} · ${zfK(xs)} ${b1 < 0 ? "−" : "+"} ${zf(Math.abs(b1))}.` }]),
+        ],
+        tipps: [`Setze gleich: ${termH(m1, 1, b1)} = ${termH(m2, 1, b2)}.`, `${mxH(dm, 1)} = ${zf(db)}. Dann x in g einsetzen.`],
+        loesung: rechenweg([[`${termH(m1, 1, b1)} = ${termH(m2, 1, b2)}`, "gleichgesetzt"], [`${mxH(dm, 1)} = ${zf(db)}`, ""], [`x = ${zf(xs)}`, `: ${zfK(dm)}`], [`y = ${zf(m1)} · ${zfK(xs)} ${b1 < 0 ? "−" : "+"} ${zf(Math.abs(b1))} = ${zf(ys)}`, ""], [`<b>S(${zf(xs)} | ${zf(ys)})</b>`, ""]]),
+        sok: { art, xs, ys, m1, m2, b1, b2, dm, db },
+      };
+    }
+    /* lage: schneiden, parallel oder identisch */
+    const fall = wahl(["schneiden", "parallel", "parallel", "gleich"]);
+    const { p, q } = steigung([1, 1, 2], 3), m = r6(p / q);
+    const b1 = nichtNull(-5, 5);
+    let p2 = p, q2 = q, b2 = b1;
+    if (fall === "parallel") do b2 = zufall(-6, 6); while (b2 === b1);
+    if (fall === "schneiden") { do ({ p: p2, q: q2 } = steigung([1, 1, 2], 3)); while (p2 * q === p * q2); b2 = Math.random() < 0.5 ? b1 : zufall(-6, 6); }
+    const g1 = glH(p, q, b1);
+    const umf = fall === "gleich" ? wahl(["vorn", "doppelt"]) : "normal";
+    let g2 = glH(p2, q2, b2);
+    if (umf === "vorn") g2 = `y = ${zf(b2)} ${p2 < 0 ? "−" : "+"} ${mxH(Math.abs(p2), q2)}`;
+    if (umf === "doppelt") g2 = `2y = ${termH(2 * p2, q2, 2 * b2)}`;
+    const optionen = ["schneiden sich in genau einem Punkt", "sind parallel (kein Schnittpunkt)", "sind identisch (dieselbe Gerade)"];
+    const richtig = { schneiden: 0, parallel: 1, gleich: 2 }[fall];
+    return {
+      html: `<p>Wie liegen die beiden Geraden zueinander?</p>${gross(`g: ${g1}`)}${gross(`h: ${g2}`)}`,
+      geschichte: "lage-" + fall,
+      felder: [],
+      auswahl: { label: "Die Geraden …", optionen, richtig,
+        falsch: (i) => (i === 0 ? `Vergleiche die Steigungen: g hat m = ${mH(p, q)}, h hat m = ${mH(p2, q2)}. Gleiche Steigung heißt: Sie schneiden sich nicht in genau einem Punkt.`
+          : i === 1 ? (fall === "gleich" ? `Bringe h auf die Form y = m · x + b. Dann haben beide dieselbe Steigung und dasselbe b.` : `g hat m = ${mH(p, q)}, h hat m = ${mH(p2, q2)}. Verschiedene Steigungen: Sie schneiden sich.`)
+            : `Identisch heißt: gleiche Steigung und gleiches b. ${fall === "parallel" ? `Hier ist b verschieden: ${zf(b1)} und ${zf(b2)}.` : `Hier sind die Steigungen verschieden.`}`) },
+      tipps: [`Bringe beide Gleichungen in die Form y = m · x + b.`, `Vergleiche erst m, dann b.`],
+      loesung: `<p>g: m = ${mH(p, q)}, b = ${zf(b1)}. h: ${umf === "normal" ? "" : `${glH(p2, q2, b2)}, also `}m = ${mH(p2, q2)}, b = ${zf(b2)}.</p><p>Die Geraden <b>${optionen[richtig]}</b>.</p>`,
+      sok: { art, fall, p, q, m, b1, p2, q2, m2: r6(p2 / q2), b2, umf },
+    };
+  },
+});
+
+/* ---------- 5 · Sachaufgaben ---------- */
+const N8 = ["Lena", "Finn", "Aylin", "Jonas", "Mila", "Elias", "Sophie", "Noah", "Emma", "Ben"];
+STATIONEN.push({
+  id: "l-sach", titel: "Sachaufgaben", ziel: 4,
+  vor: [
+    { t: `Viele Preise sind lineare Funktionen: eine feste <b>Grundgebühr</b> und dazu ein Preis <b>je Einheit</b>. Ein Taxi kostet 4 € Grundpreis und 2 € je Kilometer: <span class="m">y = 2x + 4</span>. Der Preis je Einheit ist m, die Grundgebühr ist b.`,
+      v: () => ksys({ x: [0, 8], y: [0, 20], geraden: [{ m: 2, b: 4 }], punkte: [{ x: 0, y: 4, k: "b", t: "Grundpreis" }] }) },
+    { t: `Wird etwas <b>weniger</b>, ist m negativ. Eine Kerze ist 24 cm hoch und brennt 3 cm pro Stunde ab: <span class="m">y = −3x + 24</span>. Abgebrannt ist sie, wenn y = 0 ist: <span class="m">x = 8</span> Stunden.`,
+      v: () => ksys({ x: [0, 9], y: [0, 26], geraden: [{ m: -3, b: 24 }], punkte: [{ x: 8, y: 0, k: "b", t: "8 h" }] }),
+      f: { q: "Kerze: 24 cm hoch, 3 cm pro Stunde. Wie hoch ist sie nach 5 Stunden?", o: [
+        { t: "9 cm", ok: true, w: "Genau: −3 · 5 + 24 = 9." },
+        { t: "15 cm", w: "15 cm sind abgebrannt. Übrig sind 24 − 15 = 9 cm." },
+        { t: "39 cm", w: "Die Kerze wird kürzer, nicht länger: m ist negativ." }] } },
+    { t: `Zwei Tarife vergleichst du mit dem <b>Schnittpunkt</b>: Ab dort ist der andere Tarif günstiger. Setze die beiden Terme gleich.`,
+      v: () => ksys({ x: [0, 8], y: [0, 40], geraden: [{ m: 3, b: 12 }, { m: 6, b: 0, k: "b" }], punkte: [{ x: 4, y: 24, k: "a", t: "gleich teuer" }] }) },
+  ],
+  merke: `Was fest ist (am Anfang), ist b. Was je Einheit dazukommt oder wegfällt, ist m. Dann wie gewohnt: einsetzen, nach x auflösen, gleichsetzen.`,
+  stolper: `Einheiten prüfen: Cent und Euro, Minuten und Stunden nicht mischen.`,
+  neu() {
+    const K = wahl(["taxi", "taxi", "kerze", "tank", "tarif"]);
+    const wer = wahl(N8);
+    if (K === "taxi") {
+      const G = wahl([3, 3.5, 4, 4.5, 5]), pk = wahl([1.8, 2, 2.2, 2.4, 2.5]), frage = wahl(["gleichung", "wert", "umkehr"]);
+      const km = zufall(3, 18), preis = r6(pk * km + G);
+      const geld = (x) => r6(x).toFixed(2).replace(".", ",") + " €";
+      const intro = `<p>Ein Taxi kostet ${geld(G)} Grundpreis und ${geld(pk)} je gefahrenem Kilometer.</p>`;
+      if (frage === "gleichung") return {
+        html: intro + `<p>Stelle die Funktion <i>Strecke in km → Preis in €</i> als y = m · x + b auf.</p>`, geschichte: "taxi-gleichung",
+        felder: [Fz("m", "m (€ je km)", pk, [{ wert: G, text: "Das ist der Grundpreis. Er wird nicht mit den Kilometern malgenommen, er ist b." }]), Fz("b", "b (€)", G, [{ wert: pk, text: "Das ist der Preis je Kilometer. Er ist die Steigung m." }, { wert: 0, text: "Auch bei 0 km zahlst du schon den Grundpreis." }])],
+        tipps: ["Was zahlst du schon bei 0 km? Das ist b.", "Was kommt je Kilometer dazu? Das ist m."],
+        loesung: rechenweg([[`m = ${kz(pk, 2)} (je km), b = ${kz(G, 2)} (Grundpreis)`, ""], [`<b>y = ${kz(pk, 2)}x + ${kz(G, 2)}</b>`, ""]]),
+        sok: { K, frage, m: pk, b: G, x: km, y: preis, wer },
+      };
+      if (frage === "wert") return {
+        html: intro + `<p>${wer} fährt ${km} km. Wie viel kostet die Fahrt?</p>`, geschichte: "taxi-wert",
+        felder: [Fz("y", "Preis (in €)", preis, [{ wert: pk * km, text: `Der Grundpreis von ${geld(G)} kommt noch dazu.` }, { wert: (pk + G) * km, text: "Der Grundpreis wird nur einmal gezahlt, nicht je Kilometer." }, { wert: G * km + pk, text: "Vertauscht: Der Preis je Kilometer wird mit den Kilometern malgenommen." }], 0.006)],
+        tipps: [`y = ${kz(pk, 2)}x + ${kz(G, 2)}`, `Setze x = ${km} ein.`],
+        loesung: rechenweg([[`y = ${kz(pk, 2)} · ${km} + ${kz(G, 2)}`, ""], [`= ${kz(pk * km, 2)} + ${kz(G, 2)} = <b>${geld(preis)}</b>`, ""]]),
+        sok: { K, frage, m: pk, b: G, x: km, y: preis, wer },
+      };
+      return {
+        html: intro + `<p>${wer} hat ${geld(preis)} bezahlt. Wie viele Kilometer ist ${wer} gefahren?</p>`, geschichte: "taxi-umkehr",
+        felder: [Fz("x", "Strecke (in km)", km, [{ wert: preis / pk, text: `Zieh zuerst den Grundpreis ab: ${kz(preis, 2)} − ${kz(G, 2)}.` }, { wert: (preis + G) / pk, text: "Der Grundpreis wird abgezogen, nicht addiert." }, { wert: preis - G, text: `Das sind die Euro für die Kilometer. Teile noch durch ${kz(pk, 2)} € je km.` }], 0.006)],
+        tipps: [`${kz(preis, 2)} = ${kz(pk, 2)}x + ${kz(G, 2)}`, `Erst ${kz(G, 2)} abziehen, dann durch ${kz(pk, 2)} teilen.`],
+        loesung: rechenweg([[`${kz(preis, 2)} = ${kz(pk, 2)}x + ${kz(G, 2)}`, ""], [`${kz(preis - G, 2)} = ${kz(pk, 2)}x`, `− ${kz(G, 2)}`], [`x = <b>${km}</b> km`, `: ${kz(pk, 2)}`]]),
+        sok: { K, frage, m: pk, b: G, x: km, y: preis, wer },
+      };
+    }
+    if (K === "kerze") {
+      const r = wahl([0.5, 1, 1.5, 2, 2.5, 3]), dauer = zufall(6, 16), h0 = r6(r * dauer);
+      if (h0 < 8 || h0 > 32) return this.neu();
+      const frage = wahl(["wert", "null", "gleichung"]), t = zufall(2, dauer - 1), h = r6(h0 - r * t);
+      const intro = `<p>Eine Kerze ist ${kz(h0, 1)} cm hoch. Sie brennt gleichmäßig ${kz(r, 1)} cm pro Stunde ab.</p>`;
+      if (frage === "gleichung") return {
+        html: intro + `<p>Stelle die Funktion <i>Zeit in Stunden → Höhe in cm</i> als y = m · x + b auf.</p>`, geschichte: "kerze-gleichung",
+        felder: [Fz("m", "m (cm je Stunde)", -r, [{ wert: r, text: "Die Kerze wird kürzer. Die Steigung ist negativ." }, { wert: h0, text: "Das ist die Anfangshöhe, also b." }]), Fz("b", "b (cm)", h0, [{ wert: -r, text: "Das ist die Steigung. b ist die Höhe zu Beginn." }, { wert: dauer, text: "Das ist die Brenndauer. b ist die Höhe bei x = 0." }])],
+        tipps: ["Wie hoch ist die Kerze bei x = 0? Das ist b.", "Pro Stunde wird sie kürzer: m ist negativ."],
+        loesung: rechenweg([[`m = −${kz(r, 1)}, b = ${kz(h0, 1)}`, ""], [`<b>y = −${kz(r, 1)}x + ${kz(h0, 1)}</b>`, ""]]),
+        sok: { K, frage, m: -r, b: h0, x: t, y: h, dauer, wer },
+      };
+      if (frage === "wert") return {
+        html: intro + `<p>Wie hoch ist die Kerze nach ${t} Stunden?</p>`, geschichte: "kerze-wert",
+        felder: [Fz("y", "Höhe (in cm)", h, [{ wert: r * t, text: `So viel ist abgebrannt. Übrig sind ${kz(h0, 1)} − ${kz(r * t, 1)}.` }, { wert: h0 + r * t, text: "Die Kerze wird kürzer: m ist negativ." }])],
+        tipps: [`y = −${kz(r, 1)}x + ${kz(h0, 1)}`, `Setze x = ${t} ein.`],
+        loesung: rechenweg([[`y = −${kz(r, 1)} · ${t} + ${kz(h0, 1)}`, ""], [`= <b>${kz(h, 1)}</b> cm`, ""]]),
+        sok: { K, frage, m: -r, b: h0, x: t, y: h, dauer, wer },
+      };
+      return {
+        html: intro + `<p>Nach wie vielen Stunden ist die Kerze ganz abgebrannt?</p>`, geschichte: "kerze-null",
+        felder: [Fz("x", "Zeit (in Stunden)", dauer, [{ wert: h0 * r, text: `Teile die Höhe durch das, was pro Stunde abbrennt: ${kz(h0, 1)} : ${kz(r, 1)}.` }, { wert: -dauer, text: "Eine Zeit ist nicht negativ. Prüfe die Vorzeichen." }])],
+        tipps: ["Abgebrannt heißt: Höhe y = 0.", `0 = −${kz(r, 1)}x + ${kz(h0, 1)}`],
+        loesung: rechenweg([[`0 = −${kz(r, 1)}x + ${kz(h0, 1)}`, "y = 0"], [`${kz(r, 1)}x = ${kz(h0, 1)}`, `+ ${kz(r, 1)}x`], [`x = <b>${dauer}</b> Stunden`, `: ${kz(r, 1)}`]]),
+        sok: { K, frage, m: -r, b: h0, x: dauer, y: 0, dauer, wer },
+      };
+    }
+    if (K === "tank") {
+      const fuellen = Math.random() < 0.5, r = wahl([15, 20, 25, 30, 40, 50]), V0 = fuellen ? wahl([100, 150, 200, 250]) : wahl([600, 800, 900, 1000, 1200]);
+      const ziel = fuellen ? V0 + r * zufall(8, 30) : 0, t = r6((ziel - V0) / (fuellen ? r : -r));
+      if (!fuellen && !Number.isInteger(t)) return this.neu();
+      const m = fuellen ? r : -r;
+      const intro = fuellen
+        ? `<p>In einem Regenwassertank sind ${V0} Liter. Eine Pumpe füllt pro Minute ${r} Liter nach.</p><p>Nach wie vielen Minuten sind ${ziel} Liter im Tank?</p>`
+        : `<p>Ein Wassertank enthält ${V0} Liter. Pro Minute fließen ${r} Liter ab.</p><p>Nach wie vielen Minuten ist der Tank leer?</p>`;
+      return {
+        html: intro, geschichte: "tank-" + (fuellen ? "fuellen" : "leeren"),
+        felder: [Fz("x", "Zeit (in Minuten)", t, fuellen
+          ? [{ wert: ziel / r, text: `Im Tank waren schon ${V0} Liter. Rechne mit dem Unterschied: ${ziel} − ${V0}.` }, { wert: (ziel + V0) / r, text: "Die Anfangsmenge wird abgezogen, nicht addiert." }, { wert: ziel - V0, text: `Das sind Liter. Teile noch durch ${r} Liter pro Minute.` }]
+          : [{ wert: -t, text: "Eine Zeit ist nicht negativ. Prüfe die Vorzeichen." }, { wert: V0, text: `Das sind Liter. Teile noch durch ${r} Liter pro Minute.` }, { wert: V0 * r, text: `Teile die Literzahl durch ${r}, nicht malnehmen.` }], 0.006)],
+        tipps: [`y = ${zf(m)}x + ${V0}`, `Setze y = ${ziel} und löse nach x auf.`],
+        loesung: rechenweg([[`${ziel} = ${zf(m)}x + ${V0}`, ""], [`${zf(ziel - V0)} = ${zf(m)}x`, `− ${V0}`], [`x = <b>${kz(t, 2)}</b> Minuten`, `: ${zfK(m)}`]]),
+        sok: { K, frage: "umkehr", m, b: V0, x: t, y: ziel, fuellen, wer },
+      };
+    }
+    /* tarif: zwei Tarife, ab wann gleich teuer */
+    const A = wahl([{ g: 20, p: 3 }, { g: 30, p: 2 }, { g: 24, p: 4 }, { g: 15, p: 5 }, { g: 36, p: 3 }, { g: 40, p: 2 }]);
+    const pB = A.p + wahl([2, 3, 4, 5, 6]), x = r6(A.g / (pB - A.p));
+    if (!Number.isInteger(x) || x < 3) return this.neu();
+    const y = A.p * x + A.g;
+    const ort = wahl([{ n: "kletterhalle", t: "Kletterhalle", wo: "In der Kletterhalle", e: "Besuch", ee: "Besuche", vs: "Monatskarte" }, { n: "schwimmbad", t: "Schwimmbad", wo: "Im Schwimmbad", e: "Eintritt", ee: "Eintritte", vs: "Monatskarte" }]);
+    return {
+      html: `<p>${ort.wo} gibt es zwei Angebote. Tarif A: ${A.g} € für eine ${ort.vs} und dann ${A.p} € je ${ort.e}. Tarif B: ${pB} € je ${ort.e}, ohne Grundgebühr.</p><p>Bei wie vielen ${ort.ee}n sind beide Tarife gleich teuer? Wie viel kostet es dann?</p>`,
+      geschichte: "tarif-" + ort.n,
+      felder: [
+        Fz("x", `Anzahl der ${ort.ee}`, x, [{ wert: A.g / pB, text: `Auch bei Tarif A kostet jeder ${ort.e} etwas. Setze gleich: ${A.p}x + ${A.g} = ${pB}x.` }, { wert: A.g / (pB + A.p), text: `Bringe ${A.p}x auf die rechte Seite: ${pB}x − ${A.p}x.` }]),
+        Fz("y", "Preis (in €)", y, [{ wert: x, text: "Das ist die Anzahl. Setze sie in einen der Tarife ein." }, { wert: A.g, text: "Das ist nur die Grundgebühr." }]),
+      ],
+      tipps: [`Tarif A: y = ${A.p}x + ${A.g}, Tarif B: y = ${pB}x.`, `Setze gleich: ${A.p}x + ${A.g} = ${pB}x.`],
+      loesung: rechenweg([[`${A.p}x + ${A.g} = ${pB}x`, "gleichgesetzt"], [`${A.g} = ${pB - A.p}x`, `− ${A.p}x`], [`x = <b>${x}</b>`, `: ${pB - A.p}`], [`y = ${pB} · ${x} = <b>${y} €</b>`, ""]]),
+      sok: { K, frage: "schnitt", mA: A.p, bA: A.g, mB: pB, x, y, ort: ort.t, e: ort.e, ee: ort.ee, wer },
+    };
+  },
+});
+
+/* ---------- 6 · gemischt ---------- */
+STATIONEN.push({
+  id: "l-mix", titel: "Gemischte Aufgaben", ziel: 8, vor: null,
+  merke: `y = m · x + b: m ist die Steigung (Höhe : Breite), b der y-Achsenabschnitt. Einsetzen, nach x auflösen, gleichsetzen.`,
+  stolper: `Vorzeichen mitnehmen, beim Steigungsdreieck Höhe durch Breite.`,
+  neu() {
+    const quelle = wahl(["l-steigung", "l-gleichung", "l-punkte", "l-schnitt", "l-sach"]);
+    const a = STATIONEN.find((s) => s.id === quelle).neu();
+    a.herkunft = quelle;
+    return a;
+  },
+});
+
+/* ============================================================
+   5. Anzeige einer Station
+   ============================================================ */
+let aktiv = null, aufgabe = null, vorSchritt = 0, versucht = false, loesungGesehen = false, tippZahl = 0;
+
+const KURZ = {"l-steigung":"Steigung","l-gleichung":"Gleichung","l-punkte":"Punkte","l-schnitt":"Schnittpunkt","l-sach":"Sachaufgaben","l-mix":"Mix"};
+
+function wegZeichnen() {
+  $("#weg").innerHTML = STATIONEN.map((s, i) => {
+    const z = st(s.id);
+    return `<button type="button" data-id="${s.id}" title="${s.titel}" class="${aktiv && aktiv.id === s.id ? "aktiv" : ""} ${z.geschafft ? "geschafft" : ""}">
+      <span class="nr">${z.geschafft ? "✓" : i + 1}</span>${KURZ[s.id]}</button>`;
+  }).join("");
+  for (const b of $("#weg").querySelectorAll("button")) b.onclick = () => oeffne(b.dataset.id, true);
+}
+
+/* Text Wort für Wort aufschreiben. Brüche und Überstriche bleiben ganze
+   Einheiten. Ein Klick auf den Text zeigt sofort alles. */
+const RUHIG = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let schreibUhr = null;
+function aufschreiben(el, html, fertig) {
+  clearInterval(schreibUhr);
+  el.innerHTML = html;
+  const ganz = el.querySelectorAll(".bruch, .q, svg, table");
+  ganz.forEach((e) => e.classList.add("w"));
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const knoten = [];
+  while (tw.nextNode()) if (!tw.currentNode.parentElement.closest(".bruch, .q, svg, table")) knoten.push(tw.currentNode);
+  for (const t of knoten) {
+    const frag = document.createDocumentFragment();
+    for (const teil of t.textContent.split(/(\s+)/)) {
+      if (!teil) continue;
+      if (/^\s+$/.test(teil)) { frag.append(teil); continue; }
+      const s = document.createElement("span"); s.className = "w"; s.textContent = teil; frag.append(s);
+    }
+    t.replaceWith(frag);
+  }
+  const einheiten = [...el.querySelectorAll(".w")];
+  const alles = () => { clearInterval(schreibUhr); einheiten.forEach((e) => e.classList.add("da")); el.onclick = null; fertig && fertig(); fertig = null; };
+  if (RUHIG) { alles(); return; }
+  let i = 0;
+  el.onclick = alles;
+  schreibUhr = setInterval(() => { if (i >= einheiten.length) { alles(); return; } einheiten[i++].classList.add("da"); }, 55);
+}
+
+function oeffne(id, scrollen) {
+  aktiv = STATIONEN.find((s) => s.id === id) || STATIONEN[0];
+  try { localStorage.setItem("mu-lineare-funktionen-zuletzt", aktiv.id); } catch {}
+  vorSchritt = 0;
+  clearInterval(schreibUhr);
+  const i = STATIONEN.indexOf(aktiv);
+  $("#station").innerHTML = `
+    <section class="karte bereich vor-b">
+      <span class="marke">${aktiv.vor ? "▶ Zuschauen" : "Überblick"}</span>
+      <h2>${i + 1} · ${aktiv.titel}</h2>
+      ${aktiv.vor ? `
+      <div class="vor"><div><div class="schritt" id="schritt" title="Klick: alles zeigen"></div><div id="vorFrage"></div></div><div class="bild" id="bild"></div></div>
+      <div class="leiste">
+        <button type="button" id="zurueck" aria-label="Schritt zurück">◂</button>
+        <button type="button" class="voll" id="weiter">Weiter ▸</button>
+        <span class="punkte" id="punkte"></span>
+        <button type="button" id="ueberspringen" class="klein">direkt üben</button>
+      </div>` : ""}
+      <div id="nachVor"></div>
+    </section>
+    <section class="karte bereich ueben-b" id="uebenKarte" hidden>
+      <span class="marke">✎ Üben</span>
+      <div class="kopf"><h2>Aufgabe</h2><span class="serie" id="serie" title="${aktiv.ziel} richtig in Folge"></span></div>
+      <div id="uebung"></div>
+    </section>`;
+  if (aktiv.vor) {
+    $("#weiter").onclick = () => {
+      if (vorSchritt < aktiv.vor.length - 1) { vorSchritt++; vorZeichnen(); }
+      else zeigeUeben(true);
+    };
+    $("#zurueck").onclick = () => { if (vorSchritt > 0) { vorSchritt--; vorZeichnen(); } };
+    $("#ueberspringen").onclick = () => { zeigeKaesten(); zeigeUeben(true); };
+    vorZeichnen();
+  }
+  /* Wer hier schon geübt hat oder keine Vorführung hat, kommt gleich zum Üben */
+  if (!aktiv.vor || st(aktiv.id).richtig > 0) { zeigeKaesten(); zeigeUeben(false); }
+  wegZeichnen();
+  if (scrollen) $("#station").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const VF_OK = new Set();     // beantwortete Fragen (Stationsschritt), gilt bis zum Neuladen
+function vorZeichnen() {
+  const v = aktiv.vor, sch = v[vorSchritt], letzter = vorSchritt === v.length - 1, schl = aktiv.id + ":" + vorSchritt;
+  $("#bild").innerHTML = sch.v();
+  $("#bild").firstElementChild && $("#bild").firstElementChild.classList.add("einblenden");
+  $("#vorFrage").innerHTML = "";
+  const offen = !!sch.f && !VF_OK.has(schl);
+  aufschreiben($("#schritt"), sch.t, () => {
+    if (sch.f) vorFrage(sch.f, schl, letzter);
+    else if (letzter) zeigeKaesten();
+  });
+  $("#punkte").innerHTML = v.map((_, k) => `<i class="${k <= vorSchritt ? "an" : ""}"></i>`).join("");
+  $("#weiter").disabled = offen;
+  $("#weiter").textContent = offen ? "Erst antworten" : letzter ? "Jetzt üben ▸" : "Weiter ▸";
+  $("#zurueck").disabled = vorSchritt === 0;
+}
+function vorFrage(f, schl, letzter) {
+  const box = $("#vorFrage");
+  box.innerHTML = `<div class="vfrage einblenden"><div class="vf-kopf">Frage an dich</div><div class="vf-frage">${f.q}</div>
+    <div class="vf-optionen">${f.o.map((o, i) => `<button type="button" class="vf-opt" data-i="${i}">${o.t}</button>`).join("")}</div>
+    <div id="vfAntwort"></div>
+    <div class="leiste"><button type="button" class="klein" id="vfZeigen">Antwort zeigen</button></div></div>`;
+  const knoepfe = [...box.querySelectorAll(".vf-opt")], ri = f.o.findIndex((o) => o.ok);
+  const geloest = (sofort) => {
+    VF_OK.add(schl);
+    knoepfe.forEach((b, j) => { b.disabled = true; b.classList.toggle("richtig", j === ri); });
+    $("#vfZeigen").hidden = true;
+    const html = `<div class="vf-gut">${f.o[ri].w || "Genau."}${f.d ? " " + f.d : ""}</div>`;
+    if (sofort) $("#vfAntwort").innerHTML = html; else aufschreiben($("#vfAntwort"), html);
+    $("#weiter").disabled = false;
+    $("#weiter").textContent = letzter ? "Jetzt üben ▸" : "Weiter ▸";
+    if (letzter) zeigeKaesten();
+  };
+  knoepfe.forEach((b, i) => (b.onclick = () => {
+    if (i === ri) { geloest(false); return; }
+    b.classList.add("falsch"); b.disabled = true;
+    aufschreiben($("#vfAntwort"), `<div class="vf-schlecht">${f.o[i].w || "Noch nicht. Überlege noch einmal."}</div>`);
+  }));
+  $("#vfZeigen").onclick = () => geloest(false);
+  if (VF_OK.has(schl)) geloest(true);
+}
+
+function zeigeKaesten() {
+  if ($("#nachVor").childElementCount) return;
+  $("#nachVor").innerHTML = `<div class="kaesten einblenden" style="margin-top:16px">
+    <div class="merke"><h3>Merke</h3>${aktiv.merke}</div>
+    <div class="stolper"><h3>Stolperstein</h3>${aktiv.stolper}</div></div>`;
+}
+
+function zeigeUeben(scrollen) {
+  const karte = $("#uebenKarte");
+  if (karte.hidden) {
+    karte.hidden = false;
+    karte.classList.add("einblenden");
+    neueAufgabe();
+  }
+  if (scrollen) karte.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function serieZeichnen() {
+  const z = st(aktiv.id);
+  let s = "";
+  for (let i = 0; i < aktiv.ziel; i++) s += `<i class="${i < Math.min(z.serie, aktiv.ziel) ? "an" : ""}"></i>`;
+  $("#serie").innerHTML = s;
+}
+
+/* Keine Wiederholung: Die letzten 25 Aufgaben je Station (als Prüfsumme) und
+   die zuletzt erzählte Geschichte werden gemerkt. Eine neue Aufgabe darf
+   keine davon wörtlich wiederholen und erzählt möglichst eine andere
+   Geschichte als die vorige. */
+function pruefsumme(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function geschichteVon(a) { return a.geschichte || text(a.html).split("\n")[0].replace(/\d+([.,]\d+)?/g, "#").slice(0, 48); }
+function frischeAufgabe() {
+  const z = st(aktiv.id);
+  z.zuletzt = Array.isArray(z.zuletzt) ? z.zuletzt : [];
+  let wahl = null;
+  for (let v = 0; v < 40; v++) {
+    const a = aktiv.neu();
+    const fp = pruefsumme(text(a.html) + "|" + a.felder.map((f) => f.label).join(";"));
+    const gs = geschichteVon(a);
+    if (z.zuletzt.includes(fp)) { wahl = wahl || { a, fp, gs }; continue; }
+    wahl = { a, fp, gs };
+    if (gs !== z.geschichte || v >= 15) break;
+  }
+  z.zuletzt = [...z.zuletzt, wahl.fp].slice(-25);
+  z.geschichte = wahl.gs;
+  sichern();
+  return wahl.a;
+}
+
+function neueAufgabe() {
+  aufgabe = frischeAufgabe();
+  /* Fallen, die zufällig mit der Lösung zusammenfallen, wären irreführend */
+  for (const f of [...aufgabe.felder, ...(aufgabe.tafelFelder || [])])
+    if (f.fallen) f.fallen = f.fallen.filter((fa) => Math.abs(fa.wert - f.wert) > Math.max(f.tol || 0, 0.0006) + 1e-9);
+  versucht = false; loesungGesehen = false; tippZahl = 0;
+  let html = aufgabe.bild
+    ? `<div class="aufgabe mitbild"><div>${aufgabe.html}</div><figure class="abild">${aufgabe.bild}</figure></div><div class="felder">`
+    : `<div class="aufgabe">${aufgabe.html}</div><div class="felder">`;
+  if (aufgabe.auswahl) {
+    html += `<div class="feld wahlfeld" data-feld="auswahl"><span class="wahl-label">${aufgabe.auswahl.label}</span><input type="hidden" id="f-auswahl" value=""><div class="wahlen">${aufgabe.auswahl.optionen.map((o, i) => `<button type="button" class="wahl" data-i="${i}">${o}</button>`).join("")}</div></div>`;
+  }
+  for (const f of aufgabe.felder)
+    html += `<div class="feld" data-feld="${f.id}"><label for="f-${f.id}">${f.label}</label><input id="f-${f.id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+  html += `</div>
+    <div class="leiste">
+      <button type="button" class="voll" id="pruefen">Prüfen</button>
+      <button type="button" id="tipp">Tipp</button>
+      <button type="button" id="loesung">Lösung zeigen</button>
+      <button type="button" id="neu">Neue Aufgabe</button>
+    </div>
+    ${sokratesBereit() ? `<div class="leiste sokrates-leiste"><button type="button" id="sokrates">🏛 Mit Sokrates lösen</button><span class="klein leise">Sokrates führt dich mit Fragen durch genau diese Aufgabe.</span></div>` : ""}
+    <div id="tipps"></div><div id="meldung"></div>`;
+  $("#uebung").innerHTML = html;
+  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;
+  for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
+    $("#f-auswahl").value = b.dataset.i;
+    for (const x of $("#uebung").querySelectorAll(".wahl")) x.classList.toggle("an", x === b);
+    b.closest(".feld").classList.remove("richtig", "falsch");
+  };
+  $("#pruefen").onclick = pruefen;
+  $("#tipp").onclick = tippZeigen;
+  $("#loesung").onclick = loesungZeigen;
+  $("#neu").onclick = neueAufgabe;
+  for (const inp of $("#uebung").querySelectorAll("input")) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") pruefen(); });
+  /* Zahlenkärtchen zum Antippen: E sichtbar zusammenstellen (wird nicht bewertet) */
+  const tb = $("#uebung .tippbar");
+  if (tb) for (const k of tb.children) k.onclick = () => {
+    k.classList.toggle("an");
+    const n = tb.querySelectorAll(".an").length;
+    $("#uebung [data-zaehler]").textContent = n ? `markiert: ${n}` : "Tippe an, was zu E gehört.";
+  };
+  $("#weg-text") && ($("#weg-text").value = "");
+  $("#kiAntwort") && ($("#kiAntwort").innerHTML = "");
+  serieZeichnen();
+}
+
+/* Sokratischer Trainer: Das Gespräch zur aktuellen Aufgabe entsteht hier, die Seite
+   sokrates.html liest es aus diesem Browser (localStorage). Nichts geht ans Netz. */
+function sokratesBereit() {
+  try { return !!(window.TrainerSokrates && TrainerSokrates.kann(aktiv.id, aufgabe)); } catch { return false; }
+}
+function sokratesOeffnen() {
+  try {
+    const d = TrainerSokrates.dialog(aktiv.id, aufgabe, { text: "◂ Trainer", href: location.pathname.replace(/^.*\//, "") });
+    localStorage.setItem("trainer-sokrates", JSON.stringify(d));
+  } catch (e) {
+    $("#meldung").innerHTML = `<p class="meldung falsch">Das Gespräch ließ sich nicht vorbereiten. Nimm eine neue Aufgabe.</p>`;
+    console.error(e);
+    return;
+  }
+  const fenster = window.open("sokrates.html", "trainer-sokrates");
+  if (!fenster) location.href = "sokrates.html";
+}
+
+const passt = (x, f) => (f.art === "n" ? Math.abs(x - f.wert) < 1e-9 : Math.abs(x - f.wert) <= f.tol + 1e-12);
+
+/* Ein Feld prüfen → { ok, text } */
+function feldPruefen(roh, f) {
+  const e = lies(roh);
+  if (!e) return { ok: false, leer: !String(roh || "").trim(), text: "" };
+  let x = e.wert;
+  if (f.art !== "n" && f.art !== "z" && !e.prozent && x > 1 && x <= 100) x = x / 100;  // „27“ als 27 % lesen
+  if (passt(x, f)) {
+    const hinweis = f.art !== "n" && f.art !== "z" && !e.prozent && e.wert > 1 ? "Richtig – schreib beim nächsten Mal das %-Zeichen dazu." : "";
+    return { ok: true, text: hinweis };
+  }
+  for (const fa of f.fallen || []) if (Math.abs(x - fa.wert) <= Math.max(f.tol, 0.0006) + 1e-12) return { ok: false, text: fa.text };
+  if (f.art !== "n" && f.art !== "z" && f.tol < 0.005 && Math.abs(x - f.wert) <= 0.006) return { ok: false, text: "Ganz nah dran. Runde genauer (siehe Angabe der Stellen) oder rechne ohne gerundete Zwischenergebnisse." };
+  return { ok: false, text: "" };
+}
+
+function pruefen() {
+  const meld = [];
+  let alle = true, leer = false;
+  if (aufgabe.auswahl) {
+    const el = $("#f-auswahl"), box = el.closest(".feld");
+    const v = el.value;
+    box.classList.remove("richtig", "falsch");
+    if (v === "") { leer = true; alle = false; }
+    else if (Number(v) === aufgabe.auswahl.richtig) box.classList.add("richtig");
+    else { box.classList.add("falsch"); alle = false; meld.push(aufgabe.auswahl.falsch(Number(v))); }
+  }
+  for (const f of aufgabe.felder) {
+    const el = $("#f-" + f.id), box = el.closest(".feld");
+    box.classList.remove("richtig", "falsch");
+    const r = feldPruefen(el.value, f);
+    if (r.leer) { leer = true; alle = false; continue; }
+    box.classList.add(r.ok ? "richtig" : "falsch");
+    if (!r.ok) alle = false;
+    if (r.text) meld.push(`<b>${text(f.label)}:</b> ${r.text}`);
+  }
+  if (aufgabe.tafelFelder) {
+    const tab = $("#uebTafel");
+    for (const tf of aufgabe.tafelFelder) {
+      const inp = tab.querySelector(`input[data-zelle="${tf.key}"]`), td = inp.closest("td");
+      td.classList.remove("hl", "falsch");
+      const f = { wert: tf.wert, tol: tf.tol === undefined ? 0 : tf.tol, art: tf.tol === undefined ? "n" : "p", fallen: tf.fallen || [] };
+      const r = feldPruefen(inp.value, f);
+      if (r.leer) { leer = true; alle = false; continue; }
+      if (r.ok) td.classList.add("hl"); else { td.classList.add("falsch"); alle = false; }
+      if (r.text && !r.ok && !meld.includes(r.text)) meld.push(r.text);
+    }
+    if (!alle && !meld.length && !leer) meld.push("Rot markierte Felder stimmen noch nicht. Probe: Geht jede Zeile und jede Spalte auf?");
+  }
+  const z = st(aktiv.id);
+  const ausgang = $("#meldung");
+  if (leer && !meld.length) { ausgang.innerHTML = `<div class="meldung neutral">Fülle zuerst alle Felder aus.</div>`; return; }
+  if (alle) {
+    if (!versucht && !loesungGesehen) { z.serie++; z.richtig++; }
+    if (z.serie >= aktiv.ziel && !z.geschafft) z.geschafft = true;
+    sichern();
+    const extra = meld.length ? `<br>${meld.join("<br>")}` : "";
+    ausgang.innerHTML = `<div class="meldung gut">Richtig.${!versucht && !loesungGesehen ? "" : " (Zählt nicht für die Serie, weil es nicht beim ersten Versuch war.)"}${z.geschafft && z.serie === aktiv.ziel ? " <b>Station geschafft.</b>" : ""}${extra}
+      <div class="leiste"><button type="button" class="voll" id="weiterAufgabe">Nächste Aufgabe</button></div></div>`;
+    $("#weiterAufgabe").onclick = neueAufgabe;
+  } else {
+    versucht = true;
+    z.serie = 0; sichern();
+    ausgang.innerHTML = `<div class="meldung schlecht">${meld.length ? meld.join("<br>") : "Noch nicht. Schau dir einen Tipp an."}</div>`;
+  }
+  serieZeichnen(); wegZeichnen();
+}
+
+function tippZeigen() {
+  if (tippZahl >= aufgabe.tipps.length) { loesungZeigen(); return; }
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Tipp ${tippZahl + 1}:</b> ${aufgabe.tipps[tippZahl]}</div>`);
+  tippZahl++;
+  if (tippZahl >= aufgabe.tipps.length) $("#tipp").textContent = "Lösung";
+}
+function loesungZeigen() {
+  loesungGesehen = true;
+  const z = st(aktiv.id); z.serie = 0; sichern();
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Lösung:</b> ${aufgabe.loesung}</div>`);
+  $("#loesung").disabled = true;
+  serieZeichnen();
+}
+
+/* ============================================================
+   7. Start
+   ============================================================ */
+let zuletzt = null;
+try { zuletzt = localStorage.getItem("mu-lineare-funktionen-zuletzt"); } catch {}
+oeffne(zuletzt || STATIONEN[0].id, false);
+</script>
+<script src="sokrates-sichtbar.js?v=6855e09df5"></script>
+</body>
+</html>

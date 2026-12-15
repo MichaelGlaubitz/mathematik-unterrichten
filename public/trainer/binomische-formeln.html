@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terme und binomische Formeln – Trainer</title>
+<meta name="description" content="Trainer Klasse 8: Klammern ausmultiplizieren, die drei binomischen Formeln, faktorisieren, Gleichungen mit Klammern lösen, geschickt rechnen. Zuschauen, dann üben mit immer neuen Aufgaben, auf Wunsch mit Sokrates.">
+<!--
+  ===========================================================================
+  Terme und binomische Formeln (Trainer, Klasse 8)
+  ---------------------------------------------------------------------------
+  Gebaut mit trainer-bau/baue_klasse.mjs aus dem Gerüst von
+  wahrscheinlichkeit.html und trainer-bau/stationen_bi.js.
+  Nicht hier ändern, sondern dort und neu bauen.
+
+  BUCHFREI, OHNE LERNGRUPPE: keine Schulbuchaufgabe, kein Seitenverweis,
+  kein Bezug auf eine Klasse oder Person.
+
+  WAS DAS GERÄT VERLÄSST: nichts. Der Lernstand bleibt im Browser
+  (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.
+  Das Gespräch mit Sokrates (sokrates-binomische-formeln.js) entsteht auf dieser Seite und
+  geht nur über localStorage an sokrates.html, nicht ins Netz.
+  ===========================================================================
+-->
+<style>
+:root{
+  --grund:#faf8f2; --flaeche:#ffffff; --flaeche-2:#f3efe6;
+  --linie:#dcd5c5; --linie-stark:#bfb39c;
+  --text:#2a241d; --text-leise:#564938; --text-schwach:#857355;
+  --akzent:#2563eb; --akzent-hell:#dbeafe; --akzent-tief:#1e40af;
+  --teal:#0d9488; --teal-hell:#ccfbf1;
+  --violett:#7c3aed; --violett-hell:#ede9fe;
+  --gold:#b45309; --gold-hell:#fef3c7;
+  --gruen:#15803d; --gruen-hell:#dcfce7;
+  --rot:#be123c; --rot-hell:#ffe4e6;
+  --radius:12px; --radius-klein:8px;
+  --schatten:0 1px 2px rgba(42,36,29,.06), 0 8px 24px -12px rgba(42,36,29,.18);
+  --schrift:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+    --linie:#423a56; --linie-stark:#5b5175;
+    --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+    --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+    --teal:#2dd4bf; --teal-hell:#123a37;
+    --violett:#a78bfa; --violett-hell:#2e2450;
+    --gold:#f2b35b; --gold-hell:#3a2c14;
+    --gruen:#4ade80; --gruen-hell:#143322;
+    --rot:#fb7185; --rot-hell:#3d1823;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+  --linie:#423a56; --linie-stark:#5b5175;
+  --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+  --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+  --teal:#2dd4bf; --teal-hell:#123a37;
+  --violett:#a78bfa; --violett-hell:#2e2450;
+  --gold:#f2b35b; --gold-hell:#3a2c14;
+  --gruen:#4ade80; --gruen-hell:#143322;
+  --rot:#fb7185; --rot-hell:#3d1823;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--grund);color:var(--text);font-family:var(--schrift);font-size:17px;line-height:1.55}
+.huelle{max-width:900px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.7rem;line-height:1.2;margin:.4em 0 .2em}
+h2{font-size:1.3rem;margin:0 0 .4em}
+h3{font-size:1.05rem;margin:1.2em 0 .4em}
+p{margin:.5em 0}
+a{color:var(--akzent)}
+.leise{color:var(--text-leise)}
+.klein{font-size:.88rem}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.kopf .werkzeuge{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);padding:.45em .9em}
+button:hover{border-color:var(--akzent)}
+button.voll{background:var(--akzent);border-color:var(--akzent);color:#fff}
+:root[data-theme="dark"] button.voll{color:#10131c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.voll{color:#10131c}}
+button:disabled{opacity:.5;cursor:default}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--radius);box-shadow:var(--schatten);padding:18px;margin:16px 0}
+/* Wegübersicht */
+/* Bereiche: jeder hat seine Farbe (Fläche, linker Balken, Marke) */
+.vor-b{--b:var(--akzent);--b-hell:var(--akzent-hell)}
+.ueben-b{--b:var(--teal);--b-hell:var(--teal-hell)}
+.ki-b{--b:var(--violett);--b-hell:var(--violett-hell)}
+.zettel-b{--b:var(--gold);--b-hell:var(--gold-hell)}
+.bereich{background:var(--b-hell);border-left:6px solid var(--b)}
+.marke{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--b);margin-bottom:2px}
+.bereich .bild,.bereich .aufgabe,.bereich .antwort,.bereich textarea{background:var(--flaeche)}
+.bereich .merke,.bereich .stolper{background:var(--flaeche);border-width:1px 1px 1px 5px}
+.bereich .merke h3{color:var(--teal)} .bereich .stolper h3{color:var(--gold)}
+.bereich .aufgabe{border-radius:var(--radius-klein);padding:12px 14px;border:1px solid var(--linie)}
+.wegweiser .c{background:var(--b-hell);color:var(--b);padding:1px 9px;border-radius:999px;font-weight:600}
+/* Wegleiste: Nummer + ein Wort */
+.weg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.weg button{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;font-size:.9rem}
+.weg button .nr{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--flaeche-2);font-weight:700;font-size:.85rem}
+.weg button.aktiv{border-color:var(--akzent);background:var(--akzent-hell)}
+.weg button.aktiv .nr{background:var(--akzent);color:#fff}
+.weg button.geschafft .nr{background:var(--gruen);color:#fff}
+/* Eingeklapptes */
+details.karte>summary{cursor:pointer;font-weight:600;list-style:none}
+details.karte>summary::before{content:"▸ ";color:var(--akzent)}
+details.karte[open]>summary::before{content:"▾ "}
+details.karte[open]>summary{margin-bottom:10px}
+/* Text, der sich aufschreibt */
+.w{opacity:0;transition:opacity .18s}
+.w.da{opacity:1}
+.punkte{display:inline-flex;gap:5px;vertical-align:middle}
+.punkte i{width:9px;height:9px;border-radius:50%;background:var(--linie-stark)}
+.punkte i.an{background:var(--akzent)}
+.einblenden{animation:ein .35s ease-out}
+@keyframes ein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.w{transition:none}.einblenden{animation:none}}
+/* Mathe-Schreibweisen */
+.q{display:inline-block;border-top:1.5px solid currentColor;line-height:1.05;padding-top:1px;margin-top:2px}
+.bruch{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .15em;font-size:.95em}
+.bruch>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.bruch>span:last-child{padding:0 .2em}
+.formel{font-family:var(--schrift);white-space:nowrap}
+.m{white-space:nowrap}
+/* Vorführung */
+.vor{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.vor{grid-template-columns:1.05fr 1fr}}
+.schritt{border-left:3px solid var(--akzent);padding:4px 0 4px 14px;font-size:1.08rem;min-height:5.5em;cursor:pointer}
+.bild{background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow-x:auto;align-self:start}
+@media (min-width:760px){.bild{position:sticky;top:12px}}
+.leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sokrates-leiste{padding-top:10px;border-top:1px dashed var(--linie)}
+.zaehl{color:var(--text-schwach);font-size:.88rem}
+/* Merke / Stolperstein */
+.kaesten{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.kaesten{grid-template-columns:1fr 1fr}}
+.merke,.stolper{border-radius:var(--radius-klein);padding:12px 14px}
+.merke{background:var(--teal-hell);border:1px solid var(--teal)}
+.stolper{background:var(--gold-hell);border:1px solid var(--gold)}
+.merke h3,.stolper h3{margin:0 0 .3em;font-size:.95rem}
+/* Vierfeldertafel */
+table.tafel{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px auto}
+table.tafel th,table.tafel td{border:1px solid var(--linie-stark);padding:6px 10px;text-align:center;min-width:64px}
+table.tafel th{background:var(--flaeche);font-weight:600;font-size:.92rem}
+table.tafel td{background:var(--flaeche)}
+table.tafel td.rand{background:var(--flaeche-2)}
+table.tafel td.hl{background:var(--akzent-hell);outline:2px solid var(--akzent);outline-offset:-2px}
+table.tafel td.hl2{background:var(--gold-hell)}
+table.tafel td.falsch{background:var(--rot-hell)}
+table.tafel input{width:74px;text-align:center}
+table.tafel .kl{display:block;font-size:.72rem;color:var(--text-schwach);font-weight:400}
+/* Würfelseiten */
+.seiten{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.seiten span{width:44px;height:44px;border-radius:8px;border:1.5px solid var(--linie-stark);display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--flaeche)}
+.seiten span.an{background:var(--akzent-hell);border-color:var(--akzent)}
+.seiten span.gegen{background:var(--gold-hell);border-color:var(--gold)}
+/* Baum */
+svg.baum{width:100%;max-width:520px;height:auto}
+svg.baum line{stroke:var(--linie-stark);stroke-width:2}
+svg.baum line.hl{stroke:var(--akzent);stroke-width:4}
+svg.baum text{fill:var(--text);font-family:var(--schrift);font-size:21px}
+svg.baum text.p{fill:var(--akzent-tief);font-size:19px;font-weight:600}
+svg.baum text.e{fill:var(--violett);font-size:19px;font-weight:600}
+svg.baum text.nr{fill:var(--gold);font-size:14px;font-weight:700}
+/* Üben */
+.aufgabe{margin:8px 0 12px}
+/* Aufgabe mit Bild: auf breiten Schirmen nebeneinander */
+.mitbild{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.mitbild{grid-template-columns:1fr 290px;align-items:start}}
+.abild{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px}
+.abild svg{width:100%;height:auto}
+.abild .unterschrift{margin:0;text-align:center}
+.abild .seiten span{width:36px;height:36px;font-size:.92rem}
+.tippbar span{cursor:pointer;user-select:none}
+/* Piktogramme */
+svg.ik{width:20px;height:20px;flex:none}
+svg.ik.gross{width:44px;height:44px}
+.legende{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;border:1px solid var(--linie);background:var(--flaeche-2);font-size:.9rem}
+.chip.ca svg{color:var(--akzent)} .chip.cb svg{color:var(--gold)}
+table.tafel .kl svg.ik{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+table.tafel th:not(:first-child) .kl svg.ik{color:var(--gold)}
+table.tafel tr th:first-child .kl svg.ik{color:var(--akzent)}
+.bildkopf{color:var(--akzent)}
+/* Würfelkörper */
+svg.koerper{max-width:130px}
+svg.koerper polygon,svg.koerper path,svg.koerper line{stroke:var(--text-leise);stroke-width:1.6;stroke-linejoin:round;fill:none}
+svg.koerper .f1{fill:var(--flaeche)} svg.koerper .f2{fill:var(--akzent-hell)} svg.koerper .f3{fill:var(--linie)}
+svg.koerper text{fill:var(--text);font:700 15px var(--schrift);text-anchor:middle}
+/* Urnen */
+svg.urnen{width:100%;max-width:340px;height:auto}
+svg.urnen .zA{fill:var(--akzent-hell);stroke:var(--akzent);stroke-width:2}
+svg.urnen .zB{fill:var(--gold-hell);stroke:var(--gold);stroke-width:2}
+svg.urnen text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.urnen .zz{font-size:16px;font-weight:700}
+svg.urnen .leg{font-size:13px;fill:var(--text-leise)}
+svg.urnen .un{font-size:15px;font-weight:700} svg.urnen .uA{fill:var(--akzent)} svg.urnen .uB{fill:var(--gold)}
+svg.urnen .glas{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:2}
+svg.urnen .kugel{stroke:var(--text-leise);stroke-width:1.2}
+/* Flächenbild */
+svg.mosaik{max-width:280px}
+svg.mosaik .mA{fill:var(--akzent)} svg.mosaik .mN{fill:var(--linie)}
+svg.mosaik text{font-family:var(--schrift);text-anchor:middle}
+svg.mosaik .mz{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mz.hell{fill:var(--flaeche)}
+svg.mosaik .mb,svg.mosaik .ma{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mk{color:var(--gold)}
+/* Hundert Punkte */
+svg.hundert{max-width:220px}
+svg.hundert circle{fill:var(--linie)}
+svg.hundert circle.an{fill:var(--akzent)}
+/* Kärtchen, Glücksrad, Ergebnisraster */
+.seiten.breit span{width:auto;min-width:36px;padding:0 6px}
+.seiten span.rotschrift{color:var(--rot)}
+svg.rad{width:100%;max-width:170px;height:auto}
+svg.rad .feld{stroke:var(--flaeche);stroke-width:2} svg.rad .f1{fill:var(--akzent-hell)} svg.rad .f2{fill:var(--flaeche-2)} svg.rad .an{fill:var(--teal)}
+svg.rad text{font:700 13px var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.rad .nabe{fill:var(--text-leise)} svg.rad .zeiger{fill:var(--rot)}
+svg.raster{width:100%;max-width:300px;height:auto}
+.bild{flex-wrap:wrap} .bild .unterschrift{flex-basis:100%;text-align:center;margin:6px 0 0}
+svg.raster text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.raster .rk{font-size:14px;font-weight:700} svg.raster .rk.rot{fill:var(--rot)}
+svg.raster .rt{font-size:12px;fill:var(--text-leise)}
+svg.raster .rz{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:1.2}
+svg.raster .rz.a{fill:var(--akzent-hell);stroke:var(--akzent)} svg.raster .rz.b{fill:var(--gold-hell);stroke:var(--gold)}
+svg.raster .rz.ab{fill:var(--violett);stroke:var(--violett)}
+.punkt{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1.5px solid}
+.punkt.a{background:var(--akzent-hell);border-color:var(--akzent)} .punkt.b{background:var(--gold-hell);border-color:var(--gold)} .punkt.ab{background:var(--violett);border-color:var(--violett)}
+.felder{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.feld{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feld label{min-width:170px}
+.feld input,.feld select{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:150px}
+.feld select{width:auto}
+.feld.richtig input,.feld.richtig select{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch input,.feld.falsch select{border-color:var(--rot);background:var(--rot-hell)}
+.meldung{border-radius:var(--radius-klein);padding:10px 12px;margin:10px 0}
+.meldung.gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.meldung.schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.meldung.neutral{background:var(--flaeche-2);border:1px solid var(--linie)}
+.tipp{background:var(--violett-hell);border:1px solid var(--violett);border-radius:var(--radius-klein);padding:10px 12px;margin:8px 0}
+.serie{display:inline-flex;gap:4px;vertical-align:middle}
+.serie i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gruen);display:inline-block}
+.serie i.an{background:var(--gruen)}
+/* KI */
+.ki textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text)}
+.ki .antwort{white-space:pre-wrap;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;margin-top:10px}
+.ki .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ki input[type=password],.ki input[type=text]{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:180px}
+.zettel table{border-collapse:collapse;width:100%}
+.zettel td{border-top:1px solid var(--linie);padding:8px 6px;vertical-align:top}
+.zettel td:first-child{white-space:nowrap;font-weight:600;padding-right:14px}
+footer{margin-top:40px;color:var(--text-schwach);font-size:.85rem}
+@media (max-width:520px){
+  .feld label{min-width:0;width:100%}
+  table.tafel th,table.tafel td{padding:5px 6px;min-width:52px;font-size:.92rem}
+  table.tafel input{width:60px}
+}
+/* Trainer der Mittelstufe: Fragen beim Zuschauen, Knopfauswahl, Figuren */
+.brotkrume{margin:0 0 .2em} .brotkrume a{color:inherit}
+.vfrage{margin-top:14px;padding:12px 14px;background:var(--flaeche);border:1px solid var(--linie);border-left:4px solid var(--violett);border-radius:var(--radius-klein)}
+.vf-kopf{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--violett)}
+.vf-frage{font-weight:600;margin:.25em 0 .6em}
+.vf-optionen,.wahlen{display:flex;flex-direction:column;gap:6px}
+.vf-opt,.wahl{text-align:left;line-height:1.5}
+.vf-opt:disabled{opacity:1;cursor:default}
+.vf-opt.richtig{border-color:var(--gruen);background:var(--gruen-hell)}
+.vf-opt.falsch{border-color:var(--rot);background:var(--rot-hell);opacity:.65}
+.vf-gut,.vf-schlecht{margin-top:8px;padding:8px 10px;border-radius:6px}
+.vf-gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.vf-schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.wahlfeld{flex-direction:column;align-items:stretch}
+.wahl.an{border-color:var(--akzent);background:var(--akzent-hell)}
+.feld.richtig .wahl.an{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch .wahl.an{border-color:var(--rot);background:var(--rot-hell)}
+.rweg{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.rz{display:flex;gap:10px;align-items:baseline;padding:5px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.rz.neu{background:var(--akzent-hell)}
+.rnr{color:var(--text-schwach);min-width:5.5em;font-size:.86em}
+.aufgabe .gl{font-size:1.12em;font-weight:600;letter-spacing:.01em;margin:.3em 0}
+svg.fig{width:100%;max-width:380px;height:auto;overflow:visible}
+svg.fig text{font-family:var(--schrift);font-size:14px;fill:var(--text)}
+svg.fig .l{stroke:var(--text-leise);stroke-width:1.6;fill:none}
+svg.fig .d{stroke:var(--text-leise);stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+svg.fig .a{stroke:var(--akzent);stroke-width:2.8;fill:none}
+svg.fig .b{stroke:var(--teal);stroke-width:2.8;fill:none}
+svg.fig .c{stroke:var(--violett);stroke-width:2.8;fill:none}
+svg.fig .fa{fill:var(--akzent);fill-opacity:.16}
+svg.fig .fb{fill:var(--teal);fill-opacity:.18}
+svg.fig .fl{fill:var(--flaeche-2)}
+svg.fig .ta{fill:var(--akzent);font-weight:700}
+svg.fig .tb{fill:var(--teal);font-weight:700}
+svg.fig .tc{fill:var(--violett);font-weight:700}
+svg.fig .tl{fill:var(--text-leise);font-size:12px}
+svg.fig .pt{fill:var(--text)}
+svg.fig .pa{fill:var(--akzent)}
+svg.fig .pb{fill:var(--teal)}
+
+</style>
+<link rel="stylesheet" href="/papier-haut.css">
+</head>
+<body>
+<div class="huelle">
+
+<header class="kopf">
+  <div>
+    <p class="klein leise brotkrume"><a href="./">Trainer</a> ▸ Klasse 8</p>
+    <h1>Terme und binomische Formeln</h1>
+    <p class="leise wegweiser"><span class="c vor-b">zuschauen</span> ▸ <span class="c ueben-b">üben</span> ▸ <span class="c zettel-b">Spickzettel</span></p>
+  </div>
+  <div class="werkzeuge"><button id="thema" type="button" title="hell / dunkel">◐</button></div>
+</header>
+
+<nav class="weg" id="weg" aria-label="Stationen"></nav>
+
+<main id="station"></main>
+
+<details class="karte bereich zettel-b zettel" id="zettel">
+  <summary>Spickzettel</summary>
+  <table>
+    <tr><td>Klammer mal Klammer</td><td>(a + b)(c + d) = ac + ad + bc + bd: jedes Glied mit jedem.</td></tr>
+    <tr><td>1. Formel</td><td>(a + b)² = a² + 2ab + b²</td></tr>
+    <tr><td>2. Formel</td><td>(a − b)² = a² − 2ab + b²</td></tr>
+    <tr><td>3. Formel</td><td>(a + b)(a − b) = a² − b²</td></tr>
+    <tr><td>Stolperstein</td><td>(x + 3)² ist nicht x² + 9. Das Mittelglied 2 · x · 3 = 6x fehlt sonst.</td></tr>
+    <tr><td>Faktorisieren</td><td>Rückwärts: x² + 10x + 25 = (x + 5)², x² − 49 = (x + 7)(x − 7).</td></tr>
+  </table>
+</details>
+
+<footer>Ohne Anmeldung · Lernstand bleibt auf diesem Gerät · <a href="./">alle Trainer</a> · mathematik-unterrichten.de</footer>
+</div>
+
+<script src="sokrates-trainer.js?v=ec945cf805"></script>
+<script src="sokrates-binomische-formeln.js?v=a7c9c39986"></script>
+<script>
+"use strict";
+/* ============================================================
+   1. Kleine Helfer
+   ============================================================ */
+const $ = (s, w = document) => w.querySelector(s);
+const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const wahl = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const ggt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function kz(x, st = 3) {          // Kommazahl ohne überflüssige Nullen
+  const s = (Math.round(x * 10 ** st) / 10 ** st).toFixed(st).replace(/\.?0+$/, "");
+  return s.replace(".", ",");
+}
+const pz = (x, st = 1) => kz(x * 100, st) + " %";
+function br(z, n) {               // Bruch als HTML, gekürzt
+  const g = ggt(z, n); z /= g; n /= g;
+  if (n === 1) return String(z);
+  return `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+}
+const brRoh = (z, n) => `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+const brT = (z, n) => { const g = ggt(z, n); return n / g === 1 ? String(z / g) : `${z / g}/${n / g}`; };
+const Q = (s) => `<span class="q">${s}</span>`;
+/* HTML → lesbarer Text (für Meldungen und für die KI): Überstrich als Ā,
+   Bruch als (a)/(b), Tabellen zeilenweise mit „|“. SVG fällt weg. */
+function text(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  d.querySelectorAll("svg").forEach((e) => e.remove());
+  d.querySelectorAll(".q").forEach((e) => { e.textContent = e.textContent.split("").map((c) => c + "̄").join(""); });
+  d.querySelectorAll(".bruch").forEach((e) => { const [z, n] = e.children; e.textContent = ` (${z.textContent})/(${n.textContent}) `; });
+  d.querySelectorAll("th,td").forEach((e) => e.append(" | "));
+  d.querySelectorAll("tr").forEach((e) => e.append("\n"));
+  d.querySelectorAll("table").forEach((e) => { e.prepend("\n"); e.append("\n"); });
+  d.querySelectorAll("p,div").forEach((e) => e.append("\n"));
+  return d.textContent.split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
+/* Eingabe lesen: 0,27 · 27 % · 53/194 · 0.27 */
+function lies(roh) {
+  let s = String(roh || "").trim().replace(/\s+/g, "").replace(/[−–]/g, "-").replace(/^[a-zA-Zα-ωÄÖÜäöü]{1,3}=/, "").replace(/(°|€|[a-zA-Zäöü]+[²³]?)$/, "").replace(/,/g, ".");
+  if (!s) return null;
+  let prozent = false;
+  if (s.endsWith("%")) { prozent = true; s = s.slice(0, -1); }
+  let w;
+  if (/^-?\d+(\.\d+)?\/\d+(\.\d+)?$/.test(s)) { const [a, b] = s.split("/").map(Number); if (!b) return null; w = a / b; }
+  else if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) w = Number(s);
+  else return null;
+  if (prozent) w /= 100;
+  return { wert: w, prozent };
+}
+
+/* Lernstand: nur auf diesem Gerät */
+const STAND_KEY = "mu-binomische-formeln-stand";
+let stand = {};
+try { stand = JSON.parse(localStorage.getItem(STAND_KEY) || "{}") || {}; } catch { stand = {}; }
+function sichern() { try { localStorage.setItem(STAND_KEY, JSON.stringify(stand)); } catch {} }
+const st = (id) => (stand[id] ||= { serie: 0, richtig: 0, geschafft: false });
+
+/* Thema hell/dunkel */
+(function () {
+  let t = null;
+  try { t = localStorage.getItem("mu-thema"); } catch {}
+  if (t) document.documentElement.dataset.theme = t;
+  $("#thema").onclick = () => {
+    const dunkel = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    const neu = dunkel ? "light" : "dark";
+    document.documentElement.dataset.theme = neu;
+    try { localStorage.setItem("mu-thema", neu); } catch {}
+  };
+})();
+
+/* ============================================================
+   2. Bilder: Vierfeldertafel, Baum, Würfelseiten
+   ============================================================ */
+/* w: 3×3 Werte [[AB, AnB, A],[nAB, nAnB, nA],[B, nB, N]]
+   o: { kopf:[B,nB], seite:[A,nA], fmt, eingabe:Set("r,c"), hl:{ "r,c": "hl"|"hl2" }, id } */
+function tafel(w, o = {}) {
+  const fmt = o.fmt || ((x) => String(x));
+  const kopf = o.kopf || ["B", Q("B")], seite = o.seite || ["A", Q("A")];
+  const kl = o.kl || {};
+  const zelle = (r, c) => {
+    const k = r + "," + c, cls = [];
+    if (r === 2 || c === 2) cls.push("rand");
+    if (o.hl && o.hl[k]) cls.push(o.hl[k]);
+    let inhalt;
+    if (o.eingabe && o.eingabe.has(k)) inhalt = `<input inputmode="decimal" data-zelle="${k}" aria-label="Feld ${k}">`;
+    else if (w[r][c] === null || w[r][c] === undefined) inhalt = "";
+    else inhalt = fmt(w[r][c], r, c);
+    return `<td class="${cls.join(" ")}" data-k="${k}">${inhalt}</td>`;
+  };
+  const th = (h, k) => `<th>${h}${k ? ` <span class="kl">${k}</span>` : ""}</th>`;
+  return `<table class="tafel"${o.id ? ` id="${o.id}"` : ""}>
+    <tr><th></th>${th(kopf[0], kl.b)}${th(kopf[1], kl.nb)}${th("Summe")}</tr>
+    <tr>${th(seite[0], kl.a)}${zelle(0, 0)}${zelle(0, 1)}${zelle(0, 2)}</tr>
+    <tr>${th(seite[1], kl.na)}${zelle(1, 0)}${zelle(1, 1)}${zelle(1, 2)}</tr>
+    <tr>${th("Summe")}${zelle(2, 0)}${zelle(2, 1)}${zelle(2, 2)}</tr></table>`;
+}
+
+/* Baum mit zwei Stufen.
+   b = { s1:[l,l], p1:[t,t], s2:[[l,l],[l,l]], p2:[[t,t],[t,t]], enden:[t,t,t,t], hl:[pfadindex...], nr:true } */
+function baum(b) {
+  const W = 600, H = 275;
+  const wurzel = [24, 135], k1 = [[200, 68], [200, 202]], bl = [[372, 30], [372, 108], [372, 166], [372, 244]];
+  const hl = new Set(b.hl || []);
+  /* SVG-Text verträgt kein HTML: Brüche als a/b, Überstrich als Kombinationszeichen */
+  const leer = (x) => (x === undefined || x === null ? "" : String(x)
+    .replace(/<span class="bruch"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1/$2")
+    .replace(/<span class="q">([^<]*)<\/span>/g, (_, s) => QS(s))
+    .replace(/<[^>]+>/g, ""));
+  let s = `<svg class="baum" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumdiagramm">`;
+  for (let i = 0; i < 2; i++) {
+    const an = hl.has(2 * i) || hl.has(2 * i + 1);
+    s += `<line x1="${wurzel[0] + 6}" y1="${wurzel[1]}" x2="${k1[i][0] - 14}" y2="${k1[i][1]}" class="${an ? "hl" : ""}"/>`;
+    const mx = (wurzel[0] + k1[i][0]) / 2 - 8, my = (wurzel[1] + k1[i][1]) / 2 + (i ? 22 : -10);
+    s += `<text class="p" x="${mx}" y="${my}" text-anchor="middle">${leer(b.p1 && b.p1[i])}</text>`;
+    s += `<text x="${k1[i][0]}" y="${k1[i][1] + 5}" text-anchor="middle">${leer(b.s1[i])}</text>`;
+    for (let j = 0; j < 2; j++) {
+      const n = 2 * i + j, e = bl[n];
+      s += `<line x1="${k1[i][0] + 16}" y1="${k1[i][1]}" x2="${e[0] - 12}" y2="${e[1]}" class="${hl.has(n) ? "hl" : ""}"/>`;
+      const px = (k1[i][0] + e[0]) / 2 + 6, py = (k1[i][1] + e[1]) / 2 + (j ? 20 : -8);
+      s += `<text class="p" x="${px}" y="${py}" text-anchor="middle">${leer(b.p2 && b.p2[i][j])}</text>`;
+      s += `<text x="${e[0]}" y="${e[1] + 5}" text-anchor="middle">${leer(b.s2[i][j])}</text>`;
+      if (b.enden && b.enden[n] !== undefined && b.enden[n] !== null)
+        s += `<text class="e" x="${e[0] + 52}" y="${e[1] + 5}">${leer(b.enden[n])}</text>`;
+    }
+  }
+  if (b.wurzel) s += `<text x="2" y="${wurzel[1] - 16}" text-anchor="start" class="e">${leer(b.wurzel)}</text>`;
+  return s + `<circle cx="${wurzel[0]}" cy="${wurzel[1]}" r="4" fill="currentColor"/></svg>`;
+}
+/* SVG-Text verträgt kein HTML: Überstrich als Kombinationszeichen */
+const QS = (s) => s.split("").map((c) => c + "̅").join("");
+
+function seiten(n, an = [], gegen = []) {
+  let s = '<div class="seiten">';
+  for (let i = 1; i <= n; i++) s += `<span class="${an.includes(i) ? "an" : gegen.includes(i) ? "gegen" : ""}">${i}</span>`;
+  return s + "</div>";
+}
+
+/* ---------- Bildchen für die Übungen (alles gezeichnet, nichts geladen) ---------- */
+/* Strich-Piktogramme, 24er-Raster, Farbe über currentColor */
+const IKON = {
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  mikro: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  kunde: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 8.3l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/>',
+  karte: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  bar: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  m1: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">1</text>',
+  m2: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">2</text>',
+  fehler: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.2 9.5"/>',
+  garten: '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M8.5 22h7"/>',
+  pfote: '<ellipse cx="12" cy="16.5" rx="4.6" ry="3.8"/><circle cx="5.3" cy="10.8" r="2"/><circle cx="9.4" cy="6.6" r="2"/><circle cx="14.6" cy="6.6" r="2"/><circle cx="18.7" cy="10.8" r="2"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 10h16M7 18v3M17 18v3M7.5 14h.01M16.5 14h.01"/>',
+  rad: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16L10 9h6l2.5 7M10 9l2 7H5.5M16 9l-4 7M16 9V6.5M14.5 6.5h3"/>',
+  uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4.2l2.8 2M9.5 2h5"/>',
+  spaet: '<circle cx="12" cy="13" r="8"/><path d="M12 8.5v5M12 17h.01M9.5 2h5"/>',
+  virus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.6 3.6M15.5 15.5l3.6 3.6M4.9 19.1l3.6-3.6M15.5 8.5l3.6-3.6"/>',
+  test: '<rect x="8" y="2" width="8" height="20" rx="2"/><path d="M12 6.5v4M10 8.5h4M10 16h4"/>',
+  mail: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/>',
+  filter: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  spritze: '<path d="M18 2l4 4M20 4l-9.5 9.5M17 7l-2-2M14.5 9.5l-2-2M3 21l3.5-3.5M6.5 17.5l-2-2 9-9 4 4-9 9z"/>',
+  paket: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+  tasse: '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>',
+  mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  klammer: '<path d="M20.5 11.5l-8.3 8.3a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6a3.5 3.5 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.5-2.5l7.7-7.7"/>',
+  lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5h6.6M14.1 10.5h6.6M12 14.2V21"/>',
+  wolke: '<path d="M7 16a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.3 2A3.6 3.6 0 0 1 17.5 16z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+  blitz: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hand: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15l-1.3-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>',
+  jacke: '<path d="M9 3l3 2 3-2 5 3v5l-3-1v11H7V10l-3 1V6z"/><path d="M12 5v16"/>',
+};
+const ikon = (name, durch, cls = "") => `<svg viewBox="0 0 24 24" class="ik ${cls}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IKON[name] || ""}${durch ? '<path d="M3.5 3.5l17 17" stroke-width="2.2"/>' : ""}</svg>`;
+/* Piktogramm zu einem Ereignis: eigenes Bild oder das Bild des Gegenstücks, durchgestrichen */
+const ikonFuer = (ik, s) => (ik[s] ? ikon(ik[s], false) : ikon(ik[s.slice(1)], true));
+
+/* Würfel mit n Seiten als Körper (W6, W8, W10, W12, W20) */
+function wuerfelBild(n) {
+  const P = (pts) => pts.map((p) => p.join(",")).join(" ");
+  const rund = (k, r, dreh = -90) => [...Array(k)].map((_, i) => { const w = (dreh + i * 360 / k) * Math.PI / 180; return [60 + r * Math.cos(w), 62 + r * Math.sin(w)].map((x) => Math.round(x * 10) / 10); });
+  let s = "", zahl = [60, 66, String(n)];
+  if (n === 6) {
+    s = `<polygon class="f1" points="60,16 100,37 60,58 20,37"/><polygon class="f2" points="20,37 60,58 60,106 20,85"/><polygon class="f3" points="60,58 100,37 100,85 60,106"/>`;
+    s += `<text x="60" y="43">5</text><text x="40" y="86">1</text><text x="80" y="86">3</text>`; zahl = null;
+  } else if (n === 8) {
+    s = `<polygon class="f1" points="60,8 16,60 60,76"/><polygon class="f3" points="60,8 60,76 104,60"/><polygon class="f2" points="16,60 60,112 60,76"/><polygon class="f2" points="60,76 60,112 104,60"/>`;
+    zahl = [47, 56, "8"]; s += `<text x="73" y="56">3</text>`;
+  } else if (n === 10) {
+    s = `<polygon class="f2" points="60,8 14,58 30,74 60,112 90,74 106,58"/><polygon class="f1" points="60,8 34,58 60,80 86,58"/><path d="M34,58 L14,58 M86,58 L106,58 M60,80 L60,112 M34,58 L30,74 M86,58 L90,74"/>`;
+    zahl = [60, 60, "10"];
+  } else if (n === 12) {
+    const aus = rund(10, 54, -90), inn = rund(5, 27, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>` + inn.map((p, i) => `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[2 * i][0]}" y2="${aus[2 * i][1]}"/>`).join("");
+  } else {
+    const aus = rund(6, 54, -90), inn = rund(3, 30, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>`;
+    const zu = [[5, 0, 1], [1, 2, 3], [3, 4, 5]];
+    inn.forEach((p, i) => zu[i].forEach((j) => { s += `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[j][0]}" y2="${aus[j][1]}"/>`; }));
+  }
+  if (zahl) s += `<text x="${zahl[0]}" y="${zahl[1]}">${zahl[2]}</text>`;
+  return `<svg class="koerper" viewBox="0 0 120 124" role="img" aria-label="Würfel mit ${n} Seiten">${s}</svg>`;
+}
+
+/* Kugeln in einer Urne: Farbname → Füllung */
+const KUGEL = { rot: "#dc2626", blau: "#2563eb", grün: "#16a34a", gelb: "#facc15", schwarz: "#27272a", weiß: "#ffffff" };
+function mischen(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+/* Würfel entscheidet über die Urne, darunter beide Urnen mit ihren Kugeln */
+function urnenBild(kA, f1, f2, inA, inB, m = 6) {
+  let s = `<svg class="urnen" viewBox="0 0 320 236" role="img" aria-label="Zufallsgerät und zwei Urnen">`;
+  const schritt = Math.min(46, 300 / m), breite = Math.min(34, schritt - 6), start = 160 - (m * schritt - (schritt - breite)) / 2;
+  const name = (z) => (m === 2 ? ["W", "Z"][z - 1] : z);
+  for (let z = 1; z <= m; z++) {
+    const x = start + (z - 1) * schritt, a = z <= kA;
+    s += `<rect x="${x}" y="6" width="${breite}" height="34" rx="7" class="${a ? "zA" : "zB"}"/><text x="${x + breite / 2}" y="29" class="zz">${name(z)}</text>`;
+  }
+  s += `<text x="160" y="60" class="leg">${m === 2 ? "Wappen" : kA === 1 ? "1" : "1 bis " + kA} → Urne A · sonst Urne B</text>`;
+  const urne = (x0, name, kl, r, b) => {
+    let u = `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+    const kugeln = mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]);
+    kugeln.forEach((f, i) => {
+      const reihe = Math.floor(i / 4), sp = i % 4;
+      u += `<circle class="kugel" cx="${x0 + 24 + sp * 24}" cy="${195 - reihe * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+    });
+    return u + `<text x="${x0 + 60}" y="232" class="un ${kl}">${name}</text>`;
+  };
+  s += urne(14, "Urne A", "uA", inA[0], inA[1]) + urne(186, "Urne B", "uB", inB[0], inB[1]);
+  return s + "</svg>";
+}
+
+/* Flächenbild einer Vierfeldertafel: Spaltenbreite = Anteil an allen,
+   Höhe in der Spalte = Anteil innerhalb der Spalte. Zahlen nur, wo Platz ist. */
+function mosaikBild(w, k) {
+  const X = 34, Y = 34, B = 236, H = 170, luecke = 4;
+  const b0 = Math.round((B - luecke) * w[2][0] / w[2][2]);
+  const spalten = [[X, b0, 0], [X + b0 + luecke, B - luecke - b0, 1]];
+  let s = `<svg class="mosaik" viewBox="0 0 ${X + B + 6} ${Y + H + 8}" role="img" aria-label="Flächenbild der Tafel">`;
+  for (const [x, breite, c] of spalten) {
+    const hA = Math.round((H - luecke) * w[0][c] / w[2][c]);
+    s += `<rect x="${x}" y="${Y}" width="${breite}" height="${hA}" class="mA" rx="3"/>`;
+    s += `<rect x="${x}" y="${Y + hA + luecke}" width="${breite}" height="${H - luecke - hA}" class="mN" rx="3"/>`;
+    if (hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA / 2 + 6}" class="mz hell">${w[0][c]}</text>`;
+    if (H - luecke - hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA + luecke + (H - luecke - hA) / 2 + 6}" class="mz">${w[1][c]}</text>`;
+    s += `<g transform="translate(${x + breite / 2 - 21},4)" class="mk">${k.ik ? ikonFuer(k.ik, c ? "nB" : "B").replace('<svg ', '<svg width="20" height="20" ') : ""}</g>`;
+    s += `<text x="${x + breite / 2 + 12}" y="21" class="mb">${c ? QS("B") : "B"}</text>`;
+  }
+  s += `<text x="14" y="${Y + 18}" class="ma">A</text><text x="14" y="${Y + H - 6}" class="ma">${QS("A")}</text>`;
+  return s + `</svg><p class="klein leise unterschrift">Breite: Anteil an allen ${w[2][2]}. Höhe: Anteil innerhalb der Spalte. Blau: A.</p>`;
+}
+
+/* Hundert Punkte, davon k markiert: zeigt, wie selten oder häufig A ist */
+function hundertBild(k, name, ik) {
+  let s = `<svg class="hundert" viewBox="0 0 210 210" role="img" aria-label="${k} von 100">`;
+  for (let i = 0; i < 100; i++) s += `<circle cx="${12 + (i % 10) * 20.6}" cy="${12 + Math.floor(i / 10) * 20.6}" r="7.2" class="${i < k ? "an" : ""}"/>`;
+  s += "</svg>";
+  return `${ik ? `<div class="bildkopf">${ikon(ik, false, "gross")}</div>` : ""}${s}<p class="klein leise unterschrift">${k} von 100 sind „${name}“</p>`;
+}
+
+/* Kärtchenreihe zum Antippen: labels = alle Ergebnisse, rot = Indizes in Rot */
+function kaertchen(labels, rot = []) {
+  return `<div class="seiten tippbar${labels.some((l) => String(l).length > 2) ? " breit" : ""}">${labels.map((l, i) => `<span class="${rot.includes(i) ? "rotschrift" : ""}">${l}</span>`).join("")}</div>`;
+}
+const TIPP_HINWEIS = `<p class="klein leise unterschrift" data-zaehler>Tippe an, was zu E gehört.</p>`;
+
+/* Eine einzelne Urne */
+function urneBild(f1, f2, r, b, zeile) {
+  const x0 = 26;
+  let s = `<svg class="urnen" viewBox="0 30 172 192" role="img" aria-label="Urne mit ${r} ${f1}en und ${b} ${f2}en Kugeln" style="max-width:210px">`;
+  s += `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+  mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]).forEach((f, i) => {
+    s += `<circle class="kugel" cx="${x0 + 24 + (i % 4) * 24}" cy="${195 - Math.floor(i / 4) * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+  });
+  if (zeile) s += `<text x="${x0 + 60}" y="56" class="un uA">${zeile}</text>`;
+  return s + "</svg>";
+}
+
+/* Glücksrad mit n gleich großen Feldern; farbig = Indizes (0-basiert) */
+function radBild(n, farbig = []) {
+  const R = 70, cx = 80, cy = 82;
+  let s = `<svg class="rad" viewBox="0 0 160 170" role="img" aria-label="Glücksrad mit ${n} Feldern">`;
+  for (let i = 0; i < n; i++) {
+    const w0 = (-90 + i * 360 / n) * Math.PI / 180, w1 = (-90 + (i + 1) * 360 / n) * Math.PI / 180, wm = (w0 + w1) / 2;
+    const p = (w, r) => `${(cx + r * Math.cos(w)).toFixed(1)},${(cy + r * Math.sin(w)).toFixed(1)}`;
+    s += `<path d="M${cx},${cy} L${p(w0, R)} A${R},${R} 0 0 1 ${p(w1, R)} z" class="feld ${farbig.includes(i) ? "an" : i % 2 ? "f2" : "f1"}"/>`;
+    s += `<text x="${(cx + R * 0.72 * Math.cos(wm)).toFixed(1)}" y="${(cy + R * 0.72 * Math.sin(wm) + 5).toFixed(1)}">${i + 1}</text>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="6" class="nabe"/><path d="M${cx - 7},4 h14 l-7,12 z" class="zeiger"/></svg>`;
+}
+
+/* Raster aller Ergebnisse (Würfelpaare, Karten, Münzen). mark(r, c) → "", "a", "b", "ab" */
+function rasterBild(zeilenKopf, spaltenKopf, mark, titelZ, titelS, zeileFarbe) {
+  const Z = zeilenKopf.length, S = spaltenKopf.length, cw = S > 6 ? 30 : S > 4 ? 36 : 46, ch = 30;
+  const L = 40, T = 40, B = L + S * cw + 6, H = T + Z * ch + 6;
+  let s = `<svg class="raster" viewBox="0 0 ${B} ${H}" role="img" aria-label="Alle ${Z * S} Ergebnisse">`;
+  s += `<text x="${L + S * cw / 2}" y="13" class="rt">${titelS}</text>`;
+  spaltenKopf.forEach((k, c) => { s += `<text x="${L + c * cw + cw / 2}" y="${T - 8}" class="rk">${k}</text>`; });
+  s += `<text x="10" y="${T + Z * ch / 2}" class="rt" transform="rotate(-90 10 ${T + Z * ch / 2})">${titelZ}</text>`;
+  zeilenKopf.forEach((k, r) => { s += `<text x="${L - 10}" y="${T + r * ch + ch / 2 + 5}" class="rk ${zeileFarbe ? zeileFarbe(r) : ""}">${k}</text>`; });
+  for (let r = 0; r < Z; r++) for (let c = 0; c < S; c++)
+    s += `<rect x="${L + c * cw + 2}" y="${T + r * ch + 2}" width="${cw - 4}" height="${ch - 4}" rx="5" class="rz ${mark ? mark(r, c) : ""}"/>`;
+  return s + "</svg>";
+}
+const RASTER_LEG = `<p class="klein leise unterschrift"><span class="punkt a"></span> nur A <span class="punkt b"></span> nur B <span class="punkt ab"></span> A und B</p>`;
+/* Kartenspiel mit 32 Karten */
+const FARB = ["♣", "♠", "♥", "♦"], FARBNAME = ["Kreuz", "Pik", "Herz", "Karo"];
+const WERTE = ["7", "8", "9", "10", "B", "D", "K", "A"];
+
+/* ============================================================
+   3. Sachzusammenhänge (frei erfunden, kein Schulbuch)
+   ============================================================ */
+const KONTEXTE = [
+  { wer: "Jugendliche", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Instrument", nA: "kein Instrument", B: "Chor", nB: "kein Chor",
+    aP: "spielen ein Instrument", naP: "spielen kein Instrument", bP: "singen im Chor", nbP: "singen nicht im Chor",
+    aD: "ein Instrument spielt", naD: "kein Instrument spielt", bD: "im Chor singt", nbD: "nicht im Chor singt",
+    ik: { A: "note", B: "mikro" },
+    intro: (N) => `In einer Umfrage wurden ${N} Jugendliche befragt.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Kundenkarte", nA: "keine Kundenkarte", B: "Karte", nB: "bar",
+    aP: "haben eine Kundenkarte", naP: "haben keine Kundenkarte", bP: "zahlen mit Karte", nbP: "zahlen bar",
+    aD: "eine Kundenkarte hat", naD: "keine Kundenkarte hat", bD: "mit Karte zahlt", nbD: "bar zahlt",
+    ik: { A: "kunde", B: "karte", nB: "bar" },
+    intro: (N) => `An einem Vormittag kaufen ${N} Personen in einem Supermarkt ein.` },
+  { wer: "Werkstücke", pron: "es", rel: "das", eine: "ein Werkstück", akk: "ein Werkstück",
+    A: "Maschine 1", nA: "Maschine 2", B: "fehlerhaft", nB: "in Ordnung",
+    aP: "stammen von Maschine 1", naP: "stammen von Maschine 2", bP: "sind fehlerhaft", nbP: "sind in Ordnung",
+    aD: "von Maschine 1 stammt", naD: "von Maschine 2 stammt", bD: "fehlerhaft ist", nbD: "in Ordnung ist",
+    ik: { A: "m1", nA: "m2", B: "fehler", nB: "ok" },
+    intro: (N) => `Ein Betrieb prüft ${N} Werkstücke aus zwei Maschinen.` },
+  { wer: "Haushalte", pron: "er", rel: "der", eine: "ein Haushalt", akk: "einen Haushalt",
+    A: "Garten", nA: "kein Garten", B: "Haustier", nB: "kein Haustier",
+    aP: "haben einen Garten", naP: "haben keinen Garten", bP: "haben ein Haustier", nbP: "haben kein Haustier",
+    aD: "einen Garten hat", naD: "keinen Garten hat", bD: "ein Haustier hat", nbD: "kein Haustier hat",
+    ik: { A: "garten", B: "pfote" },
+    intro: (N) => `In einer Gemeinde wurden ${N} Haushalte befragt.` },
+  { wer: "Schülerinnen und Schüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Bus", nA: "Rad", B: "pünktlich", nB: "zu spät",
+    aP: "kommen mit dem Bus", naP: "kommen mit dem Rad", bP: "sind pünktlich", nbP: "kommen zu spät",
+    aD: "mit dem Bus kommt", naD: "mit dem Rad kommt", bD: "pünktlich ist", nbD: "zu spät kommt",
+    ik: { A: "bus", nA: "rad", B: "uhr", nB: "spaet" },
+    intro: (N) => `An einem Morgen wurde bei ${N} Schülerinnen und Schülern notiert, wie sie zur Schule kamen und ob sie pünktlich waren.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "geimpft", nA: "nicht geimpft", B: "Grippe", nB: "keine Grippe",
+    aP: "sind gegen Grippe geimpft", naP: "sind nicht geimpft", bP: "hatten Grippe", nbP: "hatten keine Grippe",
+    aD: "geimpft ist", naD: "nicht geimpft ist", bD: "Grippe hatte", nbD: "keine Grippe hatte",
+    ik: { A: "spritze", B: "virus" },
+    intro: (N) => `Über einen Winter wurden ${N} Personen beobachtet: geimpft oder nicht, Grippe oder nicht.` },
+  { wer: "Pakete", pron: "es", rel: "das", eine: "ein Paket", akk: "ein Paket",
+    A: "Express", nA: "Standard", B: "pünktlich", nB: "verspätet",
+    aP: "wurden als Express verschickt", naP: "wurden als Standard verschickt", bP: "kamen pünktlich an", nbP: "kamen verspätet an",
+    aD: "als Express verschickt wurde", naD: "als Standard verschickt wurde", bD: "pünktlich ankam", nbD: "verspätet ankam",
+    ik: { A: "paket", B: "uhr", nB: "spaet" },
+    intro: (N) => `Ein Versanddienst wertet ${N} Pakete aus.` },
+  { wer: "Gäste", pron: "er", rel: "der", eine: "ein Gast", akk: "einen Gast",
+    A: "Frühstück", nA: "ohne Frühstück", B: "mehr als 3 Nächte", nB: "höchstens 3 Nächte",
+    aP: "buchten Frühstück", naP: "buchten kein Frühstück", bP: "blieben mehr als 3 Nächte", nbP: "blieben höchstens 3 Nächte",
+    aD: "Frühstück gebucht hat", naD: "kein Frühstück gebucht hat", bD: "mehr als 3 Nächte bleibt", nbD: "höchstens 3 Nächte bleibt",
+    ik: { A: "tasse", B: "mond" },
+    intro: (N) => `Ein Hotel hatte im Sommer ${N} Gäste.` },
+  { wer: "E-Mails", pron: "sie", rel: "die", eine: "eine E-Mail", akk: "eine E-Mail",
+    A: "Anhang", nA: "kein Anhang", B: "Spam", nB: "kein Spam",
+    aP: "haben einen Anhang", naP: "haben keinen Anhang", bP: "sind Spam", nbP: "sind kein Spam",
+    aD: "einen Anhang hat", naD: "keinen Anhang hat", bD: "Spam ist", nbD: "kein Spam ist",
+    ik: { A: "klammer", B: "filter" },
+    intro: (N) => `In einem Postfach wurden ${N} E-Mails untersucht.` },
+  { wer: "Fahrschülerinnen und Fahrschüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "über 25 Fahrstunden", nA: "höchstens 25", B: "bestanden", nB: "nicht bestanden",
+    aP: "hatten mehr als 25 Fahrstunden", naP: "hatten höchstens 25 Fahrstunden", bP: "bestanden die Prüfung", nbP: "bestanden nicht",
+    aD: "mehr als 25 Fahrstunden hatte", naD: "höchstens 25 Fahrstunden hatte", bD: "die Prüfung bestanden hat", nbD: "nicht bestanden hat",
+    ik: { A: "lenkrad", B: "ok", nB: "fehler" },
+    intro: (N) => `Eine Fahrschule wertet die Prüfungen von ${N} Fahrschülerinnen und Fahrschülern aus.` },
+];
+/* Zeile/Spalte → Ereignis: x ∈ {A, nA}, y ∈ {B, nB} */
+const ereignisName = { A: "A", nA: Q("A"), B: "B", nB: Q("B") };
+
+/* Eine passende Vierfeldertafel mit ganzen Zahlen, jedes Feld ≥ 5 */
+function neueTafel() {
+  for (;;) {
+    const N = wahl([200, 250, 300, 400, 500, 600, 800, 1000]);
+    const a = Math.round(zufall(25, 75) * N / 100);
+    const b = Math.round(zufall(20, 80) * N / 100);
+    const lo = Math.max(5, a + b - N + 5), hi = Math.min(a, b) - 5;
+    if (hi < lo) continue;
+    const ab = zufall(lo, hi);
+    const w = [[ab, a - ab, a], [b - ab, N - a - b + ab, N - a], [b, N - b, N]];
+    if (w[0][1] < 5 || w[1][0] < 5 || w[1][1] < 5) continue;
+    // nicht unabhängig (sonst sind bedingte und unbedingte Werte gleich – schlecht zum Unterscheiden)
+    if (Math.abs(ab / b - a / N) < 0.06) continue;
+    return { N, w, k: wahl(KONTEXTE) };
+  }
+}
+const tafelKopf = (k) => ({ kopf: ["B", Q("B")], seite: ["A", Q("A")],
+  kl: k.ik ? { a: ikonFuer(k.ik, "A") + k.A, na: ikonFuer(k.ik, "nA") + k.nA, b: ikonFuer(k.ik, "B") + k.B, nb: ikonFuer(k.ik, "nB") + k.nB }
+          : { a: k.A, na: k.nA, b: k.B, nb: k.nB } });
+/* Legende als Bildkarten: Piktogramm, Buchstabe, Bedeutung */
+const leg = (k) => `<div class="legende">${[["A", "A", k.A], ["nA", Q("A"), k.nA], ["B", "B", k.B], ["nB", Q("B"), k.nB]]
+  .map(([s, n, wort]) => `<span class="chip ${s.endsWith("A") ? "ca" : "cb"}">${k.ik ? ikonFuer(k.ik, s) : ""}<b>${n}</b> = ${wort}</span>`).join(" ")}</div>`;
+
+/* ============================================================
+   4. Die Stationen · Terme und binomische Formeln (Klasse 8)
+   Jede Station: id, titel, vor (Schritte, auf Wunsch mit Frage f),
+   merke, stolper, neu() → Aufgabe, ziel (Serie richtig in Folge)
+   Terme werden über ihre Zahlen abgefragt: „Zahl vor x²“, „Zahl vor x“,
+   „Zahl ohne x“. Ein Glied ist [Zahl, Buchstaben], etwa [−12, "x"] oder
+   [9, "xx"] für 9x²; ein Term ist eine Liste von Gliedern.
+   sok: die gewürfelten Größen für das Gespräch mit Sokrates
+   (public/trainer/sokrates-binomische-formeln.js).
+   ============================================================ */
+const STATIONEN = [];
+
+const ohneNull = (a, b) => { let x; do x = zufall(a, b); while (x === 0); return x; };
+const vzB = (k) => (k < 0 ? "−" : "") + Math.abs(k);               // −3
+const klB = (k) => (k < 0 ? `(${vzB(k)})` : String(k));           // (−3)
+const sortP = (p) => p.split("").sort().join("");
+/* Buchstaben als Potenz: "xx" → x², "xy" → xy */
+function potH(p) {
+  const n = {};
+  for (const c of p) n[c] = (n[c] || 0) + 1;
+  return Object.keys(n).sort().map((c) => c + (n[c] === 2 ? "²" : n[c] === 3 ? "³" : "")).join("");
+}
+/* ein Glied als HTML; erst = ohne Pluszeichen davor */
+function gliedH(k, p, erst) {
+  const a = Math.abs(k), kern = p ? (a === 1 ? potH(p) : a + potH(p)) : String(a);
+  return erst ? (k < 0 ? "−" : "") + kern : ` ${k < 0 ? "−" : "+"} ${kern}`;
+}
+/* Term aus Gliedern, Nullen fallen weg */
+function termH(glieder) {
+  let s = "";
+  for (const [k, p] of glieder) { if (k === 0) continue; s += gliedH(k, p, !s); }
+  return s || "0";
+}
+const klam = (glieder) => `(${termH(glieder)})`;
+/* Glied für Glied malnehmen, ohne zusammenzufassen */
+function malT(f1, f2) {
+  const z = [];
+  for (const [k1, p1] of f1) for (const [k2, p2] of f2) z.push([k1 * k2, sortP(p1 + p2)]);
+  return z;
+}
+/* gleichartige Glieder zusammenfassen, Reihenfolge des ersten Auftretens */
+function sammle(glieder) {
+  const m = new Map();
+  for (const [k, p] of glieder) m.set(p, (m.get(p) || 0) + k);
+  return [...m].map(([p, k]) => [k, p]);
+}
+const koeff = (glieder, p) => glieder.filter((g) => g[1] === p).reduce((s, g) => s + g[0], 0);
+/* Fallen, die zufällig die Lösung treffen oder doppelt sind, fallen weg */
+const siebBi = (wert, fallen) => fallen.filter((f, i) => f.text && Number.isFinite(f.wert) && Math.abs(f.wert - wert) > 1e-9
+  && fallen.findIndex((g) => Math.abs(g.wert - f.wert) < 1e-9) === i);
+const FB = (id, label, wert, fallen = []) => ({ id, label, wert, tol: 1e-6, art: "z", fallen: siebBi(wert, fallen) });
+const glB = (html) => `<p class="gl">${html}</p>`;
+const grossB = (html) => `<div class="gl" style="font-size:1.3em;text-align:center;padding:16px 0">${html}</div>`;
+const rechenweg = (zeilen) => `<div class="rweg">${zeilen.map(([g, r], i) => `<div class="rz${i === zeilen.length - 1 ? " neu" : ""}"><span>${g}</span>${r ? `<span class="rnr">${r}</span>` : ""}</div>`).join("")}</div>`;
+const HINWEIS_NEG = `<p class="klein leise">Trage nur die Zahlen ein, negative mit Minus, etwa −12.</p>`;
+/* Vorzeichenregel als Satz */
+function vorzeichen(a, b) {
+  const r = `${klB(a)} · ${klB(b)} = ${vzB(a * b)}`;
+  if (a < 0 && b < 0) return `Achte auf das Vorzeichen: ${r}. Minus mal Minus ergibt Plus.`;
+  if (a < 0 || b < 0) return `Achte auf das Vorzeichen: ${r}. Minus mal Plus ergibt Minus.`;
+  return `Achte auf das Vorzeichen: ${r}.`;
+}
+/* Glied ohne Vorzeichenbetrachtung als Faktor: 3x, x, 2 */
+const monoH = (k, p) => gliedH(k, p, true);
+const klM = (k, p) => (k < 0 ? `(${monoH(k, p)})` : monoH(k, p));      // Faktor, negativ in Klammern
+const qA = (a, v) => (a === 1 ? `${v}²` : `(${a}${v})²`);                  // (3x)², aber x²
+/* Felder für einen Term in einer Variablen v: Zahl vor v², vor v, ohne v */
+const LBL = { q: (v) => `Zahl vor ${v}²`, l: (v) => `Zahl vor ${v}`, c: (v) => `Zahl ohne ${v}` };
+
+/* ---------- Rechteckmodell ---------- */
+/* oben/links: Beschriftungen der Spalten und Zeilen, zellen[i][j]: Text, art[i][j]: fa | fb | fl */
+function kasten(oben, links, zellen, art) {
+  const C = oben.length, R = links.length, x0 = 76, cw = Math.min(140, 290 / C), ch = 42, y0 = 30;
+  let s = `<svg class="fig" viewBox="0 0 380 ${y0 + R * ch + 8}" role="img" aria-label="Rechteckmodell">`;
+  oben.forEach((t, j) => { s += `<text x="${(x0 + j * cw + cw / 2).toFixed(1)}" y="20" text-anchor="middle" class="tb">${t}</text>`; });
+  links.forEach((t, i) => { s += `<text x="${x0 - 10}" y="${y0 + i * ch + ch / 2 + 5}" text-anchor="end" class="ta">${t}</text>`; });
+  for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
+    s += `<rect x="${(x0 + j * cw).toFixed(1)}" y="${y0 + i * ch}" width="${cw.toFixed(1)}" height="${ch}" class="${(art && art[i][j]) || "fl"}" style="stroke:var(--text-leise);stroke-width:1.4"/>`;
+    s += `<text x="${(x0 + j * cw + cw / 2).toFixed(1)}" y="${y0 + i * ch + ch / 2 + 5}" text-anchor="middle" class="tl">${zellen[i][j]}</text>`;
+  }
+  return s + `</svg>`;
+}
+const artVon = (p) => (p.length === 2 && p[0] === p[1] ? "fa" : p.length ? "fb" : "fl");
+/* Rechteckmodell zu f1 · f2 */
+function kastenZu(f1, f2, leer) {
+  return kasten(f2.map(([k, p]) => monoH(k, p)), f1.map(([k, p]) => monoH(k, p)),
+    f1.map(([k1, p1]) => f2.map(([k2, p2]) => (leer ? "?" : monoH(k1 * k2, sortP(p1 + p2))))),
+    f1.map(([, p1]) => f2.map(([, p2]) => artVon(sortP(p1 + p2)))));
+}
+
+/* ---------- 1 · Ausmultiplizieren ---------- */
+STATIONEN.push({
+  id: "bi-ausmult", titel: "Klammern ausmultiplizieren", ziel: 5,
+  vor: [
+    { t: `Eine Zahl vor der Klammer wird mit <b>jedem</b> Glied in der Klammer malgenommen: <span class="m">3(2x − 5) = 6x − 15</span>.`,
+      v: () => kasten(["2x", "−5"], ["3"], [["6x", "−15"]], [["fb", "fl"]]) },
+    { t: `Steht ein x vor der Klammer, entsteht beim ersten Produkt ein x²: <span class="m">x · x = x²</span>. Also <span class="m">2x(3x + 4) = 6x² + 8x</span>.`,
+      v: () => kasten(["3x", "4"], ["2x"], [["6x²", "8x"]], [["fa", "fb"]]),
+      f: { q: "−4(x − 3) = ?", o: [
+        { t: "−4x + 12", ok: true, w: "(−4) · x = −4x und (−4) · (−3) = +12." },
+        { t: "−4x − 12", w: "(−4) · (−3): Minus mal Minus ergibt Plus." },
+        { t: "−4x − 3", w: "Auch die −3 wird mit −4 malgenommen." }] } },
+    { t: `Klammer mal Klammer: <b>jedes Glied mit jedem</b>. Das Rechteckmodell zeigt die vier Produkte: <span class="m">(x + 5)(x + 2) = x² + 2x + 5x + 10</span>.`,
+      v: () => kastenZu([[1, "x"], [5, ""]], [[1, "x"], [2, ""]]) },
+    { t: `Zum Schluss gleichartige Glieder zusammenfassen: <span class="m">2x + 5x = 7x</span>. Also <span class="m">(x + 5)(x + 2) = x² + 7x + 10</span>.`,
+      v: () => grossB(`(x + 5)(x + 2) = x² + <b>7x</b> + 10`),
+      f: { q: "(x + 3)(x − 4) = x² + □x − 12. Was gehört in das Kästchen?", o: [
+        { t: "−1", ok: true, w: "−4x + 3x = −x, die Zahl vor x ist −1." },
+        { t: "0", w: "Es gibt zwei gemischte Glieder: x · (−4) = −4x und 3 · x = 3x." },
+        { t: "7", w: "Achte auf das Vorzeichen: −4x + 3x = −x." }] } },
+  ],
+  merke: `Jedes Glied der einen Klammer mit jedem Glied der anderen malnehmen, dann gleichartige Glieder zusammenfassen. <b>(a + b)(c + d) = ac + ad + bc + bd</b>`,
+  stolper: `Nicht nur die ersten und die letzten Glieder malnehmen: (x + 3)(x + 4) ist nicht x² + 12. Die gemischten Glieder 4x und 3x gehören dazu.`,
+  neu() {
+    const g = wahl(["zahl", "var", "var", "kk", "kk", "kk", "rechteck"]);
+    const v = g === "rechteck" ? "x" : wahl(["x", "x", "a", "y"]);
+    if (g === "zahl") {
+      let k; do k = ohneNull(-9, 9); while (Math.abs(k) === 1);
+      const b = ohneNull(-6, 6), c = ohneNull(-9, 9), L = k * b, C = k * c;
+      const f1 = [[k, ""]], f2 = [[b, v], [c, ""]];
+      return {
+        html: `<p>Multipliziere aus.</p>${glB(`${vzB(k)}${klam(f2)} = □${v} + □`)}${HINWEIS_NEG}`, geschichte: "zahl",
+        felder: [
+          FB("l", LBL.l(v), L, [{ wert: b, text: `Auch ${monoH(b, v)} wird mit ${vzB(k)} malgenommen: ${klB(k)} · ${klB(b)} = ${vzB(L)}.` }, { wert: -L, text: vorzeichen(k, b) }]),
+          FB("c", LBL.c(v), C, [{ wert: c, text: `Jedes Glied in der Klammer wird mit ${vzB(k)} malgenommen, auch die ${vzB(c)}.` }, { wert: -C, text: vorzeichen(k, c) }, { wert: k + c, text: `Malnehmen, nicht addieren: ${klB(k)} · ${klB(c)} = ${vzB(C)}.` }])],
+        tipps: [`Die ${vzB(k)} wird mit jedem Glied in der Klammer malgenommen.`, `${klB(k)} · ${klB(b)}${v} und ${klB(k)} · ${klB(c)}`],
+        loesung: rechenweg([[`${vzB(k)}${klam(f2)} = ${klB(k)} · ${klM(b, v)} + ${klB(k)} · ${klB(c)}`, "jedes Glied"], [`= <b>${termH([[L, v], [C, ""]])}</b>`, ""]]),
+        sok: { art: "zahl", v, f1, f2 },
+      };
+    }
+    if (g === "var") {
+      const k = ohneNull(-6, 6), b = ohneNull(-6, 6), c = ohneNull(-9, 9), Q = k * b, L = k * c;
+      const f1 = [[k, v]], f2 = [[b, v], [c, ""]];
+      return {
+        html: `<p>Multipliziere aus.</p>${glB(`${monoH(k, v)}${klam(f2)} = □${v}² + □${v}`)}${HINWEIS_NEG}`, geschichte: "var",
+        felder: [
+          FB("q", LBL.q(v), Q, [{ wert: -Q, text: vorzeichen(k, b) }, { wert: k + b, text: `Malnehmen, nicht addieren: ${klB(k)} · ${klB(b)} = ${vzB(Q)}.` }]),
+          FB("l", LBL.l(v), L, [{ wert: c, text: `Auch die ${vzB(c)} wird mit ${monoH(k, v)} malgenommen: ${klB(k)} · ${klB(c)} = ${vzB(L)}.` }, { wert: -L, text: vorzeichen(k, c) }, { wert: Q + L, text: `${v}² und ${v} sind verschieden. Die beiden Glieder lassen sich nicht zusammenfassen.` }])],
+        tipps: [`${v} · ${v} = ${v}². Das erste Produkt enthält ${v}², das zweite nur ${v}.`, `${monoH(k, v)} · ${monoH(b, v)} und ${monoH(k, v)} · ${klB(c)}`],
+        loesung: rechenweg([[`${monoH(k, v)}${klam(f2)} = ${monoH(k, v)} · ${klM(b, v)} + ${klM(k, v)} · ${klB(c)}`, "jedes Glied"], [`= <b>${termH([[Q, v + v], [L, v]])}</b>`, ""]]),
+        sok: { art: "var", v, f1, f2 },
+      };
+    }
+    let a, b, c, d;
+    if (g === "rechteck") { a = 1; c = 1; b = zufall(1, 9); do d = zufall(1, 9); while (d === b); }
+    else {
+      do { a = wahl([1, 1, 1, 2, 3]); c = wahl([1, 1, 1, 2, 3]); b = ohneNull(-9, 9); d = ohneNull(-9, 9); }
+      while (a === c && Math.abs(b) === Math.abs(d));
+    }
+    const f1 = [[a, v], [b, ""]], f2 = [[c, v], [d, ""]], Q = a * c, L = a * d + b * c, C = b * d;
+    const roh = malT(f1, f2);
+    const ziel = `□${v}² + □${v} + □`;
+    const html = g === "rechteck"
+      ? `<p>Ein Rechteck ist (x + ${b}) cm lang und (x + ${d}) cm breit. Schreibe seinen Flächeninhalt ohne Klammern.</p>${glB(`A = (x + ${b})(x + ${d}) = ${ziel}`)}`
+      : `<p>Multipliziere aus und fasse zusammen.</p>${glB(`${klam(f1)}${klam(f2)} = ${ziel}`)}${HINWEIS_NEG}`;
+    const gemischt = `${monoH(a * d, v)} und ${monoH(b * c, v)}`;
+    return {
+      html, bild: g === "rechteck" ? kastenZu(f1, f2, true) : undefined, geschichte: g,
+      felder: [
+        FB("q", LBL.q(v), Q, [{ wert: a + c, text: `Malnehmen, nicht addieren: ${monoH(a, v)} · ${monoH(c, v)} = ${monoH(Q, v + v)}.` }]),
+        FB("l", LBL.l(v), L, [
+          { wert: 0, text: `Es fehlen die gemischten Glieder: Jedes Glied mit jedem ergibt vier Produkte, darunter ${gemischt}.` },
+          { wert: a * d, text: `Das ist nur ein gemischtes Glied. Es gibt zwei: ${gemischt}.` },
+          { wert: b * c, text: `Das ist nur ein gemischtes Glied. Es gibt zwei: ${gemischt}.` },
+          { wert: a * d - b * c, text: `Achte auf die Vorzeichen der gemischten Glieder: ${gemischt}.` },
+          { wert: b * c - a * d, text: `Achte auf die Vorzeichen der gemischten Glieder: ${gemischt}.` }]),
+        FB("c", LBL.c(v), C, [{ wert: b + d, text: `Die beiden Zahlen werden malgenommen, nicht addiert: ${klB(b)} · ${klB(d)} = ${vzB(C)}.` }, { wert: -C, text: vorzeichen(b, d) }])],
+      tipps: [`Jedes Glied der ersten Klammer mit jedem Glied der zweiten: vier Produkte.`, `${termH(roh)}. Jetzt die beiden ${v}-Glieder zusammenfassen.`],
+      loesung: rechenweg([[`${klam(f1)}${klam(f2)} = ${termH(roh)}`, "jedes mit jedem"], [`= <b>${termH(sammle(roh))}</b>`, "zusammenfassen"]]),
+      sok: { art: g, v, f1, f2 },
+    };
+  },
+});
+
+/* ---------- 2 · Binomische Formeln ---------- */
+const FORMEL = { 1: "(a + b)² = a² + 2ab + b²", 2: "(a − b)² = a² − 2ab + b²", 3: "(a + b)(a − b) = a² − b²" };
+STATIONEN.push({
+  id: "bi-binom", titel: "Die binomischen Formeln", ziel: 6,
+  vor: [
+    { t: `<span class="m">(a + b)²</span> heißt <span class="m">(a + b)(a + b)</span>. Im Quadrat sieht man vier Teile: <span class="m">a²</span>, zweimal <span class="m">ab</span> und <span class="m">b²</span>.`,
+      v: () => kasten(["a", "b"], ["a", "b"], [["a²", "ab"], ["ab", "b²"]], [["fa", "fb"], ["fb", "fl"]]) },
+    { t: `<b>1. Formel:</b> <span class="m">${FORMEL[1]}</span>. Zum Beispiel <span class="m">(x + 3)² = x² + 6x + 9</span>. Das Mittelglied ist <span class="m">2 · x · 3 = 6x</span>.`,
+      v: () => kasten(["x", "3"], ["x", "3"], [["x²", "3x"], ["3x", "9"]], [["fa", "fb"], ["fb", "fl"]]),
+      f: { q: "(x + 5)² = ?", o: [
+        { t: "x² + 10x + 25", ok: true, w: "a² = x², 2ab = 2 · x · 5 = 10x, b² = 25." },
+        { t: "x² + 25", w: "Das Mittelglied fehlt. Im Quadrat sind es vier Teile, zweimal 5x." },
+        { t: "x² + 5x + 25", w: "Das Mittelglied ist 2ab: Die Teile 5x kommen zweimal vor." }] } },
+    { t: `<b>2. Formel:</b> <span class="m">${FORMEL[2]}</span>. Nur das Mittelglied ist negativ: <span class="m">(x − 4)² = x² − 8x + 16</span>. Das letzte Glied ist positiv, denn <span class="m">(−4)² = 16</span>.`,
+      v: () => kasten(["x", "−4"], ["x", "−4"], [["x²", "−4x"], ["−4x", "16"]], [["fa", "fb"], ["fb", "fl"]]) },
+    { t: `<b>3. Formel:</b> <span class="m">${FORMEL[3]}</span>. Die gemischten Glieder heben sich auf: <span class="m">(x + 6)(x − 6) = x² − 6x + 6x − 36 = x² − 36</span>.`,
+      v: () => kasten(["x", "−6"], ["x", "6"], [["x²", "−6x"], ["6x", "−36"]], [["fa", "fb"], ["fb", "fl"]]),
+      f: { q: "(3x − 2)² = ?", o: [
+        { t: "9x² − 12x + 4", ok: true, w: "(3x)² = 9x², 2 · 3x · 2 = 12x, und das Mittelglied ist negativ." },
+        { t: "3x² − 12x + 4", w: "(3x)² = 3x · 3x = 9x². Auch die 3 wird quadriert." },
+        { t: "9x² − 6x + 4", w: "Das Mittelglied ist 2ab = 2 · 3x · 2 = 12x." },
+        { t: "9x² − 12x − 4", w: "(−2)² = +4: Das letzte Glied ist immer positiv." }] } },
+  ],
+  merke: `<b>${FORMEL[1]}</b> · <b>${FORMEL[2]}</b> · <b>${FORMEL[3]}</b>`,
+  stolper: `(x + 3)² ist nicht x² + 9. Das Mittelglied 2 · x · 3 = 6x fehlt sonst. Und bei (3x)² wird auch die 3 quadriert.`,
+  neu() {
+    const g = wahl(["eins", "eins", "zwei", "zwei", "drei", "drei", "koeff", "koeff", "zweivar"]);
+    if (g === "zweivar") {
+      const p = zufall(1, 5), q = zufall(1, 5), s = wahl([1, -1]), M = 2 * p * q * s;
+      const f1 = [[p, "x"], [q * s, "y"]];
+      return {
+        html: `<p>Löse die Klammer mit einer binomischen Formel auf.</p>${glB(`${klam(f1)}² = □x² + □xy + □y²`)}${HINWEIS_NEG}`, geschichte: "zweivar",
+        felder: [
+          FB("xx", "Zahl vor x²", p * p, p > 1 ? [{ wert: p, text: `(${monoH(p, "x")})² = ${p * p}x²: Auch die ${p} wird quadriert.` }] : []),
+          FB("xy", "Zahl vor xy", M, [{ wert: 0, text: `Das Mittelglied fehlt: 2 · ${monoH(p, "x")} · ${monoH(q, "y")} = ${monoH(2 * p * q, "xy")}.` },
+            { wert: p * q * s, text: `Das Mittelglied ist 2ab: Die 2 fehlt.` }, { wert: -M, text: s > 0 ? "Bei der 1. Formel ist das Mittelglied positiv." : "Bei der 2. Formel ist das Mittelglied negativ." }]),
+          FB("yy", "Zahl vor y²", q * q, [{ wert: -q * q, text: "Das letzte Glied ist ein Quadrat und damit positiv." }, ...(q > 1 ? [{ wert: q, text: `(${monoH(q, "y")})² = ${q * q}y²: Auch die ${q} wird quadriert.` }] : [])])],
+        tipps: [`${s > 0 ? "1." : "2."} binomische Formel mit a = ${monoH(p, "x")} und b = ${monoH(q, "y")}.`, `a² = ${monoH(p * p, "xx")}, 2ab = ${monoH(2 * p * q, "xy")}, b² = ${monoH(q * q, "yy")}`],
+        loesung: rechenweg([[`${klam(f1)}² = (${monoH(p, "x")})² ${s > 0 ? "+" : "−"} 2 · ${monoH(p, "x")} · ${monoH(q, "y")} + (${monoH(q, "y")})²`, `${s > 0 ? 1 : 2}. Formel`],
+          [`= <b>${termH([[p * p, "xx"], [M, "xy"], [q * q, "yy"]])}</b>`, ""]]),
+        sok: { art: "binom", formel: s > 0 ? 1 : 2, v: "x", f1, f2: f1, zweivar: true },
+      };
+    }
+    const f = g === "eins" ? 1 : g === "zwei" ? 2 : g === "drei" ? 3 : wahl([1, 2, 3]);
+    const a = g === "koeff" ? wahl([2, 3, 4, 5]) : 1, b = zufall(1, a >= 3 ? 6 : 9), v = wahl(["x", "x", "y"]);   // kein a: das heißt schon in der Formel
+    const Q = a * a, L = f === 1 ? 2 * a * b : f === 2 ? -2 * a * b : 0, C = f === 3 ? -b * b : b * b;
+    let f1 = [[a, v], [f === 2 ? -b : b, ""]], f2 = f === 3 ? [[a, v], [-b, ""]] : f1;
+    if (f === 3 && Math.random() < 0.4) [f1, f2] = [f2, f1];
+    const A = monoH(a, v), Aq = a === 1 ? `${v}²` : `(${A})²`;
+    const anzeige = f === 3 ? `${klam(f1)}${klam(f2)}` : `${klam(f1)}²`;
+    const fallenQ = a > 1 ? [{ wert: a, text: `${Aq} = ${A} · ${A} = ${Q}${v}². Auch die ${a} wird quadriert.` }, { wert: 2 * a, text: `Quadrieren heißt mit sich selbst malnehmen: ${a} · ${a} = ${Q}, nicht ${a} · 2.` }] : [];
+    const fallenL = f === 3
+      ? [{ wert: 2 * a * b, text: `Bei der 3. Formel gibt es kein Mittelglied: ${monoH(a * b, v)} und ${monoH(-a * b, v)} heben sich auf.` }, { wert: -2 * a * b, text: `Bei der 3. Formel gibt es kein Mittelglied: ${monoH(a * b, v)} und ${monoH(-a * b, v)} heben sich auf.` }]
+      : [{ wert: 0, text: `Das Mittelglied fehlt: ${FORMEL[f]}. Hier ist 2 · ${A} · ${b} = ${monoH(2 * a * b, v)}.` },
+         { wert: L / 2, text: `Das Mittelglied heißt 2ab: Die 2 fehlt. 2 · ${A} · ${b} = ${monoH(2 * a * b, v)}.` },
+         { wert: -L, text: f === 1 ? "Bei der 1. Formel ist das Mittelglied positiv: +2ab." : "Bei der 2. Formel ist das Mittelglied negativ: −2ab." },
+         ...(a > 1 ? [{ wert: Math.sign(L) * 2 * b, text: `Im Mittelglied steckt auch die ${a} aus ${A}: 2 · ${a} · ${b} = ${2 * a * b}.` }] : [])];
+    const fallenC = f === 3
+      ? [{ wert: b * b, text: `Bei der 3. Formel steht hinten ein Minus: ${FORMEL[3]}.` }, { wert: -2 * b, text: `${b}² heißt ${b} · ${b} = ${b * b}.` }, { wert: -b, text: `Die ${b} wird quadriert: ${b}² = ${b * b}.` }]
+      : [{ wert: -b * b, text: `Das letzte Glied ist ein Quadrat: ${f === 2 ? `(−${b})²` : `${b}²`} = ${b * b}, also positiv.` }, { wert: 2 * b, text: `${b}² heißt ${b} · ${b} = ${b * b}, nicht ${b} · 2.` }, { wert: b, text: `Die ${b} wird quadriert: ${b}² = ${b * b}.` }];
+    const zeile1 = f === 3 ? `${anzeige} = ${Aq} − ${b}²` : `${anzeige} = ${Aq} ${f === 1 ? "+" : "−"} 2 · ${A} · ${b} + ${b}²`;
+    return {
+      html: `<p>Löse die Klammer${f === 3 ? "n" : ""} mit einer binomischen Formel auf.</p>${glB(`${anzeige} = □${v}² + □${v} + □`)}${HINWEIS_NEG}`, geschichte: `formel${f}${a > 1 ? "-koeff" : ""}`,
+      felder: [FB("q", LBL.q(v), Q, fallenQ), FB("l", LBL.l(v), L, fallenL), FB("c", LBL.c(v), C, fallenC)],
+      tipps: [`${f}. binomische Formel: ${FORMEL[f]} mit a = ${A} und b = ${b}.`, f === 3 ? `a² = ${monoH(Q, v + v)}, b² = ${b * b}, kein Mittelglied.` : `a² = ${monoH(Q, v + v)}, 2ab = ${monoH(2 * a * b, v)}, b² = ${b * b}`],
+      loesung: rechenweg([[zeile1, `${f}. Formel`], [`= <b>${termH([[Q, v + v], [L, v], [C, ""]])}</b>`, ""]]),
+      sok: { art: "binom", formel: f, v, f1, f2 },
+    };
+  },
+});
+
+/* ---------- 3 · Faktorisieren ---------- */
+const OPT_FORMEL = ["1. binomische Formel", "2. binomische Formel", "3. binomische Formel", "keine binomische Formel"];
+STATIONEN.push({
+  id: "bi-faktor", titel: "Faktorisieren", ziel: 5,
+  vor: [
+    { t: `<b>Ausklammern</b> ist Ausmultiplizieren rückwärts. In <span class="m">12x² + 18x</span> stecken in beiden Gliedern die 6 und das x: <span class="m">12x² + 18x = 6x(2x + 3)</span>.`,
+      v: () => kasten(["2x", "3"], ["6x"], [["12x²", "18x"]], [["fa", "fb"]]),
+      f: { q: "Klammere den größten Faktor aus: 8x + 20 = ?", o: [
+        { t: "4(2x + 5)", ok: true, w: "4 ist der größte gemeinsame Teiler von 8 und 20." },
+        { t: "2(4x + 10)", w: "Richtig ausgeklammert, aber in der Klammer steckt noch eine 2." },
+        { t: "4(2x + 20)", w: "Auch die 20 wird durch 4 geteilt: 20 : 4 = 5." }] } },
+    { t: `Binomische Formeln rückwärts: Erstes und letztes Glied sind Quadrate. <span class="m">x² + 10x + 25</span>: <span class="m">x² = x · x</span>, <span class="m">25 = 5 · 5</span>, und das Mittelglied passt: <span class="m">2 · x · 5 = 10x</span>. Also <span class="m">(x + 5)²</span>.`,
+      v: () => kasten(["x", "5"], ["x", "5"], [["x²", "5x"], ["5x", "25"]], [["fa", "fb"], ["fb", "fl"]]) },
+    { t: `Zwei Quadrate mit Minus dazwischen passen zur 3. Formel: <span class="m">9x² − 16 = (3x)² − 4² = (3x + 4)(3x − 4)</span>.`,
+      v: () => grossB(`9x² − 16 = (3x + 4)(3x − 4)`),
+      f: { q: "Welche Formel passt zu x² − 12x + 36?", o: [
+        { t: "2. binomische Formel", ok: true, w: "x² und 36 = 6² sind Quadrate, das Mittelglied 2 · x · 6 = 12x ist negativ: (x − 6)²." },
+        { t: "3. binomische Formel", w: "Die 3. Formel hat kein Mittelglied." },
+        { t: "keine", w: "Prüfe: 36 = 6² und 2 · x · 6 = 12x. Es passt." }] } },
+  ],
+  merke: `Erst den größten gemeinsamen Faktor ausklammern. Dann prüfen: Zwei Quadrate und das Mittelglied 2ab? Dann <b>(a ± b)²</b>. Zwei Quadrate mit Minus? Dann <b>(a + b)(a − b)</b>.`,
+  stolper: `x² + 9 lässt sich nicht mit einer binomischen Formel zerlegen: Die 3. Formel braucht ein Minus, die anderen ein Mittelglied.`,
+  neu() {
+    const g = wahl(["aus", "aus", "rueck", "rueck", "drei", "drei", "welche", "welche"]);
+    const v = wahl(["x", "x", "y"]);
+    if (g === "aus") {
+      const mitV = Math.random() < 0.6, gf = wahl([2, 3, 4, 5, 6, 8, 9, 10, 12]);
+      let m, n; do { m = zufall(1, 6); n = ohneNull(-9, 9); } while (ggt(m, n) !== 1);
+      const A = gf * m, B = gf * n;
+      const teiler = [...Array(gf).keys()].filter((t) => t > 1 && t < gf && gf % t === 0), d = teiler.length ? Math.max(...teiler) : 0;
+      const vor = mitV ? `${gf}${v}` : String(gf);
+      const gegeben = mitV ? termH([[A, v + v], [B, v]]) : termH([[A, v], [B, ""]]);
+      return {
+        html: `<p>Klammere den größten gemeinsamen Faktor aus.</p>${glB(`${gegeben} = □${mitV ? v : ""}(□${v} + □)`)}${HINWEIS_NEG}`, geschichte: mitV ? "aus-x" : "aus-zahl",
+        felder: [
+          FB("g", mitV ? `Zahl vor ${v} vor der Klammer` : "Zahl vor der Klammer", gf, [
+            ...(d ? [{ wert: d, text: `${d} ist ein gemeinsamer Faktor, aber nicht der größte. In der Klammer steckt dann noch ${gf / d}.` }] : []),
+            { wert: 1, text: `Mit 1 ist nichts ausgeklammert. ${A} und ${Math.abs(B)} haben einen gemeinsamen Teiler.` }]),
+          FB("m", `Zahl vor ${v} in der Klammer`, m, [{ wert: A, text: `In die Klammer kommt, was nach dem Teilen übrig bleibt: ${mitV ? `${A}${v}² : ${vor} = ${monoH(m, v)}` : `${A}${v} : ${gf} = ${monoH(m, v)}`}.` }]),
+          FB("n", "Zahl in der Klammer", n, [{ wert: B, text: `Auch ${vzB(B)} wird geteilt: ${vzB(B)} : ${gf} = ${vzB(n)}.` }, { wert: -n, text: `Das Vorzeichen bleibt erhalten: ${vzB(B)} : ${gf} = ${vzB(n)}.` }])],
+        tipps: [`Größter gemeinsamer Teiler von ${A} und ${Math.abs(B)}${mitV ? `, und ${v} steckt in beiden Gliedern` : ""}.`, `${vor} ausklammern: Teile jedes Glied durch ${vor}.`],
+        loesung: rechenweg([[`${gegeben} = ${vor} · ${mitV ? monoH(m, v) : monoH(m, v)} + ${vor} · ${klB(n)}`, `${vor} steckt in beiden`], [`= <b>${vor}(${termH([[m, v], [n, ""]])})</b>`, "ausklammern"]]),
+        sok: { art: "aus", v, gf, m, n, mitV, d },
+      };
+    }
+    if (g === "rueck") {
+      const a = wahl([1, 1, 1, 2, 3, 4]), b = zufall(1, a >= 3 ? 7 : 9), s = wahl([1, -1]);
+      const gegeben = termH([[a * a, v + v], [2 * a * b * s, v], [b * b, ""]]), A = monoH(a, v), zeichen = s > 0 ? "+" : "−";
+      const felder = [];
+      if (a > 1) felder.push(FB("a", `Zahl vor ${v} in der Klammer`, a, [{ wert: a * a, text: `${a * a}${v}² = (${A})²: Gesucht ist die Zahl, die mit sich selbst malgenommen ${a * a} ergibt.` }, { wert: (a * a) / 2, text: "Halbieren ist nicht Wurzelziehen. Welche Zahl mal sich selbst ergibt das?" }]));
+      felder.push(FB("b", "Zahl in der Klammer", b, [
+        { wert: b * b, text: `Gesucht ist die Zahl, deren Quadrat ${b * b} ist: ${b} · ${b} = ${b * b}.` },
+        { wert: 2 * a * b, text: `${2 * a * b} gehört zum Mittelglied 2 · ${A} · b. Die Zahl b findest du am letzten Glied: ${b * b} = ${b}².` },
+        { wert: a * b, text: `Das ist die Hälfte des Mittelglieds, also a · b. Die Zahl b steckt im letzten Glied: ${b * b} = ${b}².` },
+        { wert: (b * b) / 2, text: "Halbieren ist nicht Wurzelziehen. Welche Zahl mal sich selbst ergibt das letzte Glied?" }]));
+      return {
+        html: `<p>Schreibe als Quadrat einer Klammer.</p>${glB(`${gegeben} = (${a > 1 ? "□" : ""}${v} ${zeichen} □)²`)}`, geschichte: `rueck${s > 0 ? 1 : 2}${a > 1 ? "-koeff" : ""}`,
+        felder,
+        tipps: [`${a > 1 ? `${a * a}${v}² = (${A})². ` : ""}Welche Zahl ergibt quadriert ${b * b}?`, `Prüfe das Mittelglied: 2 · ${A} · ${b} = ${monoH(2 * a * b, v)}.`],
+        loesung: rechenweg([[`${gegeben} = ${qA(a, v)} ${zeichen} 2 · ${A} · ${b} + ${b}²`, `${s > 0 ? 1 : 2}. Formel rückwärts`], [`= <b>(${A} ${zeichen} ${b})²</b>`, ""]]),
+        sok: { art: "rueck", v, a, b, s },
+      };
+    }
+    if (g === "drei") {
+      const a = wahl([1, 1, 2, 3, 4, 5]), b = zufall(1, 9), A = monoH(a, v);
+      const gegeben = termH([[a * a, v + v], [-b * b, ""]]);
+      const felder = [];
+      if (a > 1) felder.push(FB("a", `Zahl vor ${v} in den Klammern`, a, [{ wert: a * a, text: `${a * a}${v}² = (${A})²: Gesucht ist die Zahl, die mit sich selbst malgenommen ${a * a} ergibt.` }, { wert: (a * a) / 2, text: "Halbieren ist nicht Wurzelziehen." }]));
+      felder.push(FB("b", "Zahl in den Klammern", b, [{ wert: b * b, text: `Gesucht ist die Zahl, deren Quadrat ${b * b} ist: ${b} · ${b} = ${b * b}.` }, { wert: (b * b) / 2, text: `Halbieren ist nicht Wurzelziehen: ${b} · ${b} = ${b * b}.` }]));
+      return {
+        html: `<p>Zerlege mit der 3. binomischen Formel.</p>${glB(`${gegeben} = (${a > 1 ? "□" : ""}${v} + □)(${a > 1 ? "□" : ""}${v} − □)`)}`, geschichte: `drei${a > 1 ? "-koeff" : ""}`,
+        felder,
+        tipps: [`Beide Glieder sind Quadrate: ${a * a}${v}² = (${A})² und ${b * b} = ?²`, `${FORMEL[3]} rückwärts.`],
+        loesung: rechenweg([[`${gegeben} = ${qA(a, v)} − ${b}²`, "zwei Quadrate"], [`= <b>(${A} + ${b})(${A} − ${b})</b>`, "3. Formel"]]),
+        sok: { art: "drei", v, a, b },
+      };
+    }
+    /* welche Formel passt? */
+    const fall = wahl([1, 2, 3, "summe", "mitte"]);
+    const a = wahl([1, 1, 2, 3]), b = zufall(1, 8), A = monoH(a, v);
+    let L = 0, C = b * b;
+    if (fall === 1) L = 2 * a * b;
+    if (fall === 2) L = -2 * a * b;
+    if (fall === 3) C = -b * b;
+    if (fall === "mitte") { do L = wahl([1, -1]) * (2 * a * b + wahl([-2, -1, 1, 2]) * a); while (L === 0 || Math.abs(L) === 2 * a * b); }
+    const gegeben = termH([[a * a, v + v], [L, v], [C, ""]]);
+    const richtig = fall === 1 ? 0 : fall === 2 ? 1 : fall === 3 ? 2 : 3;
+    const pruef = `${a * a}${v}² = (${A})², ${b * b} = ${b}²`;
+    const falsch = (i) => {
+      if (fall === "summe") return `Eine Summe von zwei Quadraten lässt sich nicht so zerlegen. Die 3. Formel braucht ein Minus, die 1. und 2. ein Mittelglied.`;
+      if (fall === "mitte") return `Für (${A} ± ${b})² müsste das Mittelglied 2 · ${A} · ${b} = ${monoH(2 * a * b, v)} sein. Hier steht ${monoH(Math.abs(L), v)}.`;
+      if (i === 3) return fall === 3 ? `${pruef}, dazwischen ein Minus: Das ist die 3. Formel.` : `Prüfe: ${pruef}, und 2 · ${A} · ${b} = ${monoH(2 * a * b, v)}. Es passt.`;
+      if (fall === 3) return "Es gibt kein Mittelglied, und hinten steht ein Minus: Das ist die 3. Formel.";
+      if (i === 2) return "Die 3. Formel hat kein Mittelglied und hinten ein Minus.";
+      return fall === 1 ? "Das Mittelglied ist positiv: +2ab, also (a + b)²." : "Das Mittelglied ist negativ: −2ab, also (a − b)².";
+    };
+    return {
+      html: `<p>Mit welcher binomischen Formel lässt sich der Term als Produkt schreiben?</p>${glB(gegeben)}`, geschichte: "welche-" + fall,
+      felder: [],
+      auswahl: { label: "Es passt die", optionen: OPT_FORMEL, richtig, falsch },
+      tipps: [`Sind das erste und das letzte Glied Quadrate? ${a * a}${v}² = (${A})²${C > 0 ? `, ${b * b} = ${b}²` : ""}.`, `Für (${A} ± ${b})² müsste das Mittelglied ${monoH(2 * a * b, v)} sein. Und die 3. Formel hat kein Mittelglied, aber hinten ein Minus.`],
+      loesung: fall === "summe" ? `Zwei Quadrate mit Plus dazwischen und ohne Mittelglied: <b>keine binomische Formel</b>.`
+        : fall === "mitte" ? `Für (${A} ± ${b})² müsste das Mittelglied ${monoH(2 * a * b, v)} sein, hier steht ${monoH(Math.abs(L), v)}: <b>keine binomische Formel</b>.`
+          : fall === 3 ? `${gegeben} = ${qA(a, v)} − ${b}² = <b>(${A} + ${b})(${A} − ${b})</b>, die 3. Formel.`
+            : `${gegeben} = <b>(${A} ${fall === 1 ? "+" : "−"} ${b})²</b>, die ${fall}. Formel.`,
+      sok: { art: "welche", v, a, b, L, C, fall },
+    };
+  },
+});
+
+/* ---------- 4 · Gleichungen mit Klammern ---------- */
+STATIONEN.push({
+  id: "bi-gleichung", titel: "Gleichungen mit Klammern", ziel: 4,
+  vor: [
+    { t: `Steht auf beiden Seiten <span class="m">x²</span>, fällt es nach dem Ausmultiplizieren weg. Übrig bleibt eine einfache Gleichung.`,
+      v: () => rechenweg([["(x + 3)² = x² + 21", ""], ["x² + 6x + 9 = x² + 21", "ausmultiplizieren"], ["6x + 9 = 21", "− x²"], ["6x = 12", "− 9"], ["x = 2", ": 6"]]),
+      f: { q: "(x + 2)² = x² + 16. Wie groß ist x?", o: [
+        { t: "3", ok: true, w: "x² + 4x + 4 = x² + 16, also 4x = 12 und x = 3." },
+        { t: "6", w: "Das Mittelglied heißt 2 · x · 2 = 4x, nicht 2x." },
+        { t: "4", w: "Auch die 4 aus 2² muss auf die andere Seite: 4x = 16 − 4." }] } },
+    { t: `Ein Minus vor einer Klammer dreht <b>alle</b> Vorzeichen in der Klammer. Darum erst die binomische Formel in Klammern schreiben: <span class="m">−(x + 1)² = −(x² + 2x + 1) = −x² − 2x − 1</span>.`,
+      v: () => grossB(`−(x + 1)² = −x² − 2x − 1`) },
+  ],
+  merke: `Klammern auflösen, x² auf beiden Seiten abziehen, dann wie gewohnt: x-Glieder auf eine Seite, Zahlen auf die andere, durch die Zahl vor x teilen. Probe machen.`,
+  stolper: `Nach einem Minus vor der Klammer ändern sich alle Vorzeichen: −(x − 3)² = −x² + 6x − 9.`,
+  neu() {
+    const g = wahl(["quadrat", "quadrat", "produkt", "produkt", "differenz", "sach"]);
+    const X = (w) => FB("x", "x =", w.x0, w.fallen);
+    if (g === "quadrat" || g === "sach") {
+      const p = g === "sach" ? zufall(1, 5) : ohneNull(-9, 9), x0 = g === "sach" ? zufall(2, 12) : ohneNull(-9, 9), q = 2 * p * x0 + p * p;
+      const gl = `${klam([[1, "x"], [p, ""]])}² = ${termH([[1, "xx"], [q, ""]])}`;
+      const fallen = [
+        { wert: (q - p * p) / p, text: `Das Mittelglied heißt 2 · x · ${klB(p)} = ${monoH(2 * p, "x")}, nicht ${monoH(p, "x")}.` },
+        { wert: q / (2 * p), text: `Auch ${p * p} muss auf die andere Seite: ${monoH(2 * p, "x")} = ${vzB(q)} − ${p * p}.` },
+        { wert: (q + p * p) / (2 * p), text: `${klB(p)}² = ${p * p}. Auf die andere Seite kommt es mit Minus: ${monoH(2 * p, "x")} = ${vzB(q)} − ${p * p}.` },
+        { wert: -x0, text: `Beim Teilen durch ${vzB(2 * p)} auf das Vorzeichen achten.` }];
+      const weg = rechenweg([[gl, ""], [`x² ${gliedH(2 * p, "x")} + ${p * p} = ${termH([[1, "xx"], [q, ""]])}`, "ausmultiplizieren"],
+        [`${monoH(2 * p, "x")} + ${p * p} = ${vzB(q)}`, "− x²"], [`${monoH(2 * p, "x")} = ${vzB(q - p * p)}`, `− ${p * p}`], [`x = <b>${vzB(x0)}</b>`, `: ${klB(2 * p)}`]]);
+      if (g === "sach") return {
+        html: `<p>Ein Quadrat hat die Seitenlänge x cm. Verlängert man jede Seite um ${p} cm, wird der Flächeninhalt um ${q} cm² größer. Wie lang ist die Seite?</p>`, geschichte: "sach",
+        bild: kasten(["x", String(p)], ["x", String(p)], [["x²", `${p}x`], [`${p}x`, String(p * p)]], [["fa", "fb"], ["fb", "fl"]]),
+        felder: [FB("x", "Seitenlänge (in cm)", x0, fallen.slice(0, 3))],
+        tipps: [`Die neue Fläche ist (x + ${p})², die alte x². Also (x + ${p})² = x² + ${q}.`, `(x + ${p})² = x² + ${2 * p}x + ${p * p}.`],
+        loesung: weg, sok: { art: "quadrat", p, q, x0, sach: true },
+      };
+      return {
+        html: `<p>Löse die Gleichung.</p>${glB(gl)}`, geschichte: "quadrat", felder: [X({ x0, fallen })],
+        tipps: [`Löse (x ${p > 0 ? "+" : "−"} ${Math.abs(p)})² mit der ${p > 0 ? 1 : 2}. binomischen Formel auf.`, `x² ${gliedH(2 * p, "x")} + ${p * p} = ${termH([[1, "xx"], [q, ""]])}. Jetzt fällt x² weg.`],
+        loesung: weg, sok: { art: "quadrat", p, q, x0 },
+      };
+    }
+    if (g === "produkt") {
+      let p, r; do { p = ohneNull(-9, 9); r = ohneNull(-9, 9); } while (p + r === 0 || p === r);
+      const x0 = ohneNull(-9, 9), q = (p + r) * x0 + p * r, s = p + r;
+      const gl = `${klam([[1, "x"], [p, ""]])}${klam([[1, "x"], [r, ""]])} = ${termH([[1, "xx"], [q, ""]])}`;
+      return {
+        html: `<p>Löse die Gleichung.</p>${glB(gl)}`, geschichte: "produkt",
+        felder: [X({ x0, fallen: [
+          { wert: (q + p * r) / s, text: `${vzB(p * r)} kommt mit dem umgekehrten Vorzeichen auf die andere Seite: ${monoH(s, "x")} = ${vzB(q)} ${p * r > 0 ? "−" : "+"} ${Math.abs(p * r)}.` },
+          { wert: (q - p * r) / p, text: `Es gibt zwei gemischte Glieder: ${monoH(r, "x")} und ${monoH(p, "x")}, zusammen ${monoH(s, "x")}.` },
+          { wert: (q - p * r) / r, text: `Es gibt zwei gemischte Glieder: ${monoH(r, "x")} und ${monoH(p, "x")}, zusammen ${monoH(s, "x")}.` },
+          { wert: -x0, text: `Beim Teilen durch ${vzB(s)} auf das Vorzeichen achten.` }] })],
+        tipps: [`Jedes Glied mit jedem: x² ${gliedH(r, "x")} ${gliedH(p, "x")} ${gliedH(p * r, "")}.`, `Nach dem Abziehen von x²: ${monoH(s, "x")} ${gliedH(p * r, "")} = ${vzB(q)}.`],
+        loesung: rechenweg([[gl, ""], [`x² ${gliedH(s, "x")} ${gliedH(p * r, "")} = ${termH([[1, "xx"], [q, ""]])}`, "ausmultiplizieren"],
+          [`${monoH(s, "x")} ${gliedH(p * r, "")} = ${vzB(q)}`, "− x²"], [`${monoH(s, "x")} = ${vzB(q - p * r)}`, `${p * r > 0 ? "−" : "+"} ${Math.abs(p * r)}`], [`x = <b>${vzB(x0)}</b>`, `: ${klB(s)}`]]),
+        sok: { art: "produkt", p, r, q, x0 },
+      };
+    }
+    let p, r; do { p = ohneNull(-6, 6); r = ohneNull(-6, 6); } while (p === r);
+    const x0 = ohneNull(-6, 6), k = 2 * (p - r), q = k * x0 + p * p - r * r;
+    const gl = `${klam([[1, "x"], [p, ""]])}² − ${klam([[1, "x"], [r, ""]])}² = ${vzB(q)}`;
+    return {
+      html: `<p>Löse die Gleichung.</p>${glB(gl)}`, geschichte: "differenz",
+      felder: [X({ x0, fallen: [
+        { wert: (q - p * p - r * r) / k, text: `Das Minus vor der Klammer dreht alle Vorzeichen: −(x² ${gliedH(2 * r, "x")} + ${r * r}) = −x² ${gliedH(-2 * r, "x")} − ${r * r}.` },
+        { wert: (q - p * p + r * r) / (2 * (p + r)), text: `Das Minus vor der Klammer dreht auch das Mittelglied: ${monoH(2 * r, "x")} wird zu ${monoH(-2 * r, "x")}.` },
+        { wert: -x0, text: `Beim Teilen durch ${vzB(k)} auf das Vorzeichen achten.` }] })],
+      tipps: [`Schreibe die zweite binomische Formel in Klammern: −(x² ${gliedH(2 * r, "x")} + ${r * r}).`, `Das Minus dreht alle Vorzeichen in der Klammer. Danach fällt x² weg.`],
+      loesung: rechenweg([[gl, ""], [`x² ${gliedH(2 * p, "x")} + ${p * p} − (x² ${gliedH(2 * r, "x")} + ${r * r}) = ${vzB(q)}`, "ausmultiplizieren"],
+        [`${monoH(k, "x")} ${gliedH(p * p - r * r, "")} = ${vzB(q)}`, "Klammer auflösen, zusammenfassen"], [`${monoH(k, "x")} = ${vzB(k * x0)}`, `${p * p - r * r >= 0 ? "−" : "+"} ${Math.abs(p * p - r * r)}`], [`x = <b>${vzB(x0)}</b>`, `: ${klB(k)}`]]),
+      sok: { art: "differenz", p, r, q, x0 },
+    };
+  },
+});
+
+/* ---------- 5 · Geschickt rechnen ---------- */
+STATIONEN.push({
+  id: "bi-geschickt", titel: "Geschickt rechnen", ziel: 5,
+  vor: [
+    { t: `<span class="m">49²</span> im Kopf: <span class="m">49 = 50 − 1</span>, also <span class="m">49² = (50 − 1)² = 2500 − 100 + 1 = 2401</span>.`,
+      v: () => kasten(["50", "−1"], ["50", "−1"], [["2500", "−50"], ["−50", "1"]], [["fa", "fb"], ["fb", "fl"]]) },
+    { t: `Zwei Zahlen gleich weit links und rechts von einer runden Zahl: <span class="m">51 · 49 = (50 + 1)(50 − 1) = 2500 − 1 = 2499</span>.`,
+      v: () => grossB(`51 · 49 = 50² − 1² = 2499`),
+      f: { q: "Wie viel ist 31²?", o: [
+        { t: "961", ok: true, w: "(30 + 1)² = 900 + 60 + 1 = 961." },
+        { t: "901", w: "Das Mittelglied 2 · 30 · 1 = 60 fehlt." },
+        { t: "931", w: "Das Mittelglied ist 2 · 30 · 1 = 60, nicht 30." }] } },
+  ],
+  merke: `Zahl an eine runde Zahl anlehnen: <b>(50 ± d)² = 2500 ± 100d + d²</b>, und <b>(50 + d)(50 − d) = 2500 − d²</b>.`,
+  stolper: `49² ist nicht 50² − 1² = 2499. Das Mittelglied 2 · 50 · 1 = 100 gehört dazu.`,
+  neu() {
+    const g = wahl(["plus", "minus", "minus", "produkt", "produkt", "garten"]);
+    const B = wahl([20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    if (g === "produkt") {
+      const d = zufall(1, 9), w = B * B - d * d, links = Math.random() < 0.5;
+      const anzeige = links ? `${B + d} · ${B - d}` : `${B - d} · ${B + d}`;
+      return {
+        html: `<p>Rechne geschickt mit einer binomischen Formel.</p>${glB(anzeige)}`, geschichte: "produkt",
+        felder: [FB("e", "Ergebnis", w, [
+          { wert: B * B + d * d, text: `3. Formel: (a + b)(a − b) = a² <b>−</b> b². Also ${B * B} − ${d * d}.` },
+          { wert: B * B - d, text: `b² heißt ${d} · ${d} = ${d * d}. Also ${B * B} − ${d * d}.` },
+          { wert: B * B - 2 * B * d + d * d, text: `Das wäre (${B} − ${d})². Hier sind es zwei verschiedene Zahlen: (${B} + ${d})(${B} − ${d}).` }])],
+        tipps: [`${B + d} = ${B} + ${d} und ${B - d} = ${B} − ${d}.`, `(${B} + ${d})(${B} − ${d}) = ${B}² − ${d}²`],
+        loesung: rechenweg([[`${anzeige} = (${B} + ${d})(${B} − ${d})`, "um " + B + " herum"], [`= ${B}² − ${d}² = ${B * B} − ${d * d}`, "3. Formel"], [`= <b>${w}</b>`, ""]]),
+        sok: { art: "produkt", B, d },
+      };
+    }
+    const s = g === "plus" ? 1 : g === "minus" ? -1 : wahl([1, -1]), d = zufall(1, B === 100 ? 5 : 3), n = B + s * d, w = n * n;
+    const zeichen = s > 0 ? "+" : "−", M = 2 * B * d;
+    const fallen = [
+      { wert: B * B + s * d * d, text: `Das Mittelglied fehlt: (${B} ${zeichen} ${d})² = ${B}² ${zeichen} 2 · ${B} · ${d} + ${d}².` },
+      { wert: B * B - s * d * d, text: `Das Mittelglied fehlt: (${B} ${zeichen} ${d})² = ${B}² ${zeichen} 2 · ${B} · ${d} + ${d}².` },
+      { wert: B * B + s * B * d + d * d, text: `Das Mittelglied ist 2 · ${B} · ${d} = ${M}, nicht ${B * d}.` },
+      { wert: B * B - s * M + d * d, text: s > 0 ? `Bei (a + b)² ist das Mittelglied positiv: + ${M}.` : `Bei (a − b)² ist das Mittelglied negativ: − ${M}.` }];
+    const weg = rechenweg([[`${n}² = (${B} ${zeichen} ${d})²`, ""], [`= ${B * B} ${zeichen} ${M} + ${d * d}`, `${s > 0 ? 1 : 2}. Formel`], [`= <b>${w}</b>`, ""]]);
+    if (g === "garten") return {
+      html: `<p>Ein quadratischer Garten hat eine Seitenlänge von ${n} m. Berechne seinen Flächeninhalt im Kopf mit einer binomischen Formel.</p>`, geschichte: "garten",
+      felder: [FB("e", "Flächeninhalt (in m²)", w, fallen)],
+      tipps: [`A = ${n}², und ${n} = ${B} ${zeichen} ${d}.`, `(${B} ${zeichen} ${d})² = ${B}² ${zeichen} 2 · ${B} · ${d} + ${d}²`],
+      loesung: weg, sok: { art: "quadrat", B, d, s, garten: true },
+    };
+    return {
+      html: `<p>Rechne geschickt mit einer binomischen Formel.</p>${glB(`${n}²`)}`, geschichte: g,
+      felder: [FB("e", "Ergebnis", w, fallen)],
+      tipps: [`${n} = ${B} ${zeichen} ${d}`, `(${B} ${zeichen} ${d})² = ${B}² ${zeichen} 2 · ${B} · ${d} + ${d}²`],
+      loesung: weg, sok: { art: "quadrat", B, d, s },
+    };
+  },
+});
+
+/* ---------- 6 · Mix ---------- */
+STATIONEN.push({
+  id: "bi-mix", titel: "Gemischte Aufgaben", ziel: 8,
+  merke: `Erst schauen, was verlangt ist: ausmultiplizieren, eine Formel anwenden, faktorisieren oder eine Gleichung lösen. Die drei Formeln gelten in beide Richtungen.`,
+  stolper: `Quadrate von Klammern immer mit Mittelglied: (a + b)² = a² + 2ab + b², nie nur a² + b².`,
+  neu() {
+    const quelle = wahl(["bi-ausmult", "bi-binom", "bi-binom", "bi-faktor", "bi-faktor", "bi-gleichung", "bi-geschickt"]);
+    const a = STATIONEN.find((s) => s.id === quelle).neu();
+    a.herkunft = quelle;
+    return a;
+  },
+});
+
+/* ============================================================
+   5. Anzeige einer Station
+   ============================================================ */
+let aktiv = null, aufgabe = null, vorSchritt = 0, versucht = false, loesungGesehen = false, tippZahl = 0;
+
+const KURZ = {"bi-ausmult":"Ausmultiplizieren","bi-binom":"Binomisch","bi-faktor":"Faktorisieren","bi-gleichung":"Gleichungen","bi-geschickt":"Geschickt rechnen","bi-mix":"Mix"};
+
+function wegZeichnen() {
+  $("#weg").innerHTML = STATIONEN.map((s, i) => {
+    const z = st(s.id);
+    return `<button type="button" data-id="${s.id}" title="${s.titel}" class="${aktiv && aktiv.id === s.id ? "aktiv" : ""} ${z.geschafft ? "geschafft" : ""}">
+      <span class="nr">${z.geschafft ? "✓" : i + 1}</span>${KURZ[s.id]}</button>`;
+  }).join("");
+  for (const b of $("#weg").querySelectorAll("button")) b.onclick = () => oeffne(b.dataset.id, true);
+}
+
+/* Text Wort für Wort aufschreiben. Brüche und Überstriche bleiben ganze
+   Einheiten. Ein Klick auf den Text zeigt sofort alles. */
+const RUHIG = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let schreibUhr = null;
+function aufschreiben(el, html, fertig) {
+  clearInterval(schreibUhr);
+  el.innerHTML = html;
+  const ganz = el.querySelectorAll(".bruch, .q, svg, table");
+  ganz.forEach((e) => e.classList.add("w"));
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const knoten = [];
+  while (tw.nextNode()) if (!tw.currentNode.parentElement.closest(".bruch, .q, svg, table")) knoten.push(tw.currentNode);
+  for (const t of knoten) {
+    const frag = document.createDocumentFragment();
+    for (const teil of t.textContent.split(/(\s+)/)) {
+      if (!teil) continue;
+      if (/^\s+$/.test(teil)) { frag.append(teil); continue; }
+      const s = document.createElement("span"); s.className = "w"; s.textContent = teil; frag.append(s);
+    }
+    t.replaceWith(frag);
+  }
+  const einheiten = [...el.querySelectorAll(".w")];
+  const alles = () => { clearInterval(schreibUhr); einheiten.forEach((e) => e.classList.add("da")); el.onclick = null; fertig && fertig(); fertig = null; };
+  if (RUHIG) { alles(); return; }
+  let i = 0;
+  el.onclick = alles;
+  schreibUhr = setInterval(() => { if (i >= einheiten.length) { alles(); return; } einheiten[i++].classList.add("da"); }, 55);
+}
+
+function oeffne(id, scrollen) {
+  aktiv = STATIONEN.find((s) => s.id === id) || STATIONEN[0];
+  try { localStorage.setItem("mu-binomische-formeln-zuletzt", aktiv.id); } catch {}
+  vorSchritt = 0;
+  clearInterval(schreibUhr);
+  const i = STATIONEN.indexOf(aktiv);
+  $("#station").innerHTML = `
+    <section class="karte bereich vor-b">
+      <span class="marke">${aktiv.vor ? "▶ Zuschauen" : "Überblick"}</span>
+      <h2>${i + 1} · ${aktiv.titel}</h2>
+      ${aktiv.vor ? `
+      <div class="vor"><div><div class="schritt" id="schritt" title="Klick: alles zeigen"></div><div id="vorFrage"></div></div><div class="bild" id="bild"></div></div>
+      <div class="leiste">
+        <button type="button" id="zurueck" aria-label="Schritt zurück">◂</button>
+        <button type="button" class="voll" id="weiter">Weiter ▸</button>
+        <span class="punkte" id="punkte"></span>
+        <button type="button" id="ueberspringen" class="klein">direkt üben</button>
+      </div>` : ""}
+      <div id="nachVor"></div>
+    </section>
+    <section class="karte bereich ueben-b" id="uebenKarte" hidden>
+      <span class="marke">✎ Üben</span>
+      <div class="kopf"><h2>Aufgabe</h2><span class="serie" id="serie" title="${aktiv.ziel} richtig in Folge"></span></div>
+      <div id="uebung"></div>
+    </section>`;
+  if (aktiv.vor) {
+    $("#weiter").onclick = () => {
+      if (vorSchritt < aktiv.vor.length - 1) { vorSchritt++; vorZeichnen(); }
+      else zeigeUeben(true);
+    };
+    $("#zurueck").onclick = () => { if (vorSchritt > 0) { vorSchritt--; vorZeichnen(); } };
+    $("#ueberspringen").onclick = () => { zeigeKaesten(); zeigeUeben(true); };
+    vorZeichnen();
+  }
+  /* Wer hier schon geübt hat oder keine Vorführung hat, kommt gleich zum Üben */
+  if (!aktiv.vor || st(aktiv.id).richtig > 0) { zeigeKaesten(); zeigeUeben(false); }
+  wegZeichnen();
+  if (scrollen) $("#station").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const VF_OK = new Set();     // beantwortete Fragen (Stationsschritt), gilt bis zum Neuladen
+function vorZeichnen() {
+  const v = aktiv.vor, sch = v[vorSchritt], letzter = vorSchritt === v.length - 1, schl = aktiv.id + ":" + vorSchritt;
+  $("#bild").innerHTML = sch.v();
+  $("#bild").firstElementChild && $("#bild").firstElementChild.classList.add("einblenden");
+  $("#vorFrage").innerHTML = "";
+  const offen = !!sch.f && !VF_OK.has(schl);
+  aufschreiben($("#schritt"), sch.t, () => {
+    if (sch.f) vorFrage(sch.f, schl, letzter);
+    else if (letzter) zeigeKaesten();
+  });
+  $("#punkte").innerHTML = v.map((_, k) => `<i class="${k <= vorSchritt ? "an" : ""}"></i>`).join("");
+  $("#weiter").disabled = offen;
+  $("#weiter").textContent = offen ? "Erst antworten" : letzter ? "Jetzt üben ▸" : "Weiter ▸";
+  $("#zurueck").disabled = vorSchritt === 0;
+}
+function vorFrage(f, schl, letzter) {
+  const box = $("#vorFrage");
+  box.innerHTML = `<div class="vfrage einblenden"><div class="vf-kopf">Frage an dich</div><div class="vf-frage">${f.q}</div>
+    <div class="vf-optionen">${f.o.map((o, i) => `<button type="button" class="vf-opt" data-i="${i}">${o.t}</button>`).join("")}</div>
+    <div id="vfAntwort"></div>
+    <div class="leiste"><button type="button" class="klein" id="vfZeigen">Antwort zeigen</button></div></div>`;
+  const knoepfe = [...box.querySelectorAll(".vf-opt")], ri = f.o.findIndex((o) => o.ok);
+  const geloest = (sofort) => {
+    VF_OK.add(schl);
+    knoepfe.forEach((b, j) => { b.disabled = true; b.classList.toggle("richtig", j === ri); });
+    $("#vfZeigen").hidden = true;
+    const html = `<div class="vf-gut">${f.o[ri].w || "Genau."}${f.d ? " " + f.d : ""}</div>`;
+    if (sofort) $("#vfAntwort").innerHTML = html; else aufschreiben($("#vfAntwort"), html);
+    $("#weiter").disabled = false;
+    $("#weiter").textContent = letzter ? "Jetzt üben ▸" : "Weiter ▸";
+    if (letzter) zeigeKaesten();
+  };
+  knoepfe.forEach((b, i) => (b.onclick = () => {
+    if (i === ri) { geloest(false); return; }
+    b.classList.add("falsch"); b.disabled = true;
+    aufschreiben($("#vfAntwort"), `<div class="vf-schlecht">${f.o[i].w || "Noch nicht. Überlege noch einmal."}</div>`);
+  }));
+  $("#vfZeigen").onclick = () => geloest(false);
+  if (VF_OK.has(schl)) geloest(true);
+}
+
+function zeigeKaesten() {
+  if ($("#nachVor").childElementCount) return;
+  $("#nachVor").innerHTML = `<div class="kaesten einblenden" style="margin-top:16px">
+    <div class="merke"><h3>Merke</h3>${aktiv.merke}</div>
+    <div class="stolper"><h3>Stolperstein</h3>${aktiv.stolper}</div></div>`;
+}
+
+function zeigeUeben(scrollen) {
+  const karte = $("#uebenKarte");
+  if (karte.hidden) {
+    karte.hidden = false;
+    karte.classList.add("einblenden");
+    neueAufgabe();
+  }
+  if (scrollen) karte.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function serieZeichnen() {
+  const z = st(aktiv.id);
+  let s = "";
+  for (let i = 0; i < aktiv.ziel; i++) s += `<i class="${i < Math.min(z.serie, aktiv.ziel) ? "an" : ""}"></i>`;
+  $("#serie").innerHTML = s;
+}
+
+/* Keine Wiederholung: Die letzten 25 Aufgaben je Station (als Prüfsumme) und
+   die zuletzt erzählte Geschichte werden gemerkt. Eine neue Aufgabe darf
+   keine davon wörtlich wiederholen und erzählt möglichst eine andere
+   Geschichte als die vorige. */
+function pruefsumme(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function geschichteVon(a) { return a.geschichte || text(a.html).split("\n")[0].replace(/\d+([.,]\d+)?/g, "#").slice(0, 48); }
+function frischeAufgabe() {
+  const z = st(aktiv.id);
+  z.zuletzt = Array.isArray(z.zuletzt) ? z.zuletzt : [];
+  let wahl = null;
+  for (let v = 0; v < 40; v++) {
+    const a = aktiv.neu();
+    const fp = pruefsumme(text(a.html) + "|" + a.felder.map((f) => f.label).join(";"));
+    const gs = geschichteVon(a);
+    if (z.zuletzt.includes(fp)) { wahl = wahl || { a, fp, gs }; continue; }
+    wahl = { a, fp, gs };
+    if (gs !== z.geschichte || v >= 15) break;
+  }
+  z.zuletzt = [...z.zuletzt, wahl.fp].slice(-25);
+  z.geschichte = wahl.gs;
+  sichern();
+  return wahl.a;
+}
+
+function neueAufgabe() {
+  aufgabe = frischeAufgabe();
+  /* Fallen, die zufällig mit der Lösung zusammenfallen, wären irreführend */
+  for (const f of [...aufgabe.felder, ...(aufgabe.tafelFelder || [])])
+    if (f.fallen) f.fallen = f.fallen.filter((fa) => Math.abs(fa.wert - f.wert) > Math.max(f.tol || 0, 0.0006) + 1e-9);
+  versucht = false; loesungGesehen = false; tippZahl = 0;
+  let html = aufgabe.bild
+    ? `<div class="aufgabe mitbild"><div>${aufgabe.html}</div><figure class="abild">${aufgabe.bild}</figure></div><div class="felder">`
+    : `<div class="aufgabe">${aufgabe.html}</div><div class="felder">`;
+  if (aufgabe.auswahl) {
+    html += `<div class="feld wahlfeld" data-feld="auswahl"><span class="wahl-label">${aufgabe.auswahl.label}</span><input type="hidden" id="f-auswahl" value=""><div class="wahlen">${aufgabe.auswahl.optionen.map((o, i) => `<button type="button" class="wahl" data-i="${i}">${o}</button>`).join("")}</div></div>`;
+  }
+  for (const f of aufgabe.felder)
+    html += `<div class="feld" data-feld="${f.id}"><label for="f-${f.id}">${f.label}</label><input id="f-${f.id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+  html += `</div>
+    <div class="leiste">
+      <button type="button" class="voll" id="pruefen">Prüfen</button>
+      <button type="button" id="tipp">Tipp</button>
+      <button type="button" id="loesung">Lösung zeigen</button>
+      <button type="button" id="neu">Neue Aufgabe</button>
+    </div>
+    ${sokratesBereit() ? `<div class="leiste sokrates-leiste"><button type="button" id="sokrates">🏛 Mit Sokrates lösen</button><span class="klein leise">Sokrates führt dich mit Fragen durch genau diese Aufgabe.</span></div>` : ""}
+    <div id="tipps"></div><div id="meldung"></div>`;
+  $("#uebung").innerHTML = html;
+  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;
+  for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
+    $("#f-auswahl").value = b.dataset.i;
+    for (const x of $("#uebung").querySelectorAll(".wahl")) x.classList.toggle("an", x === b);
+    b.closest(".feld").classList.remove("richtig", "falsch");
+  };
+  $("#pruefen").onclick = pruefen;
+  $("#tipp").onclick = tippZeigen;
+  $("#loesung").onclick = loesungZeigen;
+  $("#neu").onclick = neueAufgabe;
+  for (const inp of $("#uebung").querySelectorAll("input")) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") pruefen(); });
+  /* Zahlenkärtchen zum Antippen: E sichtbar zusammenstellen (wird nicht bewertet) */
+  const tb = $("#uebung .tippbar");
+  if (tb) for (const k of tb.children) k.onclick = () => {
+    k.classList.toggle("an");
+    const n = tb.querySelectorAll(".an").length;
+    $("#uebung [data-zaehler]").textContent = n ? `markiert: ${n}` : "Tippe an, was zu E gehört.";
+  };
+  $("#weg-text") && ($("#weg-text").value = "");
+  $("#kiAntwort") && ($("#kiAntwort").innerHTML = "");
+  serieZeichnen();
+}
+
+/* Sokratischer Trainer: Das Gespräch zur aktuellen Aufgabe entsteht hier, die Seite
+   sokrates.html liest es aus diesem Browser (localStorage). Nichts geht ans Netz. */
+function sokratesBereit() {
+  try { return !!(window.TrainerSokrates && TrainerSokrates.kann(aktiv.id, aufgabe)); } catch { return false; }
+}
+function sokratesOeffnen() {
+  try {
+    const d = TrainerSokrates.dialog(aktiv.id, aufgabe, { text: "◂ Trainer", href: location.pathname.replace(/^.*\//, "") });
+    localStorage.setItem("trainer-sokrates", JSON.stringify(d));
+  } catch (e) {
+    $("#meldung").innerHTML = `<p class="meldung falsch">Das Gespräch ließ sich nicht vorbereiten. Nimm eine neue Aufgabe.</p>`;
+    console.error(e);
+    return;
+  }
+  const fenster = window.open("sokrates.html", "trainer-sokrates");
+  if (!fenster) location.href = "sokrates.html";
+}
+
+const passt = (x, f) => (f.art === "n" ? Math.abs(x - f.wert) < 1e-9 : Math.abs(x - f.wert) <= f.tol + 1e-12);
+
+/* Ein Feld prüfen → { ok, text } */
+function feldPruefen(roh, f) {
+  const e = lies(roh);
+  if (!e) return { ok: false, leer: !String(roh || "").trim(), text: "" };
+  let x = e.wert;
+  if (f.art !== "n" && f.art !== "z" && !e.prozent && x > 1 && x <= 100) x = x / 100;  // „27“ als 27 % lesen
+  if (passt(x, f)) {
+    const hinweis = f.art !== "n" && f.art !== "z" && !e.prozent && e.wert > 1 ? "Richtig – schreib beim nächsten Mal das %-Zeichen dazu." : "";
+    return { ok: true, text: hinweis };
+  }
+  for (const fa of f.fallen || []) if (Math.abs(x - fa.wert) <= Math.max(f.tol, 0.0006) + 1e-12) return { ok: false, text: fa.text };
+  if (f.art !== "n" && f.art !== "z" && f.tol < 0.005 && Math.abs(x - f.wert) <= 0.006) return { ok: false, text: "Ganz nah dran. Runde genauer (siehe Angabe der Stellen) oder rechne ohne gerundete Zwischenergebnisse." };
+  return { ok: false, text: "" };
+}
+
+function pruefen() {
+  const meld = [];
+  let alle = true, leer = false;
+  if (aufgabe.auswahl) {
+    const el = $("#f-auswahl"), box = el.closest(".feld");
+    const v = el.value;
+    box.classList.remove("richtig", "falsch");
+    if (v === "") { leer = true; alle = false; }
+    else if (Number(v) === aufgabe.auswahl.richtig) box.classList.add("richtig");
+    else { box.classList.add("falsch"); alle = false; meld.push(aufgabe.auswahl.falsch(Number(v))); }
+  }
+  for (const f of aufgabe.felder) {
+    const el = $("#f-" + f.id), box = el.closest(".feld");
+    box.classList.remove("richtig", "falsch");
+    const r = feldPruefen(el.value, f);
+    if (r.leer) { leer = true; alle = false; continue; }
+    box.classList.add(r.ok ? "richtig" : "falsch");
+    if (!r.ok) alle = false;
+    if (r.text) meld.push(`<b>${text(f.label)}:</b> ${r.text}`);
+  }
+  if (aufgabe.tafelFelder) {
+    const tab = $("#uebTafel");
+    for (const tf of aufgabe.tafelFelder) {
+      const inp = tab.querySelector(`input[data-zelle="${tf.key}"]`), td = inp.closest("td");
+      td.classList.remove("hl", "falsch");
+      const f = { wert: tf.wert, tol: tf.tol === undefined ? 0 : tf.tol, art: tf.tol === undefined ? "n" : "p", fallen: tf.fallen || [] };
+      const r = feldPruefen(inp.value, f);
+      if (r.leer) { leer = true; alle = false; continue; }
+      if (r.ok) td.classList.add("hl"); else { td.classList.add("falsch"); alle = false; }
+      if (r.text && !r.ok && !meld.includes(r.text)) meld.push(r.text);
+    }
+    if (!alle && !meld.length && !leer) meld.push("Rot markierte Felder stimmen noch nicht. Probe: Geht jede Zeile und jede Spalte auf?");
+  }
+  const z = st(aktiv.id);
+  const ausgang = $("#meldung");
+  if (leer && !meld.length) { ausgang.innerHTML = `<div class="meldung neutral">Fülle zuerst alle Felder aus.</div>`; return; }
+  if (alle) {
+    if (!versucht && !loesungGesehen) { z.serie++; z.richtig++; }
+    if (z.serie >= aktiv.ziel && !z.geschafft) z.geschafft = true;
+    sichern();
+    const extra = meld.length ? `<br>${meld.join("<br>")}` : "";
+    ausgang.innerHTML = `<div class="meldung gut">Richtig.${!versucht && !loesungGesehen ? "" : " (Zählt nicht für die Serie, weil es nicht beim ersten Versuch war.)"}${z.geschafft && z.serie === aktiv.ziel ? " <b>Station geschafft.</b>" : ""}${extra}
+      <div class="leiste"><button type="button" class="voll" id="weiterAufgabe">Nächste Aufgabe</button></div></div>`;
+    $("#weiterAufgabe").onclick = neueAufgabe;
+  } else {
+    versucht = true;
+    z.serie = 0; sichern();
+    ausgang.innerHTML = `<div class="meldung schlecht">${meld.length ? meld.join("<br>") : "Noch nicht. Schau dir einen Tipp an."}</div>`;
+  }
+  serieZeichnen(); wegZeichnen();
+}
+
+function tippZeigen() {
+  if (tippZahl >= aufgabe.tipps.length) { loesungZeigen(); return; }
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Tipp ${tippZahl + 1}:</b> ${aufgabe.tipps[tippZahl]}</div>`);
+  tippZahl++;
+  if (tippZahl >= aufgabe.tipps.length) $("#tipp").textContent = "Lösung";
+}
+function loesungZeigen() {
+  loesungGesehen = true;
+  const z = st(aktiv.id); z.serie = 0; sichern();
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Lösung:</b> ${aufgabe.loesung}</div>`);
+  $("#loesung").disabled = true;
+  serieZeichnen();
+}
+
+/* ============================================================
+   7. Start
+   ============================================================ */
+let zuletzt = null;
+try { zuletzt = localStorage.getItem("mu-binomische-formeln-zuletzt"); } catch {}
+oeffne(zuletzt || STATIONEN[0].id, false);
+</script>
+<script src="sokrates-sichtbar.js?v=6855e09df5"></script>
+</body>
+</html>

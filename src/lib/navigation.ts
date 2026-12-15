@@ -74,6 +74,7 @@ export const mehrGruppen: Gruppe[] = [
   {
     label: 'Außerdem',
     punkte: [
+      { href: '/trainer/', label: 'Trainer mit Sokrates', hinweis: 'Üben für die Klasse, Klasse 5 bis Oberstufe' },
       { href: '/material/', label: 'Interaktives Material', hinweis: 'Für iPad und PC' },
       { href: '/ki/', label: 'KI-Prompts', hinweis: 'Erprobt, zum Kopieren' },
       { href: '/ausb/', label: 'Hamelner Seminar', hinweis: 'Handreichungen fürs Referendariat' },
