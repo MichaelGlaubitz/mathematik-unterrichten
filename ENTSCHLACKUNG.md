@@ -44,6 +44,15 @@ Minutenplan, Weichen, Exit-Ticket, Differenzierung, Stolpersteine, Kommentar.
 zum Aufdecken, der didaktische Kommentar eingeklappt „nur für die Lehrkraft“.
 Projektion (`/folge/`) und Arbeitsblatt (`/blatt/`) sind unverändert.
 
+**Fehlvorstellungs-Katalog** (`fehlvorstellungen.astro`): links das Verzeichnis
+der Themen, das mitläuft; rechts je Thema die Fehler als ruhige Liste, das
+Gegenmittel hinter einem Klick. Die Suche findet auch über den Themennamen.
+Anker `#thema-…` und `?q=` gelten wie bisher.
+
+**Methodenkoffer** (`methoden.astro`): 16 Zeilen mit Name, einem Satz und Dauer;
+ein Klick klappt die Anleitung auf. `/methoden/#<slug>` öffnet die Methode
+gleich, „Alle aufklappen“ zeigt alles (auch beim Drucken).
+
 **Technik**: Das KaTeX-Skript lädt nur noch, wenn der sichtbare Text Formeln
 enthält. Interne Links und Suchtreffer zeigen auf die Adresse mit Schrägstrich
 am Ende, das spart die Umleitung des Webservers.
@@ -61,9 +70,11 @@ Seitenhöhe bei 1280 px Breite:
 | Werkzeuge | 7 353 px | 3 160 px |
 | eine Stunde | 17 814 px | 10 003 px |
 | eine Aufgabenfolge | 11 340 px | 6 872 px |
+| Fehlvorstellungs-Katalog | 11 757 px | 8 978 px |
+| Methodenkoffer | 9 550 px | 2 546 px |
 
 Übertragenes HTML (gzip): Startseite 15,0 → 9,5 KB, Themen 38,2 → 12,1 KB,
-eine Stunde 19,5 → 14,8 KB.
+eine Stunde 19,5 → 14,8 KB, Fehlvorstellungs-Katalog 44,6 → 37,1 KB.
 
 ## Unverändert
 

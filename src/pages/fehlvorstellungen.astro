@@ -1,4 +1,12 @@
 ---
+/**
+ * Fehlvorstellungs-Katalog (entschlackt, 12/2026).
+ *
+ * Ein Nachschlagewerk: links die Themen nach Klassenstufe, rechts je Thema die
+ * typischen Fehler als ruhige Liste. Das Gegenmittel liegt hinter einem Klick
+ * beim Fehler, zu dem es gehört. Suche und Filter laufen im Browser.
+ * Die Anker `#thema-<slug>` und der Parameter `?q=` gelten wie bisher.
+ */
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { findeGegenmittel, type Gegenmittel } from '../lib/gegenmittel';
@@ -85,8 +93,8 @@ const mitGegenmittel = eintraege.filter((e) => e.gegenmittel).length;
   title="Fehlvorstellungs-Katalog"
   beschreibung={`${anzahl} typische Fehlvorstellungen im Mathematikunterricht von Klasse 5 bis zur Oberstufe – nach Thema sortiert, mit Ursache und ausgearbeitetem Gegenmittel für die nächste Stunde.`}
 >
-  <section class="container-wide pb-8">
-    <header class="p-kopf" style="padding-bottom:0">
+  <div class="p-seite">
+    <header class="p-kopf">
       <p class="p-kicker">Diagnose · nach Thema sortiert</p>
       <h1 class="p-titel">{anzahl} Fehlvorstellungen – und was dagegen hilft</h1>
       <p class="p-lead">
@@ -97,169 +105,171 @@ const mitGegenmittel = eintraege.filter((e) => e.gegenmittel).length;
           ? ' zu jeder mit ihrer Ursache und einem ausgearbeiteten Gegenmittel in drei Schritten.'
           : ` und zu ${mitGegenmittel} von ihnen ein ausgearbeitetes Gegenmittel in drei Schritten.`}
       </p>
+      <div class="p-filter fv-filter">
+        <input id="fv-suche" type="search" placeholder="Nenner, Steigung, Hypotenuse …" aria-label="Fehlvorstellungen durchsuchen" autocomplete="off" />
+        <div class="p-chips" id="fv-filter" role="group" aria-label="Nach Klassenstufe filtern">
+          <button type="button" class="p-chip" data-band="alle" aria-pressed="true">Alle</button>
+          {gruppen.map((g) => (
+            <button type="button" class="p-chip" data-band={g.band} aria-pressed="false">{g.label}</button>
+          ))}
+        </div>
+        <button type="button" class="p-chip" id="fv-nur-gegenmittel" aria-pressed="false">nur mit Gegenmittel</button>
+      </div>
+      <p id="fv-status" class="fv-status" role="status" aria-live="polite"></p>
     </header>
 
-    <div class="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-      <label class="flex-1">
-        <span class="sr-only">Fehlvorstellungen durchsuchen</span>
-        <input
-          id="fv-suche"
-          type="search"
-          placeholder="Suchen – z. B. Nenner, Steigung, Hypotenuse …"
-          autocomplete="off"
-          class="w-full rounded-lg border border-ink-300 bg-surface px-4 py-2.5 text-ink-900 placeholder:text-ink-400 focus:border-accent-500 focus:outline-none focus:ring-2 focus:ring-accent-500/30 dark:border-white/15 dark:bg-slate-950/60 dark:text-ink-50 dark:placeholder:text-ink-500"
-        />
-      </label>
-      <div class="flex flex-wrap gap-2" id="fv-filter" role="group" aria-label="Nach Klassenstufe filtern">
-        <button type="button" data-band="alle" aria-pressed="true" class="fv-chip">alle</button>
+    <div class="p-blatt">
+      <nav class="p-inhalt fv-inhalt" aria-label="Direkt zum Thema">
         {gruppen.map((g) => (
-          <button type="button" data-band={g.band} aria-pressed="false" class="fv-chip">{g.label}</button>
+          <Fragment>
+            <p>{g.label}</p>
+            <ol>
+              {g.themen.map((t) => (
+                <li><a href={`#thema-${t.slug}`}>{t.titel}</a></li>
+              ))}
+            </ol>
+          </Fragment>
         ))}
-        <button type="button" id="fv-nur-gegenmittel" aria-pressed="false" class="fv-chip">nur mit Gegenmittel</button>
-      </div>
-    </div>
-    <p id="fv-status" class="mt-3 text-sm text-ink-500 dark:text-ink-400" role="status" aria-live="polite"></p>
+      </nav>
 
-    <nav class="mt-5 -mx-1 flex gap-2 overflow-x-auto px-1 pb-2" aria-label="Direkt zum Thema">
-      {gruppen.flatMap((g) => g.themen).map((t) => (
-        <a href={`#thema-${t.slug}`} class="mu-signet-wippen group flex w-[5.2rem] flex-none flex-col items-center gap-1.5 rounded-xl p-1.5 text-center hover:bg-white/70 dark:hover:bg-white/5" title={t.titel}>
-          <Signet thema={t.thema} groesse={3} />
-          <span class="line-clamp-2 w-full hyphens-auto [overflow-wrap:anywhere] text-[0.68rem] font-medium leading-tight text-ink-600 group-hover:text-accent-700 dark:text-ink-400 dark:group-hover:text-sky-200">{t.titel}</span>
-        </a>
-      ))}
-    </nav>
-  </section>
+      <div class="fv-spalte">
+        <details class="p-klappe fv-sprung">
+          <summary>Direkt zum Thema <small>{gruppen.reduce((n, g) => n + g.themen.length, 0)} Themen</small></summary>
+          <p class="p-klappe-inhalt p-chips">
+            {gruppen.flatMap((g) => g.themen).map((t) => (
+              <a class="p-chip" href={`#thema-${t.slug}`}>{t.titel}</a>
+            ))}
+          </p>
+        </details>
 
-  {gruppen.map((g) => (
-    <section class="container-wide pb-10 fv-band" data-band={g.band}>
-      <h2 class="mb-4 font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">{g.label}</h2>
-
-      <div class="space-y-6">
-        {g.themen.map((t) => (
-          <article class="fv-thema rounded-2xl border border-ink-200/90 bg-surface/85 p-5 shadow-sm mu-dark-glass-panel" id={`thema-${t.slug}`} style="scroll-margin-top: 5rem">
-            <header class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-ink-200/70 pb-3 dark:border-white/10">
-              <div class="flex items-center gap-3">
-                <Signet thema={t.thema} groesse={3.25} />
-                <div>
-                  <h3 class="font-display text-xl font-semibold text-ink-900 dark:text-ink-50">{t.titel}</h3>
-                  <p class="text-xs text-ink-500 dark:text-ink-400">{t.eintraege.length} typische Fehler · {t.stufe}</p>
-                </div>
-              </div>
-              <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <a href={`/themen/${t.slug}/`} class="link-arrow">Thema </a>
-                {t.quiz && <a href={`/quizzes/${t.quiz.id}`} class="link-arrow">Diagnosefragen </a>}
-              </div>
-            </header>
-
-            <ul class="mt-4 grid items-start gap-4 md:grid-cols-2">
-              {t.eintraege.map((e) => (
-                <li class="fv-eintrag rounded-xl border border-ink-200/70 border-t-[3px] border-t-rose-400/80 bg-white/60 p-4 dark:border-white/10 dark:border-t-rose-400/60 dark:bg-white/[0.03]" data-band={e.band} data-gegenmittel={e.gegenmittel ? 'ja' : 'nein'}>
-                  <div class="flex gap-3">
-                    <span class="grid h-6 w-6 flex-none place-items-center rounded-full bg-rose-100 text-xs font-bold text-rose-600 dark:bg-rose-400/15 dark:text-rose-300" aria-hidden="true">✗</span>
-                    <div class="min-w-0 flex-1">
-                      <p class="fv-text leading-relaxed text-ink-800 dark:text-ink-200" set:html={e.text} />
-
+        {gruppen.map((g) => (
+          <section class="fv-band" data-band={g.band}>
+            <h2 class="p-band">{g.label}</h2>
+            {g.themen.map((t) => (
+              <section class="fv-thema" id={`thema-${t.slug}`}>
+                <header class="fv-kopf">
+                  <Signet thema={t.thema} groesse={2.6} />
+                  <div class="fv-titel">
+                    <h3 class="p-h3">{t.titel}</h3>
+                    <p>{t.eintraege.length} typische Fehler · {t.stufe}</p>
+                  </div>
+                  <p class="fv-wege">
+                    <a class="p-pfeil" href={`/themen/${t.slug}/`}>Thema</a>
+                    {t.quiz && <a class="p-pfeil" href={`/quizzes/${t.quiz.id}/`}>Diagnosefragen</a>}
+                  </p>
+                </header>
+                <ul class="fv-liste">
+                  {t.eintraege.map((e) => (
+                    <li class="fv-eintrag" data-band={e.band} data-gegenmittel={e.gegenmittel ? 'ja' : 'nein'} data-thema={t.titel}>
+                      <p class="fv-text" set:html={e.text} />
                       {e.gegenmittel && (
-                        <details class="mt-2.5 rounded-xl border border-teal-200/80 bg-teal-50/40 dark:border-teal-400/25 dark:bg-teal-950/25">
-                          <summary class="cursor-pointer list-none px-4 py-2.5 text-sm font-semibold text-teal-900 marker:content-none dark:text-teal-100">
-                            <span class="mr-1.5" aria-hidden="true">▸</span>Gegenmittel in drei Schritten
-                          </summary>
-                          <div class="border-t border-teal-200/70 px-4 py-3.5 dark:border-teal-400/20">
-                            <p class="text-sm leading-relaxed text-ink-700 dark:text-ink-300">
-                              <span class="font-semibold text-ink-800 dark:text-ink-200">Woher das kommt: </span>
-                              <span set:html={e.gegenmittel.ursache} />
-                            </p>
-                            <ol class="mt-3 space-y-2">
-                              {e.gegenmittel.schritte.map((s, i) => (
-                                <li class="flex gap-2.5 text-sm">
-                                  <span class="mt-0.5 flex h-5 w-5 flex-none items-center justify-center rounded-full bg-teal-600 text-[11px] font-bold text-white dark:bg-teal-500 dark:text-teal-950">
-                                    {i + 1}
-                                  </span>
-                                  <span class="leading-relaxed text-ink-700 dark:text-ink-300" set:html={s} />
-                                </li>
-                              ))}
+                        <details class="fv-mittel">
+                          <summary>Gegenmittel in drei Schritten</summary>
+                          <div>
+                            <p><b>Woher das kommt: </b><span set:html={e.gegenmittel.ursache} /></p>
+                            <ol>
+                              {e.gegenmittel.schritte.map((s) => <li set:html={s} />)}
                             </ol>
                             {e.gegenmittel.werkzeug && (
-                              <p class="mt-3 text-sm">
-                                <a href={e.gegenmittel.werkzeug.href} class="link-arrow">{e.gegenmittel.werkzeug.text} </a>
-                              </p>
+                              <p><a class="p-pfeil" href={e.gegenmittel.werkzeug.href}>{e.gegenmittel.werkzeug.text}</a></p>
                             )}
                           </div>
                         </details>
                       )}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </article>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </section>
         ))}
-      </div>
-    </section>
-  ))}
+        <p class="p-leer" id="fv-leer" hidden>Keine Fehlvorstellung passt zu dieser Suche.</p>
 
-  <section class="container-wide pb-20">
-    <div class="border-t-4 border-accent-500 bg-surface p-6 sm:p-8 dark:bg-[#1a191b]">
-      <h2 class="font-display text-2xl font-semibold text-ink-900 dark:text-ink-50">So wird der Katalog nützlich</h2>
-      <div class="mt-4 grid gap-6 md:grid-cols-3">
-        <div>
-          <p class="font-semibold text-ink-800 dark:text-ink-200">Vor der Reihe</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-400">
-            Die vier Fehlvorstellungen zum kommenden Thema lesen und entscheiden, welche
-            Sie durch die Aufgabenauswahl von vornherein vermeiden – und welche Sie
-            absichtlich provozieren wollen, um sie zu bearbeiten.
+        <section class="fv-nutzen">
+          <h2 class="p-h2">So wird der Katalog nützlich</h2>
+          <div class="fv-drei">
+            <div>
+              <h3 class="p-h3">Vor der Reihe</h3>
+              <p>
+                Die vier Fehlvorstellungen zum kommenden Thema lesen und entscheiden, welche
+                Sie durch die Aufgabenauswahl von vornherein vermeiden – und welche Sie
+                absichtlich provozieren wollen, um sie zu bearbeiten.
+              </p>
+            </div>
+            <div>
+              <h3 class="p-h3">In der Stunde</h3>
+              <p>
+                Fehlvorstellungen sind die besten Distraktoren: Wer sie als falsche
+                Antwortmöglichkeiten in eine diagnostische Frage einbaut, misst nicht
+                „richtig/falsch“, sondern <em>welchen</em> Denkweg die Klasse geht.
+              </p>
+            </div>
+            <div>
+              <h3 class="p-h3">Nach der Klassenarbeit</h3>
+              <p>
+                Fehler nicht nach Punkten, sondern nach Fehlvorstellung sortieren.
+                Meist stecken hinter 60 % der Punktverluste zwei oder drei Ursachen –
+                und die sind gezielt behandelbar.
+              </p>
+            </div>
+          </div>
+          <p class="fv-weiter">
+            <a class="p-pfeil" href="/quizzes/">Zu den diagnostischen Fragen</a>
+            <a class="p-pfeil" href="/methoden/#diagnostische-fragen">Methode: Diagnostische Fragen</a>
+            <a class="p-pfeil" href="/werkzeuge/whiteboard-check.html">Werkzeug: Whiteboard-Check</a>
           </p>
-        </div>
-        <div>
-          <p class="font-semibold text-ink-800 dark:text-ink-200">In der Stunde</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-400">
-            Fehlvorstellungen sind die besten Distraktoren: Wer sie als falsche
-            Antwortmöglichkeiten in eine diagnostische Frage einbaut, misst nicht
-            „richtig/falsch“, sondern <em>welchen</em> Denkweg die Klasse geht.
-          </p>
-        </div>
-        <div>
-          <p class="font-semibold text-ink-800 dark:text-ink-200">Nach der Klassenarbeit</p>
-          <p class="mt-1 text-sm leading-relaxed text-ink-600 dark:text-ink-400">
-            Fehler nicht nach Punkten, sondern nach Fehlvorstellung sortieren.
-            Meist stecken hinter 60 % der Punktverluste zwei oder drei Ursachen –
-            und die sind gezielt behandelbar.
-          </p>
-        </div>
-      </div>
-      <div class="mt-6 flex flex-wrap gap-3">
-        <a href="/quizzes/" class="inline-flex items-center gap-2 bg-ink-900 px-4 py-2 font-display font-semibold text-white transition hover:bg-accent-600 dark:bg-ink-50 dark:text-ink-900 dark:hover:bg-accent-300">
-          Zu den diagnostischen Fragen <span aria-hidden="true">→</span>
-        </a>
-        <a href="/methoden#diagnostische-fragen" class="inline-flex items-center gap-2 rounded-md border border-ink-300 bg-surface/80 px-4 py-2 font-medium text-ink-800 transition hover:border-accent-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-ink-100">
-          Methode: Diagnostische Fragen
-        </a>
-        <a href="/werkzeuge/whiteboard-check.html" class="inline-flex items-center gap-2 rounded-md border border-ink-300 bg-surface/80 px-4 py-2 font-medium text-ink-800 transition hover:border-accent-400 dark:border-white/15 dark:bg-white/[0.04] dark:text-ink-100">
-          Werkzeug: Whiteboard-Check
-        </a>
+        </section>
       </div>
     </div>
-  </section>
+  </div>
 </BaseLayout>
 
-<style is:global>
-  .fv-chip {
-    @apply rounded-full border border-ink-200/90 bg-surface/80 px-3.5 py-1.5 text-sm font-medium text-ink-700 transition;
+<style>
+  .fv-filter { margin: 1.6rem 0 0; }
+  .fv-status { min-height: 1.3rem; margin: 0.7rem 0 0; font-family: var(--p-sans); font-size: 0.86rem; color: var(--p-leise); }
+  .fv-spalte { min-width: 0; }
+  @media (min-width: 1000px) {
+    .fv-inhalt { max-height: calc(100vh - 6rem); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--p-linie-stark) transparent; font-size: 0.86rem; }
+    .fv-inhalt ol { margin-bottom: 0.8rem; }
+    .fv-inhalt a { padding-top: 0.2rem; padding-bottom: 0.2rem; }
+    .fv-sprung { display: none; }
   }
-  .fv-chip:hover {
-    @apply border-accent-300 text-accent-800;
-  }
-  .fv-chip[aria-pressed='true'] {
-    @apply border-accent-500 bg-accent-600 text-white;
-  }
-  .dark .fv-chip {
-    @apply border-white/10 bg-white/[0.04] text-ink-200;
-  }
-  .dark .fv-chip[aria-pressed='true'] {
-    @apply border-teal-400/60 bg-teal-500/80 text-teal-950;
-  }
-  .fv-aus {
-    display: none !important;
+  .fv-sprung { margin-bottom: 1.6rem; }
+
+  .fv-thema { scroll-margin-top: 5rem; padding: 1.4rem 0 1.8rem; }
+  .fv-thema + .fv-thema { border-top: 1px solid var(--p-linie); }
+  .fv-kopf { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.3rem 0.9rem; align-items: center; }
+  .fv-titel p { margin: 0.1rem 0 0; font-family: var(--p-sans); font-size: 0.84rem; color: var(--p-leise); }
+  .fv-wege { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0; font-size: 0.9rem; }
+  @media (max-width: 640px) { .fv-wege { grid-column: 1 / -1; } }
+
+  .fv-liste { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 2.2rem; align-items: start; }
+  @media (min-width: 760px) { .fv-liste { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .fv-eintrag { position: relative; padding: 0.75rem 0 0.75rem 1.5rem; border-top: 1px solid var(--p-linie); }
+  .fv-eintrag::before { content: '✗'; position: absolute; left: 0; top: 0.78rem; font-family: var(--p-sans); font-size: 0.9rem; font-weight: 700; color: var(--p-akzent); }
+  .fv-text { margin: 0; font-size: 0.99rem; line-height: 1.55; color: var(--p-text); }
+
+  .fv-mittel { margin-top: 0.35rem; }
+  .fv-mittel > summary { display: inline-flex; align-items: center; gap: 0.35rem; cursor: pointer; list-style: none; font-family: var(--p-sans); font-size: 0.86rem; font-weight: 600; color: var(--p-akzent-stark); }
+  .fv-mittel > summary::-webkit-details-marker { display: none; }
+  .fv-mittel > summary::before { content: '+'; font-weight: 400; font-size: 1.05rem; line-height: 1; transition: rotate .2s; }
+  .fv-mittel[open] > summary::before { rotate: 45deg; }
+  .fv-mittel > div { margin-top: 0.5rem; padding: 0.8rem 0.95rem; border-radius: 0.7rem; background: var(--p-flaeche); border: 1px solid var(--p-linie); font-size: 0.93rem; line-height: 1.55; }
+  .fv-mittel p { margin: 0; }
+  .fv-mittel b { font-family: var(--p-sans); font-weight: 600; color: var(--p-stark); }
+  .fv-mittel ol { margin: 0.6rem 0 0; padding-left: 1.25rem; list-style: decimal; }
+  .fv-mittel ol li { padding-left: 0.2rem; margin-bottom: 0.35rem; }
+  .fv-mittel ol li::marker { font-family: var(--p-sans); font-weight: 700; color: var(--p-akzent); }
+  .fv-mittel p + p, .fv-mittel ol + p { margin-top: 0.5rem; }
+
+  .fv-nutzen { margin-top: 2.5rem; padding: 2.4rem 0 1rem; border-top: 1px solid var(--p-linie); }
+  .fv-drei { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1.4rem 2.2rem; margin-top: 1.2rem; }
+  .fv-drei p { margin: 0.4rem 0 0; font-size: 0.97rem; line-height: 1.6; }
+  .fv-weiter { display: flex; flex-wrap: wrap; gap: 0.5rem 1.8rem; margin: 1.8rem 0 0; }
+
+  @media print {
+    .fv-filter, .fv-status, .fv-sprung, .fv-wege { display: none; }
+    .fv-thema { break-inside: avoid; }
   }
 </style>
 
@@ -269,6 +279,7 @@ const mitGegenmittel = eintraege.filter((e) => e.gegenmittel).length;
   const sucheFeld = document.getElementById('fv-suche') as HTMLInputElement | null;
   const filterLeiste = document.getElementById('fv-filter');
   const status = document.getElementById('fv-status');
+  const leer = document.getElementById('fv-leer');
   const eintraege = Array.from(document.querySelectorAll<HTMLElement>('.fv-eintrag'));
   const themen = Array.from(document.querySelectorAll<HTMLElement>('.fv-thema'));
   const baender = Array.from(document.querySelectorAll<HTMLElement>('.fv-band'));
@@ -284,39 +295,32 @@ const mitGegenmittel = eintraege.filter((e) => e.gegenmittel).length;
       .replace(/ü/g, 'ue')
       .replace(/ß/g, 'ss');
 
+  // Gesucht wird im Fehler selbst und im Namen des Themas.
+  const texte = new Map(
+    eintraege.map((e) => [e, normalisieren(`${e.querySelector('.fv-text')?.textContent ?? ''} ${e.dataset.thema ?? ''}`)])
+  );
+
   function anwenden() {
-    const suche = normalisieren(sucheFeld?.value.trim() ?? '');
+    const worte = normalisieren(sucheFeld?.value.trim() ?? '').split(/\s+/).filter(Boolean);
     let sichtbar = 0;
 
     for (const eintrag of eintraege) {
-      const textEl = eintrag.querySelector('.fv-text');
-      const text = normalisieren(textEl?.textContent ?? '');
-      const passtSuche = suche.length === 0 || text.includes(suche);
-      const passtBand = band === 'alle' || eintrag.dataset.band === band;
-      const passtGegenmittel = !nurGegenmittel || eintrag.dataset.gegenmittel === 'ja';
-      const zeigen = passtSuche && passtBand && passtGegenmittel;
-      eintrag.classList.toggle('fv-aus', !zeigen);
+      const text = texte.get(eintrag) ?? '';
+      const zeigen =
+        worte.every((w) => text.includes(w)) &&
+        (band === 'alle' || eintrag.dataset.band === band) &&
+        (!nurGegenmittel || eintrag.dataset.gegenmittel === 'ja');
+      eintrag.hidden = !zeigen;
       if (zeigen) sichtbar++;
     }
 
     // Themen und Klassenbänder ohne sichtbare Einträge ausblenden
-    for (const thema of themen) {
-      const hatEintrag = thema.querySelector('.fv-eintrag:not(.fv-aus)') !== null;
-      thema.classList.toggle('fv-aus', !hatEintrag);
-    }
-    for (const bandBlock of baender) {
-      const hatThema = bandBlock.querySelector('.fv-thema:not(.fv-aus)') !== null;
-      bandBlock.classList.toggle('fv-aus', !hatThema);
-    }
+    for (const thema of themen) thema.hidden = !thema.querySelector('.fv-eintrag:not([hidden])');
+    for (const block of baender) block.hidden = !block.querySelector('.fv-thema:not([hidden])');
 
-    if (status) {
-      const gefiltert = suche.length > 0 || band !== 'alle' || nurGegenmittel;
-      status.textContent = gefiltert
-        ? sichtbar === 0
-          ? 'Keine Fehlvorstellung passt zu dieser Suche.'
-          : `${sichtbar} von ${eintraege.length} Fehlvorstellungen`
-        : '';
-    }
+    const gefiltert = worte.length > 0 || band !== 'alle' || nurGegenmittel;
+    if (status) status.textContent = gefiltert && sichtbar > 0 ? `${sichtbar} von ${eintraege.length} Fehlvorstellungen` : '';
+    if (leer) leer.hidden = sichtbar > 0;
   }
 
   sucheFeld?.addEventListener('input', anwenden);
@@ -344,4 +348,35 @@ const mitGegenmittel = eintraege.filter((e) => e.gegenmittel).length;
     sucheFeld.value = parameter;
     anwenden();
   }
+
+  // Verzeichnis links: das Thema markieren, das gerade im Blick ist.
+  const verzeichnis = document.querySelector<HTMLElement>('.fv-inhalt');
+  const verweise = Array.from(document.querySelectorAll<HTMLAnchorElement>('.fv-inhalt a'));
+  if ('IntersectionObserver' in window && verzeichnis && verweise.length > 0) {
+    const waechter = new IntersectionObserver(
+      (treffer) => {
+        for (const t of treffer) {
+          if (!t.isIntersecting) continue;
+          for (const a of verweise) {
+            const hier = a.hash === `#${t.target.id}`;
+            a.classList.toggle('ist-hier', hier);
+            // Das Verzeichnis läuft mit, ohne die Seite zu bewegen.
+            if (hier) {
+              const oben = a.offsetTop - verzeichnis.offsetTop;
+              if (oben < verzeichnis.scrollTop || oben + a.offsetHeight > verzeichnis.scrollTop + verzeichnis.clientHeight) {
+                verzeichnis.scrollTop = oben - verzeichnis.clientHeight / 2;
+              }
+            }
+          }
+        }
+      },
+      { rootMargin: '-15% 0px -70% 0px' }
+    );
+    themen.forEach((t) => waechter.observe(t));
+  }
+
+  // Beim Drucken stehen alle Gegenmittel offen.
+  window.addEventListener('beforeprint', () => {
+    document.querySelectorAll<HTMLDetailsElement>('.fv-mittel').forEach((d) => (d.open = true));
+  });
 </script>
