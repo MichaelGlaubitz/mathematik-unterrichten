@@ -89,8 +89,14 @@ wieder ein Bild: ein Band in Nacht mit einem der sieben Stillleben aus
 bleiben Papier.
 
 - **Startseite**: großer Aufmacher mit der halb gewischten Tafel, Titel und
-  Suche darin; die Diagnosefrage steht als eigener Abschnitt darunter; am
+  Suche darin, daneben die Frage zum Antippen als Glasscheibe vor dem Bild; am
   Schluss stehen die vier KLAR-Schritte vor der Sonnenblume („Kein Zufall“).
+- **Die Frage wechselt bei jedem Besuch**: Die Einstiegsfragen aller Stunden
+  stehen in der Seite; ein kleines Skript direkt hinter der Karte zeigt eine,
+  die dieses Gerät noch nicht gesehen hat, und beginnt erst von vorn, wenn alle
+  dran waren. Der Merkzettel liegt im `localStorage` (`mu-startfragen`, nur die
+  Kennungen der gezeigten Fragen, nichts geht an den Server). „Andere Frage“
+  blättert weiter. Ohne Skript steht die Frage zur Bruchaddition da.
 - **Themen, Stunden, Aufgaben, Werkzeuge, Fehlvorstellungen, Blog**: schmaler
   Bildkopf (rund 270 px) mit Kicker, Titel und Vorspann; Suche und Filter
   stehen direkt darunter auf Papier.
@@ -98,7 +104,8 @@ bleiben Papier.
 
 Gewicht: je Seite ein Foto (1200er-Fassung 55–100 KB, auf hochauflösenden
 Schirmen die 2400er mit 217–316 KB), kein zusätzliches Skript. Die Startseite
-ist bei 1280 px jetzt 3 649 px hoch (vorher 2 840 px), ihr HTML 10,3 KB (gzip).
+ist bei 1280 px jetzt 3 058 px hoch (vorher 2 840 px). Ihr HTML wiegt 19,1 KB
+(gzip, vorher 9,5 KB), weil alle Fragen samt Deutungen darin stehen.
 Nebenbei behoben: Auf dem Handy quetschte die Liste der Stunden, Aufgaben und
 Blogbeiträge den Text in eine 98 px schmale Spalte.
 

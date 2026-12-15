@@ -13,13 +13,19 @@
  * am Schluss die Sonnenblume („Kein Zufall“) hinter den vier KLAR-Schritten.
  * Dazwischen bleibt alles Papier. Nichts erscheint erst beim Scrollen.
  *
+ * Die Frage zum Antippen steht im Aufmacher, gleich neben dem Titel. Sie
+ * wechselt bei jedem Besuch: Alle Einstiegsfragen der Stunden stehen in der
+ * Seite, ein kleines Skript direkt hinter der Karte zeigt eine, die dieses
+ * Gerät noch nicht gesehen hat (Merkzettel im localStorage, nur die Kennungen
+ * der gezeigten Fragen). Ohne Skript steht die erste Frage da.
+ *
  * Alle Zahlen und Texte kommen aus den Sammlungen. Die frühere, filmische
  * Startseite liegt weiter unter /film.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Sofortsuche from '../components/Sofortsuche.astro';
 import Buehne from '../components/Buehne.astro';
-import { getCollection, getEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
 import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
 import { mitFormelsatz } from '../lib/formel';
 import { themaSlug } from '../lib/material';
@@ -33,14 +39,11 @@ const [themen, stunden, aufgaben, quizzes] = await Promise.all([
 ]);
 const fehlvorstellungen = themen.reduce((s, t) => s + t.data.fehlvorstellungen.length, 0);
 
-// --- Diagnose: Einstiegsfragen echter Stunden ------------------------------
-const diagnoseSlugs = [
-  'bruchaddition-warum-nicht-zwei-fuenftel',
-  'negative-zahlen-die-drei-bedeutungen-des-minus',
-  'dezimalzahlen-laenger-ist-nicht-groesser',
-];
-const diagnosen = (await Promise.all(diagnoseSlugs.map((s) => getEntry('stunden', s))))
-  .filter((s): s is NonNullable<typeof s> => !!s && !s.data.entwurf)
+// --- Diagnose: die Einstiegsfragen aller Stunden ---------------------------
+// Die erste steht da, wenn kein Skript läuft; sonst wechselt die Frage je Besuch.
+const ZUERST = 'bruchaddition-warum-nicht-zwei-fuenftel';
+const diagnosen = [...stunden]
+  .sort((a, b) => Number(b.slug === ZUERST) - Number(a.slug === ZUERST) || a.slug.localeCompare(b.slug))
   .map((s) => ({
     slug: s.slug,
     thema: s.data.thema,
@@ -107,46 +110,15 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
         {beispiele.map((b) => <button type="button" class="p-chip" data-suche-beispiel={b}>{b}</button>)}
       </div>
     </div>
-  </Buehne>
 
-  <div class="p-seite">
-    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
-      <div class="p-raster p-raster-4">
-        {wege.map((w) => (
-          <a class="p-feld st-weg" href={w.href}>
-            <span class="st-zahl">{w.zahl}</span>
-            <span class="p-feld-titel">{w.name}</span>
-            <span class="p-feld-satz">{w.satz}</span>
-          </a>
-        ))}
-      </div>
-    </section>
-
-    <section class="p-abschnitt st-probe" aria-labelledby="st-probe">
-      <div class="st-probe-wort">
-        <p class="p-kicker">Diagnose</p>
-        <h2 class="p-h2" id="st-probe">Was verrät eine <em>falsche</em> Antwort?</h2>
-        <p>
-          Jede Stunde hier beginnt mit einer Frage, deren falsche Antworten zeigen, wie die Klasse denkt.
-          Probieren Sie es aus: Tippen Sie eine Antwort an.
-        </p>
-        <p class="st-probe-wege">
-          <a class="p-pfeil" href="/quizzes/">{quizzes.length} diagnostische Fragen</a>
-          <a class="p-pfeil" href="/fehlvorstellungen/">{fehlvorstellungen} Fehlvorstellungen</a>
-        </p>
-      </div>
-
-      <aside class="st-diagnose" aria-label="Eine diagnostische Frage zum Ausprobieren">
+    <Fragment slot="neben">
+      <aside class="st-diagnose" id="st-diagnose" aria-label="Eine diagnostische Frage zum Ausprobieren">
         <div class="st-diagnose-kopf">
-          <p class="p-kicker">Einstiegsfrage aus einer Stunde</p>
-          <div class="st-reiter" role="tablist" aria-label="Frage wählen">
-            {diagnosen.map((d, i) => (
-              <button type="button" role="tab" class="st-reiter-knopf" aria-selected={i === 0 ? 'true' : 'false'} data-frage-zeigen={i} aria-label={`Frage ${i + 1}: ${d.thema}`}>{i + 1}</button>
-            ))}
-          </div>
+          <p class="p-kicker">Tippen Sie eine Antwort an</p>
+          <button type="button" class="st-andere" id="st-andere" hidden>Andere Frage</button>
         </div>
         {diagnosen.map((d, i) => (
-          <div class="p-frage" data-frage={i} hidden={i !== 0}>
+          <div class="p-frage" data-frage={d.slug} hidden={i !== 0}>
             <p class="p-frage-text" set:html={mitFormelsatz(d.frage)} />
             <ul class="p-antworten">
               {d.antworten.map((a, j) => (
@@ -168,6 +140,58 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
           </div>
         ))}
       </aside>
+      <script is:inline>
+        // Läuft sofort hinter der Karte, also vor dem ersten Bild: kein Umspringen.
+        (function () {
+          var karte = document.getElementById('st-diagnose');
+          if (!karte) return;
+          var fragen = Array.prototype.slice.call(karte.querySelectorAll('[data-frage]'));
+          if (fragen.length < 2) return;
+          var SCHLUESSEL = 'mu-startfragen';
+          var gesehen = [];
+          try {
+            var roh = JSON.parse(localStorage.getItem(SCHLUESSEL) || '[]');
+            if (Array.isArray(roh)) gesehen = roh;
+          } catch (e) {}
+          var kennt = function (k) { return fragen.some(function (f) { return f.getAttribute('data-frage') === k; }); };
+          gesehen = gesehen.filter(function (k) { return typeof k === 'string' && kennt(k); });
+
+          function naechste() {
+            var offen = fragen.filter(function (f) { return gesehen.indexOf(f.getAttribute('data-frage')) < 0; });
+            if (!offen.length) {
+              // Alle gesehen: von vorn, aber nicht mit der zuletzt gezeigten.
+              var letzte = gesehen[gesehen.length - 1];
+              gesehen = letzte ? [letzte] : [];
+              offen = fragen.filter(function (f) { return f.getAttribute('data-frage') !== letzte; });
+            }
+            var wahl = offen[Math.floor(Math.random() * offen.length)];
+            gesehen.push(wahl.getAttribute('data-frage'));
+            try { localStorage.setItem(SCHLUESSEL, JSON.stringify(gesehen)); } catch (e) {}
+            fragen.forEach(function (f) {
+              f.hidden = f !== wahl;
+              if (f !== wahl) Array.prototype.forEach.call(f.querySelectorAll('details[open]'), function (d) { d.open = false; });
+            });
+          }
+
+          naechste();
+          var knopf = document.getElementById('st-andere');
+          if (knopf) { knopf.hidden = false; knopf.addEventListener('click', naechste); }
+        })();
+      </script>
+    </Fragment>
+  </Buehne>
+
+  <div class="p-seite">
+    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
+      <div class="p-raster p-raster-4">
+        {wege.map((w) => (
+          <a class="p-feld st-weg" href={w.href}>
+            <span class="st-zahl">{w.zahl}</span>
+            <span class="p-feld-titel">{w.name}</span>
+            <span class="p-feld-satz">{w.satz}</span>
+          </a>
+        ))}
+      </div>
     </section>
 
     <section class="p-abschnitt" aria-labelledby="st-themen">
@@ -234,20 +258,17 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
 <style>
   .st-suche { margin-top: 1.9rem; max-width: 34rem; display: grid; gap: 0.8rem; }
 
-  .st-probe { display: grid; gap: clamp(1.6rem, 4vw, 3.5rem); align-items: center; }
-  @media (min-width: 900px) { .st-probe { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); } }
-  .st-probe-wort .p-h2 { font-size: clamp(2rem, 3.6vw, 2.8rem); }
-  .st-probe-wort .p-h2 em { font-style: italic; color: var(--p-akzent-stark); }
-  .st-probe-wort p { max-width: 30rem; line-height: 1.65; }
-  .st-probe-wege { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 1.2rem; }
-  .st-diagnose { padding: clamp(1.1rem, 2.4vw, 1.6rem); border: 1px solid var(--p-linie); border-radius: 1.1rem; background: var(--p-flaeche); box-shadow: 0 30px 70px -45px rgb(42 36 29 / 0.55); }
-
-  .st-diagnose-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
+  /* Die Frage als Glasscheibe vor der Tafel: Das Bild scheint durch. */
+  .st-diagnose { padding: clamp(1rem, 2.2vw, 1.4rem); border: 1px solid var(--p-linie-stark); border-radius: 1.1rem; background: rgb(14 13 12 / 0.66); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
+  .st-diagnose .p-frage { border: 0; padding: 0; background: none; }
+  .st-diagnose .p-antwort { background: rgb(246 242 232 / 0.05); }
+  .st-diagnose-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.9rem; }
   .st-diagnose-kopf .p-kicker { margin: 0; }
-  .st-reiter { display: flex; gap: 0.3rem; }
-  .st-reiter-knopf { width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1px solid var(--p-linie-stark); background: none; font-family: var(--p-sans); font-size: 0.82rem; font-weight: 600; color: var(--p-leise); cursor: pointer; }
-  .st-reiter-knopf:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
-  .st-reiter-knopf[aria-selected='true'] { background: var(--p-stark); border-color: var(--p-stark); color: var(--p-grund); }
+  .st-andere { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border: 1px solid var(--p-linie-stark); border-radius: 999px; background: none; font-family: var(--p-sans); font-size: 0.82rem; font-weight: 600; color: var(--p-leise); cursor: pointer; white-space: nowrap; }
+  .st-andere::before { content: '↻'; font-size: 1rem; line-height: 1; }
+  .st-andere:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
+  .st-andere[hidden] { display: none; }
+  @media print { .st-diagnose { background: none; border-color: #999; box-shadow: none; } }
 
   .st-wege { border-top: 0 !important; }
   .st-weg { padding-top: 1.4rem; padding-bottom: 1.5rem; }
@@ -280,15 +301,3 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
   .st-autor p { margin: 0; max-width: 46rem; line-height: 1.6; color: var(--p-leise); }
   .st-autor strong { color: var(--p-stark); font-weight: 600; }
 </style>
-
-<script>
-  // Zwischen den Diagnosefragen wechseln
-  const knoepfe = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-frage-zeigen]'));
-  for (const k of knoepfe) {
-    k.addEventListener('click', () => {
-      const nr = k.dataset.frageZeigen;
-      knoepfe.forEach((x) => x.setAttribute('aria-selected', String(x === k)));
-      document.querySelectorAll<HTMLElement>('[data-frage]').forEach((f) => { f.hidden = f.dataset.frage !== nr; });
-    });
-  }
-</script>
