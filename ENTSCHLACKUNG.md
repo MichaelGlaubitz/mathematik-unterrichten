@@ -80,6 +80,28 @@ Seitenhöhe bei 1280 px Breite:
 Übertragenes HTML (gzip): Startseite 15,0 → 9,5 KB, Themen 38,2 → 12,1 KB,
 eine Stunde 19,5 → 14,8 KB, Fehlvorstellungs-Katalog 44,6 → 37,1 KB.
 
+## Nachtrag: Bühnen („zu nüchtern“)
+
+Die reine Papierfassung war zu nüchtern. Die Eingänge der Seite haben deshalb
+wieder ein Bild: ein Band in Nacht mit einem der sieben Stillleben aus
+`public/bilder/` (Komponente `Buehne.astro`, Regeln `.p-buehne` in
+`papier.css`). Die Arbeitsseiten (eine Stunde, eine Aufgabenfolge, ein Thema)
+bleiben Papier.
+
+- **Startseite**: großer Aufmacher mit der halb gewischten Tafel, Titel und
+  Suche darin; die Diagnosefrage steht als eigener Abschnitt darunter; am
+  Schluss stehen die vier KLAR-Schritte vor der Sonnenblume („Kein Zufall“).
+- **Themen, Stunden, Aufgaben, Werkzeuge, Fehlvorstellungen, Blog**: schmaler
+  Bildkopf (rund 270 px) mit Kicker, Titel und Vorspann; Suche und Filter
+  stehen direkt darunter auf Papier.
+- Jedes Bild trägt weiter seine Legende und den Vermerk „KI-generiert“.
+
+Gewicht: je Seite ein Foto (1200er-Fassung 55–100 KB, auf hochauflösenden
+Schirmen die 2400er mit 217–316 KB), kein zusätzliches Skript. Die Startseite
+ist bei 1280 px jetzt 3 649 px hoch (vorher 2 840 px), ihr HTML 10,3 KB (gzip).
+Nebenbei behoben: Auf dem Handy quetschte die Liste der Stunden, Aufgaben und
+Blogbeiträge den Text in eine 98 px schmale Spalte.
+
 ## Unverändert
 
 - alles unter `public/` (Klassenmaterial, Werkzeuge, Handreichungen)

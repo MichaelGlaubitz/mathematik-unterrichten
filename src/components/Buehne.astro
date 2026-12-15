@@ -1,0 +1,63 @@
+---
+/**
+ * Bühne: ein Band in Nacht mit einem der Stillleben aus src/lib/bilder.ts.
+ *
+ * Die Eingänge der Seite (Start, Themen, Stunden, Aufgaben, Werkzeuge,
+ * Fehlvorstellungen, Blog) bekommen damit ein Bild und eine Stimmung; die
+ * Arbeitsseiten bleiben Papier. Das Band ist bewusst leicht: ein einziges
+ * Foto, auf dem Handy und bei einfacher Pixeldichte die 1200er-Fassung
+ * (55–100 KB), kein Skript. Innerhalb des Bands gelten die dunklen Werte der
+ * Papier-Variablen, sodass Kicker, Titel, Suche und Chips von selbst
+ * hell auf Nacht stehen.
+ *
+ * Kein Bild ohne Legende: fetter Einstieg, dann das, was man dem Bild nicht
+ * ansieht, darunter die Herkunft (KI-generiert).
+ */
+import { bilder, type BildSchluessel } from '../lib/bilder';
+
+interface Props {
+  bild: BildSchluessel;
+  /** Großer Aufmacher (Startseite) statt schmalem Seitenkopf. */
+  gross?: boolean;
+  /** Auf welcher Seite der Text steht; das Bild liegt auf der anderen. */
+  seite?: 'links' | 'rechts';
+  /** Bild beim Laden vorziehen: nur für das Band ganz oben auf der Seite. */
+  aufmacher?: boolean;
+  /** Bild seitenverkehrt zeigen, wenn das Motiv sonst unter dem Text läge. */
+  gespiegelt?: boolean;
+  class?: string;
+}
+
+const { bild, gross = false, seite = 'links', aufmacher = false, gespiegelt = false, class: extra = '' } = Astro.props;
+const b = bilder[bild];
+---
+
+<section class:list={['p-buehne', gross && 'p-buehne-gross', seite === 'rechts' && 'p-buehne-rechts', gespiegelt && 'p-buehne-gespiegelt', extra]}>
+  {b && (
+    <div class="p-buehne-bild" aria-hidden={b.alt ? undefined : 'true'}>
+      <img
+        src={`/bilder/${bild}-1200.jpg`}
+        srcset={b.srcset}
+        sizes="(min-width: 900px) 66vw, 100vw"
+        alt={b.alt}
+        width={b.breite}
+        height={b.hoehe}
+        style={b.ausschnitt ? `object-position:${b.ausschnitt}` : undefined}
+        loading={aufmacher ? 'eager' : 'lazy'}
+        fetchpriority={aufmacher ? 'high' : 'auto'}
+        decoding="async"
+      />
+    </div>
+  )}
+  <div class="p-buehne-innen">
+    <div class="p-buehne-wort">
+      <slot />
+    </div>
+    {b && (
+      <p class="p-legende">
+        <b>{b.legendeEinstieg}</b> <span class="p-legende-text">{b.legende}</span>
+        <span class="p-quelle">{b.quelle}</span>
+      </p>
+    )}
+  </div>
+</section>

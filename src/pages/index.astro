@@ -7,14 +7,18 @@
  * Suchschlitz, der beim Tippen antwortet – und daneben das, was diese Seite
  * von einer Materialsammlung unterscheidet: eine Frage, deren falsche
  * Antworten zeigen, wie die Klasse denkt. Darunter vier Wege, die Themen nach
- * Klassenstufe, sechs Werkzeuge, KLAR in einer Zeile. Kein Vorspann, keine
- * Bilderbänder, nichts, das erst beim Scrollen erscheint.
+ * Klassenstufe, sechs Werkzeuge, KLAR in einer Zeile.
+ *
+ * Zwei Bühnen geben der Seite ihre Stimmung: oben die halb gewischte Tafel,
+ * am Schluss die Sonnenblume („Kein Zufall“) hinter den vier KLAR-Schritten.
+ * Dazwischen bleibt alles Papier. Nichts erscheint erst beim Scrollen.
  *
  * Alle Zahlen und Texte kommen aus den Sammlungen. Die frühere, filmische
  * Startseite liegt weiter unter /film.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Sofortsuche from '../components/Sofortsuche.astro';
+import Buehne from '../components/Buehne.astro';
 import { getCollection, getEntry } from 'astro:content';
 import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
 import { mitFormelsatz } from '../lib/formel';
@@ -90,26 +94,51 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
   beschreibung="Fertige Mathematikstunden nach dem KLAR-Ablauf, Aufgabenfolgen, diagnostische Fragen, typische Fehlvorstellungen von Klasse 5 bis zur Oberstufe und Werkzeuge für den Beamer – kostenlos und ohne Anmeldung."
   sourceFile="src/pages/index.astro"
 >
+  <Buehne bild="tafel" gross aufmacher>
+    <p class="p-kicker">Mathematik · Klasse 5 bis Oberstufe</p>
+    <h1 class="p-titel">Gute Stunden sind <em>kein Zufall.</em></h1>
+    <p class="p-lead">
+      Fertige Stunden, Aufgabenfolgen und Werkzeuge, die zeigen, was Ihre Klasse wirklich denkt.
+      Kostenlos, ohne Anmeldung, sofort im Unterricht einsetzbar.
+    </p>
+    <div class="st-suche">
+      <Sofortsuche platzhalter="Was unterrichten Sie morgen?" />
+      <div class="p-chips" aria-label="Beispiele">
+        {beispiele.map((b) => <button type="button" class="p-chip" data-suche-beispiel={b}>{b}</button>)}
+      </div>
+    </div>
+  </Buehne>
+
   <div class="p-seite">
-    <section class="st-auftakt">
-      <div class="st-wort">
-        <p class="p-kicker p-ein">Mathematik · Klasse 5 bis Oberstufe</p>
-        <h1 class="p-titel p-ein" style="--i:1">Gute Stunden sind <em>kein Zufall.</em></h1>
-        <p class="p-lead p-ein" style="--i:2">
-          Fertige Stunden, Aufgabenfolgen und Werkzeuge, die zeigen, was Ihre Klasse wirklich denkt.
-          Kostenlos, ohne Anmeldung, sofort im Unterricht einsetzbar.
+    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
+      <div class="p-raster p-raster-4">
+        {wege.map((w) => (
+          <a class="p-feld st-weg" href={w.href}>
+            <span class="st-zahl">{w.zahl}</span>
+            <span class="p-feld-titel">{w.name}</span>
+            <span class="p-feld-satz">{w.satz}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="p-abschnitt st-probe" aria-labelledby="st-probe">
+      <div class="st-probe-wort">
+        <p class="p-kicker">Diagnose</p>
+        <h2 class="p-h2" id="st-probe">Was verrät eine <em>falsche</em> Antwort?</h2>
+        <p>
+          Jede Stunde hier beginnt mit einer Frage, deren falsche Antworten zeigen, wie die Klasse denkt.
+          Probieren Sie es aus: Tippen Sie eine Antwort an.
         </p>
-        <div class="st-suche p-ein" style="--i:3">
-          <Sofortsuche platzhalter="Was unterrichten Sie morgen?" />
-          <div class="p-chips" aria-label="Beispiele">
-            {beispiele.map((b) => <button type="button" class="p-chip" data-suche-beispiel={b}>{b}</button>)}
-          </div>
-        </div>
+        <p class="st-probe-wege">
+          <a class="p-pfeil" href="/quizzes/">{quizzes.length} diagnostische Fragen</a>
+          <a class="p-pfeil" href="/fehlvorstellungen/">{fehlvorstellungen} Fehlvorstellungen</a>
+        </p>
       </div>
 
-      <aside class="st-diagnose p-ein" style="--i:3" aria-label="Eine diagnostische Frage zum Ausprobieren">
+      <aside class="st-diagnose" aria-label="Eine diagnostische Frage zum Ausprobieren">
         <div class="st-diagnose-kopf">
-          <p class="p-kicker">Tippen Sie eine Antwort an</p>
+          <p class="p-kicker">Einstiegsfrage aus einer Stunde</p>
           <div class="st-reiter" role="tablist" aria-label="Frage wählen">
             {diagnosen.map((d, i) => (
               <button type="button" role="tab" class="st-reiter-knopf" aria-selected={i === 0 ? 'true' : 'false'} data-frage-zeigen={i} aria-label={`Frage ${i + 1}: ${d.thema}`}>{i + 1}</button>
@@ -139,18 +168,6 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
           </div>
         ))}
       </aside>
-    </section>
-
-    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
-      <div class="p-raster p-raster-4">
-        {wege.map((w) => (
-          <a class="p-feld st-weg" href={w.href}>
-            <span class="st-zahl">{w.zahl}</span>
-            <span class="p-feld-titel">{w.name}</span>
-            <span class="p-feld-satz">{w.satz}</span>
-          </a>
-        ))}
-      </div>
     </section>
 
     <section class="p-abschnitt" aria-labelledby="st-themen">
@@ -185,22 +202,24 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
       </div>
     </section>
 
-    <section class="p-abschnitt" aria-labelledby="st-klar">
-      <div class="st-kopfzeile">
-        <h2 class="p-h2" id="st-klar">Jede Stunde folgt vier Schritten</h2>
-        <a class="p-pfeil" href="/konzept/">Das KLAR-Konzept</a>
-      </div>
-      <ol class="st-klar">
-        {klar.map((k) => (
-          <li data-schritt={k.b}>
-            <b>{k.b}</b>
-            <strong>{k.name}</strong>
-            <span>{k.satz}</span>
-          </li>
-        ))}
-      </ol>
-    </section>
+  </div>
 
+  <Buehne bild="sonnenblume" seite="rechts" class="st-schluss">
+    <p class="p-kicker">Das KLAR-Konzept</p>
+    <h2 class="p-h2" id="st-klar">Jede Stunde folgt vier Schritten</h2>
+    <ol class="st-klar">
+      {klar.map((k) => (
+        <li data-schritt={k.b}>
+          <b>{k.b}</b>
+          <strong>{k.name}</strong>
+          <span>{k.satz}</span>
+        </li>
+      ))}
+    </ol>
+    <p class="st-schluss-weg"><a class="p-pfeil" href="/konzept/">Mehr zum Konzept</a></p>
+  </Buehne>
+
+  <div class="p-seite">
     <section class="p-abschnitt st-autor">
       <img src="/michael-glaubitz-avatar.jpg" alt="" width="64" height="64" loading="lazy" decoding="async" />
       <p>
@@ -213,10 +232,15 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
 </BaseLayout>
 
 <style>
-  .st-auftakt { display: grid; gap: clamp(2rem, 5vw, 4rem); align-items: center; padding: clamp(2.2rem, 6vw, 4.5rem) 0 clamp(2.4rem, 5vw, 3.6rem); }
-  @media (min-width: 960px) { .st-auftakt { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); min-height: min(42rem, calc(100svh - 3.6rem - 9rem)); } }
-  .st-wort .p-titel { font-size: clamp(2.7rem, 6vw, 4.6rem); }
   .st-suche { margin-top: 1.9rem; max-width: 34rem; display: grid; gap: 0.8rem; }
+
+  .st-probe { display: grid; gap: clamp(1.6rem, 4vw, 3.5rem); align-items: center; }
+  @media (min-width: 900px) { .st-probe { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); } }
+  .st-probe-wort .p-h2 { font-size: clamp(2rem, 3.6vw, 2.8rem); }
+  .st-probe-wort .p-h2 em { font-style: italic; color: var(--p-akzent-stark); }
+  .st-probe-wort p { max-width: 30rem; line-height: 1.65; }
+  .st-probe-wege { display: flex; flex-wrap: wrap; gap: 0.4rem 1.6rem; margin-top: 1.2rem; }
+  .st-diagnose { padding: clamp(1.1rem, 2.4vw, 1.6rem); border: 1px solid var(--p-linie); border-radius: 1.1rem; background: var(--p-flaeche); box-shadow: 0 30px 70px -45px rgb(42 36 29 / 0.55); }
 
   .st-diagnose-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.7rem; }
   .st-diagnose-kopf .p-kicker { margin: 0; }
@@ -225,7 +249,7 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
   .st-reiter-knopf:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
   .st-reiter-knopf[aria-selected='true'] { background: var(--p-stark); border-color: var(--p-stark); color: var(--p-grund); }
 
-  .st-wege { padding-top: 0; border-top: 0 !important; }
+  .st-wege { border-top: 0 !important; }
   .st-weg { padding-top: 1.4rem; padding-bottom: 1.5rem; }
   .st-zahl { display: block; font-family: var(--p-display); font-size: 3.1rem; font-weight: 500; line-height: 0.9; color: var(--p-akzent); font-variant-numeric: lining-nums; margin-bottom: 0.5rem; }
 
@@ -246,6 +270,10 @@ const buchstabe = (i: number) => String.fromCharCode(65 + i);
   .st-klar b { font-family: var(--p-display); font-size: 2.6rem; font-weight: 500; line-height: 1; color: var(--p-stark); }
   .st-klar strong { font-family: var(--p-sans); font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-leise); }
   .st-klar span { margin-top: 0.3rem; font-size: 0.96rem; line-height: 1.5; color: var(--p-text); }
+
+  .st-schluss .p-h2 { margin: 0 0 1.4rem; font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
+  .st-schluss .st-klar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-schluss-weg { margin: 1.6rem 0 0; }
 
   .st-autor { display: flex; align-items: center; gap: 1.1rem; }
   .st-autor img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; flex: none; }
