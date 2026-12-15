@@ -134,9 +134,30 @@ Blogbeiträge den Text in eine 98 px schmale Spalte.
   Bausteine (Seitenbreite, Karten, Fließtext, Links, Marken) auf die
   Papier-Variablen um, hell wie dunkel.
 
+## Nachtrag: die letzten Einzelstücke (15.12.2026)
+
+- **Trainer und Lernwege**: `public/papier-haut.css` legt die Papier-Farben
+  und -Schriften über die eigenständigen Seiten, ohne ihren Code anzufassen.
+  Eingebunden mit einer Zeile vor `</head>` in `trainer/prozentrechnung.html`,
+  `trainelia/index.html` und `trainelia/wahrscheinlichkeit.html`;
+  `unabhaengigkeit.html` und `substitution.html` sind mit
+  `trainelia-bau/baue_unab.mjs` und `baue_subst.mjs` neu gebaut (Unterschied:
+  nur diese Zeile). Der Dunkelschalter der Trainer bleibt, er schaltet jetzt
+  auf die Nacht des Papier-Schemas.
+- **Farbnamen**: In `tailwind.config.mjs` zeigen nun auch `slate`, `neutral`
+  (Graphit), `amber`, `yellow` (Ocker), `orange` und `coral` (Terrakotta) auf
+  Hausfarben. Damit verschwinden die bläulichen Flächen im Dunkelmodus.
+- **Bausteine**: Glaskarten im Dunkeln ohne Violett-Verlauf, dunkle Knöpfe
+  (`bg-ink-900`) als Terrakotta-Pillen, Eingabefelder mit Haarlinie, keine
+  Schatten auf Papier, Chips der Suche und der Quiz-Übersicht als `p-chip`,
+  Steuerleiste der Übungsgeneratoren ohne Blau/Türkis/Violett.
+- **Fehler behoben**: Im Kontaktformular fehlte beim Platzhalter des Betreffs
+  ein Anführungszeichen; dadurch stand HTML-Quelltext im Feld.
+
 ## Unverändert
 
-- alles unter `public/` (Klassenmaterial, Werkzeuge, Handreichungen)
+- unter `public/` alles außer den fünf Trainer-Seiten oben (Klassenmaterial,
+  Werkzeuge, Handreichungen)
 - `/film`, `/klassisch`, `/vorschau`, `/k`, Projektion und Whiteboard-Runde,
   die Druck- und Projektionsansichten der Aufgabenfolgen (`/aufgaben/…/blatt`,
   `/aufgaben/…/folge`)

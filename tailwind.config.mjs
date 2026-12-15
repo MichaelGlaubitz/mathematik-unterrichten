@@ -7,6 +7,10 @@ const GRAPHIT = {
   50: '#f1f0ec', 100: '#e2e0d9', 200: '#c8c5bb', 300: '#a6a296', 400: '#847f72',
   500: '#5f5b51', 600: '#4a463e', 700: '#38352f', 800: '#282622', 900: '#1a1917', 950: '#111010',
 };
+const OCKER = {
+  50: '#faf4e6', 100: '#f3e6c6', 200: '#e6cf98', 300: '#d6b36a', 400: '#c49a45',
+  500: '#a9802c', 600: '#8b6720', 700: '#6d511b', 800: '#533e18', 900: '#3d2e14', 950: '#21180a',
+};
 const TINTE = {
   50: '#f8f5ee', 100: '#ebe5d6', 200: '#dcd5c5', 300: '#bfb39c', 400: '#a08f72',
   500: '#857355', 600: '#6c5c43', 700: '#564938', 800: '#3f352a', 900: '#2a241d', 950: '#17130f',
@@ -63,15 +67,15 @@ export default {
         rose: TERRAKOTTA, red: TERRAKOTTA, pink: TERRAKOTTA, fuchsia: TERRAKOTTA,
         emerald: GRAPHIT, green: GRAPHIT, teal: GRAPHIT, lime: GRAPHIT, cyan: GRAPHIT, sky: GRAPHIT,
         violet: TINTE, purple: TINTE, indigo: TINTE,
-        coral: {
-          50: '#fff7ed',
-          100: '#ffedd5',
-          200: '#fed7aa',
-          300: '#fdba74',
-          400: '#fb923c',
-          500: '#f97316',
-          600: '#ea580c',
-        },
+        // Seit 12/2026 auch die kühlen Grautöne und die Gelb-Orange-Reihe: Im
+        // Dunkelmodus gaben slate-Flächen den Seiten einen bläulichen Ton,
+        // der nicht zur Nacht des Papier-Schemas passt.
+        //   slate, neutral                  → Graphit
+        //   amber, yellow                   → Ocker (Hinweis, „Kurz gesagt“)
+        //   orange                          → Terrakotta
+        slate: GRAPHIT, neutral: GRAPHIT,
+        amber: OCKER, yellow: OCKER,
+        orange: TERRAKOTTA, coral: TERRAKOTTA,
       },
       fontFamily: {
         // Hausschriften (Neugestaltung 12/2026): Überschriften in Cormorant Garamond,
