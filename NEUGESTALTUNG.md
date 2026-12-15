@@ -116,13 +116,15 @@ Die ganze neue Startseite auf einen Blick:
 2. ~~Hauptdomain umstellen~~ – erledigt am 15.12.2026: mathematik-unterrichten.de
    läuft auf dem VPS (Zertifikat für @ und www, alle 190 Adressen der alten
    Sitemap geprüft).
-3. **Redaktion `/admin`.** Sie schreibt nach GitHub `main`, und GitHub Pages
-   baut daraus. Läuft die Domain auf dem VPS, braucht es einen Abgleich, zum
-   Beispiel eine GitHub Action, die nach dem Build per SSH hochlädt. Bis dahin
-   gilt: `git pull`, `npm run build`, `bash deploy/hostinger/veroeffentlichen.sh`.
-4. **Zusammenführen.** `neugestaltung` baut auf `kino-vorschau` auf. Erst
-   `kino-vorschau`, dann `neugestaltung` nach `main` mergen, sobald beides
-   passt. Danach baut GitHub Pages die neue Fassung auch dort.
+3. ~~Abgleich mit `main`~~ – eingerichtet am 15.12.2026: Der VPS baut und
+   veröffentlicht jeden neuen Commit auf `main` (Timer `mu-abgleich`, alle
+   5 Minuten). Redaktion `/admin` und alle Skills, die nach `main` pushen,
+   veröffentlichen damit wieder von selbst.
+4. **Nach `main` bringen.** `neugestaltung` enthält `kino-vorschau` und den
+   ganzen bisherigen `main`; das Zusammenführen ist ein reiner Vorlauf:
+   `git push origin neugestaltung neugestaltung:main`. Erst danach greift der
+   automatische Abgleich (bis dahin hält er die Live-Seite an, statt die alte
+   Startseite zurückzubringen).
 5. **Weitere Seiten.** Die hellen Seiten (Konzept, Über, Blog, Werkzeuge) haben
    jetzt die Hausschriften, sind aber im Aufbau noch die alten. Kandidaten für
    die nächste Runde sind die Werkzeug-Übersicht (die Emoji-Chips dort fallen

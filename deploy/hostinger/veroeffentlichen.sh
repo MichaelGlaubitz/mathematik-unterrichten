@@ -73,7 +73,9 @@ else
   tar -C dist -czf - . | "${SSH[@]}" "tar -C $ZIEL/html.neu -xzf -"
 fi
 
+# Dieselbe Sperre wie der Abgleich-Timer (abgleich.sh), damit nie zwei zugleich tauschen.
 "${SSH[@]}" "set -e
+  exec 9>/run/mu-abgleich.lock; flock -w 600 9
   find $ZIEL/html.neu -type d ! -perm 755 -exec chmod 755 {} +
   find $ZIEL/html.neu -type f ! -perm 644 -exec chmod 644 {} +
   [ -f $ZIEL/html.neu/index.html ] || { echo 'Übertragung unvollständig – nichts getauscht.'; exit 1; }

@@ -11,10 +11,9 @@ unverändert), in `/srv/sites/.env` steht `TE_MATHEMATIK=true` (Sicherung davor:
 `/srv/sites/.env.vor-mathematik-<Zeitstempel>`). Das Zertifikat von Let's
 Encrypt deckt beide Namen ab; Traefik verlängert es selbst.
 
-**Wichtig:** Ein Push nach `main` veröffentlicht nicht mehr. GitHub Pages baut
-weiter, erreicht die Domain aber nicht. Neue Dateien sind erst nach
-`veroeffentlichen.sh` live (siehe unten), bis ein automatischer Abgleich
-eingerichtet ist.
+**Ein Push nach `main` veröffentlicht automatisch**, wie bisher bei GitHub
+Pages: Der VPS sieht alle 5 Minuten nach (siehe „Automatischer Abgleich“).
+GitHub Pages baut weiter, erreicht die Domain aber nicht mehr.
 
 Die Vorschau sendet `X-Robots-Tag: noindex`, die Hauptdomain nicht.
 
@@ -50,6 +49,35 @@ Ein Neustart ist nicht nötig. Während des Hochladens `dist/` nicht neu bauen. 
 ```bash
 bash deploy/hostinger/veroeffentlichen.sh --zurueck
 ```
+
+## Automatischer Abgleich mit GitHub `main`
+
+Auf dem VPS läuft `mu-abgleich.timer` (systemd, alle 5 Minuten). Gibt es auf
+`main` einen neuen Commit, holt `/usr/local/bin/mu-abgleich` ihn (anonym, das
+Repo ist öffentlich), baut ihn in einem `node:20`-Container und veröffentlicht
+ihn mit Sicherung wie `veroeffentlichen.sh`. Schlägt der Build fehl, bleibt die
+laufende Seite stehen. Vom Push bis „live“ vergehen also etwa 5 bis 7 Minuten.
+
+| Was | Wo |
+|---|---|
+| Skript (Vorlage) | `deploy/hostinger/abgleich.sh` → `/usr/local/bin/mu-abgleich` |
+| Timer und Dienst | `deploy/hostinger/mu-abgleich.{timer,service}` → `/etc/systemd/system/` |
+| Arbeitskopie, Build | `/srv/mu-abgleich/repo`, Protokoll des letzten Builds `/srv/mu-abgleich/letzter-build.log` |
+| Öffentliche Build-Werte | `/srv/mu-abgleich/build.env` (`PUBLIC_GA_ID`, `PUBLIC_MU_LATEX_HTTP_URL`, `PUBLIC_CUSDIS_APP_ID`; dieselben wie die GitHub-Variablen) |
+| Zuletzt verarbeiteter Commit | `/srv/mu-abgleich/stand-main` |
+
+Schutz: Enthält `main` die Neugestaltung nicht (`src/pages/film.astro`), wird
+nichts veröffentlicht. Jeder Commit wird nur einmal versucht.
+
+```bash
+journalctl -u mu-abgleich -n 30          # was zuletzt passiert ist
+mu-abgleich --erzwingen                  # sofort, auch ohne neuen Commit
+systemctl disable --now mu-abgleich.timer   # abschalten
+```
+
+Ein Hochladen von Hand mit `veroeffentlichen.sh` (etwa aus einem anderen
+Branch) bleibt live, bis der nächste Commit auf `main` kommt; dann gilt wieder
+`main`.
 
 ## Die Hauptdomain umstellen (wenn die Vorschau gefällt)
 
