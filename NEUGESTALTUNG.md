@@ -113,9 +113,9 @@ Die ganze neue Startseite auf einen Blick:
 
 1. ~~Branch nach GitHub pushen~~ – erledigt am 15.12.2026:
    `origin/neugestaltung`. Ein Pull Request nach `main` ist noch nicht angelegt.
-2. **Hauptdomain umstellen**, wenn die Vorschau gefällt. Die Schritte stehen in
-   `deploy/hostinger/LIESMICH.md`: nur die A-Einträge für @ und www ändern,
-   dann `TE_MATHEMATIK=true`.
+2. ~~Hauptdomain umstellen~~ – erledigt am 15.12.2026: mathematik-unterrichten.de
+   läuft auf dem VPS (Zertifikat für @ und www, alle 190 Adressen der alten
+   Sitemap geprüft).
 3. **Redaktion `/admin`.** Sie schreibt nach GitHub `main`, und GitHub Pages
    baut daraus. Läuft die Domain auf dem VPS, braucht es einen Abgleich, zum
    Beispiel eine GitHub Action, die nach dem Build per SSH hochlädt. Bis dahin

@@ -5,8 +5,18 @@ SSH-Alias `vonglaubitz`) und ist als **Vorschau** erreichbar:
 
 **https://mu-vorschau.sternenpilger.de**
 
-Die Hauptdomain zeigt weiterhin auf GitHub Pages und ist unverändert. Die
-Vorschau sendet `X-Robots-Tag: noindex`, taucht also in keiner Suchmaschine auf.
+**Seit 15.12.2026 läuft auch https://mathematik-unterrichten.de hier.** Bei
+INWX zeigen die A-Einträge für `@` und `www` auf `72.62.150.219` (MX und TXT
+unverändert), in `/srv/sites/.env` steht `TE_MATHEMATIK=true` (Sicherung davor:
+`/srv/sites/.env.vor-mathematik-<Zeitstempel>`). Das Zertifikat von Let's
+Encrypt deckt beide Namen ab; Traefik verlängert es selbst.
+
+**Wichtig:** Ein Push nach `main` veröffentlicht nicht mehr. GitHub Pages baut
+weiter, erreicht die Domain aber nicht. Neue Dateien sind erst nach
+`veroeffentlichen.sh` live (siehe unten), bis ein automatischer Abgleich
+eingerichtet ist.
+
+Die Vorschau sendet `X-Robots-Tag: noindex`, die Hauptdomain nicht.
 
 ## Was wo liegt
 
