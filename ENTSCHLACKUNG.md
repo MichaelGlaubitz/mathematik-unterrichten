@@ -1,0 +1,96 @@
+# Entschlackung von mathematik-unterrichten.de (15. Dezember 2026)
+
+Branch `entschlackt`, abgezweigt von `neugestaltung` (Stand `main` vom 15.12.).
+Der Auftrag: Die Seite ist zu schwer. Leichter machen, ohne Qualität zu verlieren,
+und sie so anbieten, wie Lehrkräfte sie benutzen.
+
+## Kurz gesagt
+
+Wer die Seite öffnet, will eins von vier Dingen: ein Thema nachschlagen, eine
+fertige Stunde, Aufgaben oder ein Werkzeug für den Beamer. Diese vier Wege
+stehen jetzt in der Kopfleiste, auf der Startseite und in der Suche, und jede
+Zielseite ist eine ruhige Liste statt einer langen Bühne. Inhalt ist keiner
+weggefallen, alle Adressen gelten weiter.
+
+## Was sich geändert hat
+
+**Ein Design für alles** (`src/styles/papier.css`, Klassen `p-…`): Papiergrund,
+Haarlinien statt Karten, eine Akzentfarbe (Terrakotta), Cormorant für Titel,
+Source Sans für Bedienung, Baskerville für Lesetext. Hell ist Standard, dunkel
+gibt es über den Schalter in der Kopfleiste. Keine Einblend-Animationen, keine
+Fotoköpfe, keine Bühnen im Lesebereich.
+
+**Kopfleiste und Suche** (`Header.astro`, `Sofortsuche.astro`,
+`src/lib/navigation.ts`): vier Hauptpunkte, alles Übrige unter „Mehr“. Die
+Suche antwortet beim Tippen und führt direkt zur Stunde, zum Thema oder zum
+Werkzeug.
+
+**Startseite** (`index.astro`): Suche, eine Diagnosefrage zum Antippen, die
+vier Wege, drei Beispiele.
+
+**Themen** (`themen/index.astro`, `themen/[thema]/index.astro`): Die Übersicht
+ist eine Liste nach Klassenstufe. Jedes Thema hat eine eigene Seite mit der
+fertigen Stunde, den Fehlvorstellungen, den Aufgabenfolgen, den Diagnosefragen
+und der Übungs-Werkbank. Alte Verweise `/themen#thema-…` leiten dorthin.
+
+**Stunden, Aufgaben, Werkzeuge, Blog**: filterbare Listen (Suche, Klassenstufe,
+Dauer bzw. Schwierigkeit bzw. Rolle).
+
+**Stundenseite** (`stunden/[slug].astro`): Taktleiste K·L·A·R oben, links das
+Inhaltsverzeichnis, dann Ziel, Bild der Stunde, Einstiegsfrage mit Deutungen,
+Minutenplan, Weichen, Exit-Ticket, Differenzierung, Stolpersteine, Kommentar.
+
+**Aufgabenfolge** (`aufgaben/[slug].astro`): Stationen als Wegweiser, Lösungen
+zum Aufdecken, der didaktische Kommentar eingeklappt „nur für die Lehrkraft“.
+Projektion (`/folge/`) und Arbeitsblatt (`/blatt/`) sind unverändert.
+
+**Technik**: Das KaTeX-Skript lädt nur noch, wenn der sichtbare Text Formeln
+enthält. Interne Links und Suchtreffer zeigen auf die Adresse mit Schrägstrich
+am Ende, das spart die Umleitung des Webservers.
+
+## Vorher / nachher
+
+Seitenhöhe bei 1280 px Breite:
+
+| Seite | vorher | nachher |
+|---|---:|---:|
+| Startseite | 7 538 px | 2 840 px |
+| Themen | 7 972 px | 2 737 px |
+| Stunden (Übersicht) | 6 242 px | 3 793 px |
+| Aufgaben (Übersicht) | 7 054 px | 3 519 px |
+| Werkzeuge | 7 353 px | 3 160 px |
+| eine Stunde | 17 814 px | 10 003 px |
+| eine Aufgabenfolge | 11 340 px | 6 872 px |
+
+Übertragenes HTML (gzip): Startseite 15,0 → 9,5 KB, Themen 38,2 → 12,1 KB,
+eine Stunde 19,5 → 14,8 KB.
+
+## Unverändert
+
+- alles unter `public/` (Klassenmaterial, Werkzeuge, Handreichungen)
+- `/film`, `/klassisch`, `/vorschau`, `/k`, Projektion und Whiteboard-Runde
+- Inhalte der Sammlungen (`src/content`)
+
+## Geprüft
+
+- `astro build`: 243 Seiten, ohne Fehler
+- `npm run test`: 681 bestanden; die 4 Fehler in `whiteboardRunden.test.ts`
+  bestanden schon vorher
+- im Browser bei 1280 px und 375 px: kein seitliches Überlaufen, Filter,
+  Suche, Menü, Dunkelmodus, Aufdecken der Lösungen, Werkbank
+- Dateiliste des Baus gegen die laufende Fassung: keine Seite und keine Datei
+  aus `public/` fehlt
+
+## Zurück
+
+Der Stand vor der Entschlackung trägt die Marke `vor-entschlackung`.
+
+```bash
+git revert -m 1 <Merge-Commit auf main>   # dann pushen: der VPS baut neu
+# oder sofort, auf dem Server:
+bash deploy/hostinger/veroeffentlichen.sh --zurueck
+```
+
+`--zurueck` holt die letzte Sicherung aus `/srv/upload-sicherungen/`. Der
+nächste Commit auf `main` veröffentlicht aber wieder den Stand von `main`,
+dauerhaft zurück geht es also nur über den Revert.
