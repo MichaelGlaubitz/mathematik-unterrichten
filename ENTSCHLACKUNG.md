@@ -53,6 +53,10 @@ Anker `#thema-…` und `?q=` gelten wie bisher.
 ein Klick klappt die Anleitung auf. `/methoden/#<slug>` öffnet die Methode
 gleich, „Alle aufklappen“ zeigt alles (auch beim Drucken).
 
+**KLAR-Konzept** (`konzept.astro`): die vier Schritte als ein Blatt, je
+Buchstabe die Idee und darunter „In der Stunde“ (vorher zwei getrennte
+Abschnitte), drei kurze Absätze, die Newsletter-Anmeldung. Texte unverändert.
+
 **Technik**: Das KaTeX-Skript lädt nur noch, wenn der sichtbare Text Formeln
 enthält. Interne Links und Suchtreffer zeigen auf die Adresse mit Schrägstrich
 am Ende, das spart die Umleitung des Webservers.
