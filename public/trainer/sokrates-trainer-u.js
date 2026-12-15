@@ -4,7 +4,7 @@
    ===================================================================== */
 (function (g) {
 "use strict";
-const S = g.TraineliaSokrates;
+const S = g.TrainerSokrates;
 if (!S) return;
 const { BAU, frage, feld, fehlerAus, gespraech, Zeichnung, baumZ, tafelZ, flaecheZ, rasterZ, legende, spalte,
   dz, fr, frRoh, ov, tx, pzT, gross, lob, T2, T3, T4, GANZ, MERK } = S;

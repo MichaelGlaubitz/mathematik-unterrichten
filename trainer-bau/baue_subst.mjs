@@ -1,6 +1,6 @@
-/* Baut public/trainelia/substitution.html aus dem Gerüst von
+/* Baut public/trainer/substitution.html aus dem Gerüst von
    wahrscheinlichkeit.html (Helfer, Anzeige, KI, Sokrates) und den
-   Stationen in stationen_s.js. Aufruf: node trainelia-bau/baue_subst.mjs
+   Stationen in stationen_s.js. Aufruf: node trainer-bau/baue_subst.mjs
    Kapitel 3 nie direkt in der HTML ändern: Stationen hier in
    stationen_s.js, Gemeinsames in wahrscheinlichkeit.html, dann neu bauen.
 
@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const hier = dirname(fileURLToPath(import.meta.url));
-const ORDNER = join(hier, "..", "public", "trainelia") + "/";
+const ORDNER = join(hier, "..", "public", "trainer") + "/";
 let s = readFileSync(ORDNER + "wahrscheinlichkeit.html", "utf8");
 const stationen = readFileSync(join(hier, "stationen_s.js"), "utf8");
 const VERSION = "202611261200";
@@ -32,12 +32,12 @@ ersetze(/<title>[^<]*<\/title>/, "<title>Integration durch Substitution Schritt 
 ersetze(/<meta name="description" content="[^"]*">/, `<meta name="description" content="Lernweg zur Integration durch Substitution für die Oberstufe: die Kettenregel, Kettenregel rückwärts, das Innere erkennen, das Verfahren in fünf Schritten, lineare Substitution, Grenzen mitnehmen, Fehler finden, erklären können. Vormachen mit Fragen, Üben mit immer neuen Aufgaben, Gespräch mit Sokrates, Rückmeldung zum eigenen Rechenweg.">`);
 ersetze(/<!--[\s\S]*?-->/, `<!--
   ===========================================================================
-  Integration durch Substitution Schritt für Schritt (Trainelia, Kapitel 3)
+  Integration durch Substitution Schritt für Schritt (Trainer, Kapitel 3)
   ---------------------------------------------------------------------------
   Gebaut aus dem Gerüst von wahrscheinlichkeit.html mit
-  trainelia-bau/baue_subst.mjs: Helfer, Anzeige, KI-Rückmeldung und
+  trainer-bau/baue_subst.mjs: Helfer, Anzeige, KI-Rückmeldung und
   Sokrates-Anbindung sind dieselben, die Stationen (Abschnitt 4) sind neu.
-  Nicht hier ändern, sondern in trainelia-bau/stationen_s.js und neu bauen.
+  Nicht hier ändern, sondern in trainer-bau/stationen_s.js und neu bauen.
 
   BUCHFREI, OHNE LERNGRUPPE: keine Schulbuchaufgabe, kein Seitenverweis,
   kein Bezug auf eine Klasse oder Person.
@@ -51,7 +51,7 @@ ersetze("</head>", `<link rel="stylesheet" href="/katex/katex.min.css">
 <script src="/katex/katex.min.js"></script>
 </head>`);
 ersetze("<h1>Bedingte Wahrscheinlichkeit</h1>", "<h1>Integration durch Substitution</h1>");
-ersetze(/<p class="leise wegweiser">/, `<p class="klein leise"><a href="./">Trainelia</a> ▸ Kapitel 3 · Analysis</p>\n    <p class="leise wegweiser">`);
+ersetze(/<p class="leise wegweiser">/, `<p class="klein leise"><a href="./">Trainer</a> ▸ Kapitel 3 · Analysis</p>\n    <p class="leise wegweiser">`);
 ersetze(/(<details class="karte bereich zettel-b zettel" id="zettel">\s*<summary>Spickzettel<\/summary>\s*)<table>[\s\S]*?<\/table>/, `$1<table>
     <tr><td>Kettenregel</td><td><span data-tex="\\bigl(f(g(x))\\bigr)' = f'(g(x))\\cdot g'(x)"></span>: äußere Ableitung, das Innere bleibt stehen, mal innere Ableitung</td></tr>
     <tr><td>Idee</td><td>Kettenregel rückwärts: <span data-tex="\\int f(g(x))\\cdot g'(x)\\,dx = F(g(x)) + C"></span></td></tr>

@@ -1,6 +1,6 @@
-/* Baut public/trainelia/unabhaengigkeit.html aus dem Gerüst von
+/* Baut public/trainer/unabhaengigkeit.html aus dem Gerüst von
    wahrscheinlichkeit.html (Helfer, Bilder, Anzeige, KI) und den
-   Stationen in stationen_u.js. Aufruf: node trainelia-bau/baue_unab.mjs
+   Stationen in stationen_u.js. Aufruf: node trainer-bau/baue_unab.mjs
    Kapitel 2 nie direkt in der HTML ändern: Stationen hier in
    stationen_u.js, Gemeinsames in wahrscheinlichkeit.html, dann neu bauen. */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const hier = dirname(fileURLToPath(import.meta.url));
-const ORDNER = join(hier, "..", "public", "trainelia") + "/";
+const ORDNER = join(hier, "..", "public", "trainer") + "/";
 let s = readFileSync(ORDNER + "wahrscheinlichkeit.html", "utf8");
 const stationen = readFileSync(join(hier, "stationen_u.js"), "utf8");
 
@@ -22,7 +22,7 @@ ersetze(/<title>[^<]*<\/title>/, "<title>Stochastische Unabhängigkeit Schritt f
 ersetze(/<meta name="description" content="[^"]*">/, `<meta name="description" content="Lernweg zur stochastischen Unabhängigkeit für die Oberstufe: Ziehen mit und ohne Zurücklegen, Prüfen an der Vierfeldertafel, Flächenbild, Würfel und Karten, Produktregel und ihre Grenzen. Vormachen, Üben mit immer neuen Aufgaben, Rückmeldung zum eigenen Rechenweg.">`);
 ersetze(/<!--[\s\S]*?-->/, `<!--
   ===========================================================================
-  Stochastische Unabhängigkeit Schritt für Schritt (Trainelia, Kapitel 2)
+  Stochastische Unabhängigkeit Schritt für Schritt (Trainer, Kapitel 2)
   ---------------------------------------------------------------------------
   Gebaut aus dem Gerüst von wahrscheinlichkeit.html: Helfer, Bilder, Anzeige
   und KI-Rückmeldung sind dieselben, die Stationen (Abschnitt 4) sind neu.
@@ -45,7 +45,7 @@ ersetze(/(<details class="karte bereich zettel-b zettel" id="zettel">\s*<summary
     <tr><td>immer richtig</td><td><span class="m">P(A ∩ B) = P(B) · P(A | B)</span> (Pfadregel). Die Produktregel nur bei Unabhängigkeit.</td></tr>
     <tr><td>Vorsicht</td><td>Unvereinbar ist nicht unabhängig. Abhängig heißt nicht verursacht.</td></tr>
   </table>`);
-ersetze(/<p class="leise wegweiser">/, `<p class="klein leise"><a href="./">Trainelia</a> ▸ Kapitel 2 · zuerst: <a href="wahrscheinlichkeit.html">Bedingte Wahrscheinlichkeit</a></p>\n    <p class="leise wegweiser">`);
+ersetze(/<p class="leise wegweiser">/, `<p class="klein leise"><a href="./">Trainer</a> ▸ Kapitel 2 · zuerst: <a href="wahrscheinlichkeit.html">Bedingte Wahrscheinlichkeit</a></p>\n    <p class="leise wegweiser">`);
 ersetze('const STAND_KEY = "mu-wahrscheinlichkeit-stand";', 'const STAND_KEY = "mu-unabhaengigkeit-stand";');
 s = s.split('"mu-wahrscheinlichkeit-zuletzt"').join('"mu-unabhaengigkeit-zuletzt"');
 

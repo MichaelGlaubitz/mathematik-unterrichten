@@ -2,7 +2,7 @@
    KI-Rückmeldung · Kern
    ------------------------------------------------------------
    Nimmt einen Rechenweg aus einem Lernweg der Website entgegen
-   (zuerst: public/trainelia/wahrscheinlichkeit.html), lässt ihn von
+   (zuerst: public/trainer/wahrscheinlichkeit.html), lässt ihn von
    Claude lesen und gibt eine kurze, bodennahe Rückmeldung zurück.
 
    Die ganze Logik steht GENAU EINMAL hier und läuft unverändert an

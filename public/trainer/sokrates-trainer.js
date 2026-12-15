@@ -1,13 +1,13 @@
 /* =====================================================================
-   SOKRATISCHER TRAINER FÜR TRAINELIA
+   SOKRATISCHER TRAINER FÜR TRAINER
    Baut zu der Aufgabe, die gerade auf dem Bildschirm steht, ein Gespräch
    mit Sokrates (DIALOG für /sokrates/engine.js) samt GeoGebra-Zeichnung.
    Jede Station liefert in ihrer Aufgabe ein Feld  sok  mit den gewürfelten
    Größen; hier steht je Station ein Baukasten  BAU[id](aufgabe) → DIALOG.
    Kapitel 2 trägt seine Baukästen in sokrates-trainer-u.js nach.
 
-   Die Seite /trainelia/sokrates.html liest das Gespräch aus localStorage
-   'trainelia-sokrates' (nur auf diesem Gerät, nichts geht ans Netz).
+   Die Seite /trainer/sokrates.html liest das Gespräch aus localStorage
+   'trainer-sokrates' (nur auf diesem Gerät, nichts geht ans Netz).
    ===================================================================== */
 (function (g) {
 "use strict";
@@ -56,7 +56,7 @@ function fehlerAus(liste, loesung, tol, ab) {
   return (liste || []).filter((f) => isFinite(f.wert) && Math.abs(f.wert - loesung) > tol + 1e-12)
     .map((f) => ({ wert: f.wert, toleranz: tol, hinweis: zuTex(f.text || f.hinweis), ...(ab ? { ab } : {}) }));
 }
-/* Ein Feld der Trainelia-Aufgabe als Frage für „Ich rechne selbst“ */
+/* Ein Feld der Trainer-Aufgabe als Frage für „Ich rechne selbst“ */
 function frage(f, ab, o = {}) {
   const tol = o.tol || (f.art === "n" ? GANZ : tolFuer(f.tol));
   const stellen = tol === T2 ? " (zwei Nachkommastellen)" : tol === T3 ? " (Bruch oder drei Nachkommastellen)" : tol === T4 ? " (vier Nachkommastellen)" : "";
@@ -900,5 +900,5 @@ const TrS = {
     return d;
   },
 };
-g.TraineliaSokrates = TrS;
+g.TrainerSokrates = TrS;
 })(typeof window !== "undefined" ? window : globalThis);

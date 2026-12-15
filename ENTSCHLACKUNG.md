@@ -154,6 +154,29 @@ Blogbeiträge den Text in eine 98 px schmale Spalte.
 - **Fehler behoben**: Im Kontaktformular fehlte beim Platzhalter des Betreffs
   ein Anführungszeichen; dadurch stand HTML-Quelltext im Feld.
 
+## Nachtrag: „Trainer“ statt „Trainelia“, vier neue Trainer (15.12.2026)
+
+- **Umbenennung**: Der Name „Trainelia“ ist überall entfallen. Die Seiten
+  liegen jetzt unter `/trainer/` (vorher `/trainelia/`), die Bauskripte unter
+  `trainer-bau/`. Die alten Adressen `/trainelia/…` leiten mit
+  `location.replace` (samt Anker und Suchteil) auf die neuen weiter und tragen
+  `noindex`. Die Speicherschlüssel des Sokrates-Gesprächs heißen jetzt
+  `trainer-sokrates…`; ein laufendes Gespräch beginnt deshalb einmal neu.
+  Am KI-Dienst (`ki-rueckmeldung/`) änderten sich nur Kommentare, er wurde
+  nicht neu ausgerollt.
+- **Neue Trainer** für Klasse 7 und 10, gebaut mit
+  `node trainer-bau/baue_klasse.mjs` aus dem Gerüst `wahrscheinlichkeit.html`,
+  den Stationsdateien `trainer-bau/stationen_<r|g|k|t>.js` und
+  `trainer-bau/kapitel.mjs` (Titel, Spickzettel):
+  - Klasse 7: **Rationale Zahlen** (6 Stationen), **Terme und Gleichungen** (7)
+  - Klasse 10: **Kreis und Körper** (7), **Trigonometrie** (6)
+  Jede Station: zuschauen (mit Fragen zum Mitdenken), üben mit immer neuen
+  Zahlen und Sachkontexten, typische Fehler werden erkannt und benannt, Tipps,
+  Lösungsweg, Serie. Ohne KI-Rückmeldung (sie braucht einen Familiencode) und
+  ohne Sokrates. Fortschritt bleibt im Gerätespeicher (`mu-<datei>-stand`).
+- **Übersicht** `/trainer/` nach Klasse 7, Klasse 10 und Oberstufe, die
+  Schülerseite `/schueler/` nennt alle acht Trainer.
+
 ## Unverändert
 
 - unter `public/` alles außer den fünf Trainer-Seiten oben (Klassenmaterial,

@@ -2,7 +2,7 @@
 
 Ein Cloudflare Worker, der einen Rechenweg aus einem Lernweg der Website an Claude gibt
 und eine kurze, bodennahe Rückmeldung zurückschickt. Erster Nutzer:
-`public/trainelia/wahrscheinlichkeit.html`.
+`public/trainer/wahrscheinlichkeit.html`.
 
 | Datei | |
 |---|---|

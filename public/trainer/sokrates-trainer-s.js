@@ -2,11 +2,11 @@
    SOKRATISCHER TRAINER · Kapitel 3 „Integration durch Substitution“
    Baukästen je Station (s-…); Gerüst aus sokrates-trainer.js.
    Die Aufgabe liefert in  sok  fertige TeX-Zeichenketten und
-   GeoGebra-Terme (siehe sokVon in trainelia-bau/stationen_s.js).
+   GeoGebra-Terme (siehe sokVon in trainer-bau/stationen_s.js).
    ===================================================================== */
 (function (g) {
 "use strict";
-const S = g.TraineliaSokrates;
+const S = g.TrainerSokrates;
 if (!S) return;
 const { BAU, gespraech, Zeichnung, fehlerAus, dz, lob, T3 } = S;
 
