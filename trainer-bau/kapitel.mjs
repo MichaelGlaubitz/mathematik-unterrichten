@@ -65,7 +65,7 @@ export const KAPITEL = [
     ],
   },
   {
-    datei: "rationale-zahlen", stationen: "stationen_r.js", stufe: "Klasse 7",
+    datei: "rationale-zahlen", stationen: "stationen_r.js", stufe: "Klasse 7", sokrates: "sokrates-rationale-zahlen.js",
     titel: "Rationale Zahlen",
     beschreibung: "Trainer Klasse 7: negative Zahlen an der Zahlengeraden, addieren und subtrahieren, zwei Zeichen hintereinander, multiplizieren und dividieren, Punkt vor Strich und Potenzen. Zuschauen, dann üben mit immer neuen Aufgaben.",
     kurz: { "r-gerade": "Zahlengerade", "r-plus": "Plus und Minus", "r-zeichen": "Zwei Zeichen", "r-mal": "Mal und Geteilt", "r-reihenfolge": "Reihenfolge", "r-mix": "Mix" },
@@ -80,7 +80,7 @@ export const KAPITEL = [
     ],
   },
   {
-    datei: "gleichungen", stationen: "stationen_g.js", stufe: "Klasse 7",
+    datei: "gleichungen", stationen: "stationen_g.js", stufe: "Klasse 7", sokrates: "sokrates-gleichungen.js",
     titel: "Terme und Gleichungen",
     beschreibung: "Trainer Klasse 7: Termwerte berechnen, gleichartige Glieder zusammenfassen, Klammern auflösen, Gleichungen mit der Waage lösen, x auf beiden Seiten, vom Text zur Gleichung. Zuschauen, dann üben mit immer neuen Aufgaben.",
     kurz: { "g-einsetzen": "Einsetzen", "g-zusammen": "Zusammenfassen", "g-klammer": "Klammern", "g-waage": "Waage", "g-beide": "Beide Seiten", "g-text": "Textaufgaben", "g-mix": "Mix" },
@@ -151,7 +151,7 @@ export const KAPITEL = [
     ],
   },
   {
-    datei: "kreis-und-koerper", stationen: "stationen_k.js", stufe: "Klasse 10",
+    datei: "kreis-und-koerper", stationen: "stationen_k.js", stufe: "Klasse 10", sokrates: "sokrates-kreis-und-koerper.js",
     titel: "Kreis und Körper",
     beschreibung: "Trainer Klasse 10: Umfang und Fläche des Kreises, vom Umfang zum Radius, Kreisbogen und Kreisausschnitt, Zylinder, Kegel und Kugel. Zuschauen, dann üben mit immer neuen Aufgaben.",
     kurz: { "k-kreis": "Kreis", "k-rueck": "Rückwärts", "k-sektor": "Ausschnitt", "k-zylinder": "Zylinder", "k-kegel": "Kegel", "k-kugel": "Kugel", "k-mix": "Mix" },
@@ -167,7 +167,7 @@ export const KAPITEL = [
     ],
   },
   {
-    datei: "trigonometrie", stationen: "stationen_t.js", stufe: "Klasse 10",
+    datei: "trigonometrie", stationen: "stationen_t.js", stufe: "Klasse 10", sokrates: "sokrates-trigonometrie.js",
     titel: "Trigonometrie",
     beschreibung: "Trainer Klasse 10: Gegenkathete, Ankathete und Hypotenuse erkennen, Sinus, Kosinus und Tangens als Seitenverhältnis, Seiten und Winkel im rechtwinkligen Dreieck berechnen, Anwendungen. Zuschauen, dann üben mit immer neuen Aufgaben.",
     kurz: { "t-seiten": "Seiten benennen", "t-verhaeltnis": "sin, cos, tan", "t-seite": "Seite berechnen", "t-winkel": "Winkel berechnen", "t-anwendung": "Anwendungen", "t-mix": "Mix" },

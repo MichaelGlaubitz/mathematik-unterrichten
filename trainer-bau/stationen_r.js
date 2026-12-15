@@ -107,6 +107,7 @@ STATIONEN.push({
           falsch: () => "Größer ist die Zahl, die weiter rechts liegt. Bei zwei negativen Zahlen ist das die mit dem <b>kleineren</b> Betrag." },
         tipps: [`Stell dir beide Zahlen auf der Zahlengeraden vor. Welche liegt näher an der Null?`, typ === "komma2" ? `Schreib beide mit gleich vielen Nachkommastellen: ${zz(a).replace(/,(\d)$/, ",$10")} und ${zz(b)}.` : `Bei negativen Zahlen ist die mit dem kleineren Betrag die größere.`],
         loesung: `${zz(Math.max(a, b))} ist größer, denn ${zz(Math.max(a, b))} liegt näher an der Null, also weiter rechts: ${zz(Math.min(a, b))} &lt; ${zz(Math.max(a, b))}.`,
+        sok: { art: "vergleich", typ, a, b },
       };
     }
     if (art === "abstand") {
@@ -128,6 +129,7 @@ STATIONEN.push({
           { wert: -d, text: "Ein Abstand oder Unterschied ist positiv." }])],
         tipps: [beideNeg ? `Beide Zahlen liegen links von der Null. Wie weit liegen sie von der Null weg?` : `Wie weit ist es von ${zz(a)} bis zur Null? Und von der Null bis ${zz(b)}?`, `Rechne ${zz(b)} − ${kl(a)}.`],
         loesung: beideNeg ? `${zz(b)} − ${kl(a)} = ${zz(b)} + ${zz(-a)} = ${zz(d)}. (${zz(-a)} − ${zz(-b)} = ${zz(d)})` : `Bis zur Null ${zz(-a)}, danach ${zz(b)}: ${zz(-a)} + ${zz(b)} = <b>${zz(d)}</b>.`,
+        sok: { art: "abstand", n: g.n, a, b, beideNeg },
       };
     }
     if (art === "schritt") {
@@ -138,6 +140,7 @@ STATIONEN.push({
         felder: [Z(e, "Zahl", [{ wert: -e, text: "Achte auf das Vorzeichen: Liegt die Zahl links oder rechts der Null?" }, { wert: links ? a + w : a - w, text: `${links ? "Links" : "Rechts"} heißt ${links ? "kleiner" : "größer"}. Du bist in die falsche Richtung gegangen.` }])],
         tipps: [`${links ? "Links" : "Rechts"} heißt: ${links ? "minus" : "plus"}.`, `Rechne ${zz(a)} ${links ? "−" : "+"} ${w}.`],
         loesung: `${zz(a)} ${links ? "−" : "+"} ${w} = <b>${zz(e)}</b>`,
+        sok: { art: "schritt", a, w, links },
       };
     }
     const x = (Math.random() < 0.7 ? -1 : 1) * (Math.random() < 0.6 ? zufall(2, 40) : zufall(11, 99) / 10);
@@ -147,6 +150,7 @@ STATIONEN.push({
         { ...Z(Math.abs(x), "Betrag", [{ wert: -Math.abs(x), text: "Ein Betrag ist ein Abstand und darum nie negativ." }]), id: "b" }],
       tipps: [`Die Gegenzahl hat denselben Abstand zur Null, liegt aber auf der anderen Seite.`, `Der Betrag ist der Abstand zur Null, ohne Vorzeichen.`],
       loesung: `Gegenzahl ${zz(-x)}, Betrag |${zz(x)}| = ${zz(Math.abs(x))}.`,
+      sok: { art: "betrag", x },
     };
   },
 });
@@ -200,6 +204,7 @@ STATIONEN.push({
         { wert: falsch, text: op === "+" ? "Plus heißt nach rechts, du bist nach links gegangen." : a < 0 ? "Minus heißt nach links. Von einer negativen Zahl aus nach links wird es noch negativer." : "Minus heißt nach links." }])],
       tipps: [`Start bei ${zz(a)}, dann ${zz(b)} nach ${op === "+" ? "rechts" : "links"}.`, a < 0 && op === "+" ? `Abstände: ${zz(-a)} links, ${zz(b)} nach rechts. Welcher ist größer?` : `Rechne ${zz(a)} ${op} ${zz(b)}.`],
       loesung: `${zz(a)} ${op} ${zz(b)} = <b>${zz(e)}</b>`,
+      sok: { art: "plus", n: g.n, a, op, b },
     };
   },
 });
@@ -239,6 +244,7 @@ STATIONEN.push({
         felder: [Z(a + b, g === "temp" ? "Unterschied in °C" : "Unterschied in m", [{ wert: a - b, text: "− (−" + zz(b) + ") wird zu + " + zz(b) + ". Eine negative Zahl abziehen heißt addieren." }, { wert: -(a + b), text: "Ein Unterschied ist positiv." }])],
         tipps: [`Zwei Minuszeichen hintereinander werden zu Plus.`, `${zz(a)} − (${zz(-b)}) = ${zz(a)} + ${zz(b)}`],
         loesung: `${zz(a)} − (${zz(-b)}) = ${zz(a)} + ${zz(b)} = <b>${zz(a + b)}</b>`,
+        sok: { art: "kontext", n: g, a, b },
       };
     }
     const halbe = Math.random() < 0.25;
@@ -255,6 +261,7 @@ STATIONEN.push({
         { wert: -e, text: "Das Vorzeichen des Ergebnisses stimmt nicht. Rechne nach dem Zusammenziehen an der Zahlengeraden." }])],
       tipps: [`Mach aus den beiden Zeichen eines: ${form === "--" ? "gleiche Zeichen → +" : "verschiedene Zeichen → −"}.`, `${ausdruck} = ${ohne}`],
       loesung: `${ausdruck} = ${ohne} = <b>${zz(e)}</b>`,
+      sok: { art: "zwei", form, a, b, halbe },
     };
   },
 });
@@ -283,12 +290,12 @@ STATIONEN.push({
   stolper: `(−3) · (−4) ist +12, aber (−3) + (−4) ist −7. Die Vorzeichenregel gilt nur für Mal und Geteilt.`,
   neu() {
     const art = wahl(["mal", "mal", "geteilt", "geteilt", "drei", "komma", "konto"]);
-    let ausdruck, e, plus, satz = "", lbl = "Ergebnis";
-    if (art === "mal") { const a = nichtNull(-12, 12), b = nichtNull(-12, 12) * (Math.random() < 0.7 ? -Math.sign(a) || 1 : 1); ausdruck = `${kl(a)} · ${kl(b)}`; e = a * b; plus = a + b; }
-    else if (art === "geteilt") { const q = nichtNull(-12, 12), b = nichtNull(-9, 9), a = q * b; ausdruck = `${kl(a)} : ${kl(b)}`; e = q; plus = a - b; }
-    else if (art === "drei") { const a = nichtNull(-6, 6), b = nichtNull(-5, 5), c = -zufall(1, 5); ausdruck = `${kl(a)} · ${kl(b)} · ${kl(c)}`; e = a * b * c; plus = a + b + c; }
-    else if (art === "komma") { const a = -zufall(1, 9) / 2, b = wahl([4, 6, 8, -4, -6, -10]); ausdruck = `${kl(a)} · ${kl(b)}`; e = a * b; plus = a + b; }
-    else { const m = zufall(3, 12), r = zufall(5, 40); satz = `Jemand zahlt ${m} Monate lang jeden Monat ${r} € für ein Fahrrad ab. Um wie viel Euro ändert sich der Kontostand insgesamt? Gib die Änderung mit Vorzeichen an.`; ausdruck = `${m} · (${zz(-r)})`; e = -m * r; plus = m - r; lbl = "Änderung in €"; }
+    let ausdruck, e, plus, satz = "", lbl = "Ergebnis", sok;
+    if (art === "mal") { const a = nichtNull(-12, 12), b = nichtNull(-12, 12) * (Math.random() < 0.7 ? -Math.sign(a) || 1 : 1); ausdruck = `${kl(a)} · ${kl(b)}`; e = a * b; plus = a + b; sok = { art, a, b }; }
+    else if (art === "geteilt") { const q = nichtNull(-12, 12), b = nichtNull(-9, 9), a = q * b; ausdruck = `${kl(a)} : ${kl(b)}`; e = q; plus = a - b; sok = { art, a, b, q }; }
+    else if (art === "drei") { const a = nichtNull(-6, 6), b = nichtNull(-5, 5), c = -zufall(1, 5); ausdruck = `${kl(a)} · ${kl(b)} · ${kl(c)}`; e = a * b * c; plus = a + b + c; sok = { art, a, b, c }; }
+    else if (art === "komma") { const a = -zufall(1, 9) / 2, b = wahl([4, 6, 8, -4, -6, -10]); ausdruck = `${kl(a)} · ${kl(b)}`; e = a * b; plus = a + b; sok = { art, a, b }; }
+    else { const m = zufall(3, 12), r = zufall(5, 40); satz = `Jemand zahlt ${m} Monate lang jeden Monat ${r} € für ein Fahrrad ab. Um wie viel Euro ändert sich der Kontostand insgesamt? Gib die Änderung mit Vorzeichen an.`; ausdruck = `${m} · (${zz(-r)})`; e = -m * r; plus = m - r; lbl = "Änderung in €"; sok = { art, m, r }; }
     const minus = (ausdruck.match(/−/g) || []).length;
     return {
       html: satz ? `<p>${satz}</p>` : `<p>Rechne aus.</p><p class="gl">${ausdruck}</p>`, geschichte: "mal-" + art,
@@ -297,6 +304,7 @@ STATIONEN.push({
         { wert: plus, text: "Hier ist mal oder geteilt gefragt, nicht plus oder minus." }])],
       tipps: [`Erst das Vorzeichen: Wie viele Minuszeichen stehen bei den Zahlen?`, `Dann ohne Vorzeichen rechnen und das Vorzeichen davorsetzen.`],
       loesung: `${ausdruck} = <b>${zz(e)}</b> (${e > 0 ? "gerade Anzahl Minuszeichen: positiv" : "ungerade Anzahl Minuszeichen: negativ"})`,
+      sok,
     };
   },
 });
@@ -327,40 +335,40 @@ STATIONEN.push({
   stolper: `−2² ist −4, nicht 4. Nur mit Klammer, (−2)², wird das Minus mitquadriert.`,
   neu() {
     const art = wahl(["punkt", "punkt", "klammer", "quadrat", "potenz", "geteilt"]);
-    let aus, e, fallen = [], tipp, weg;
+    let aus, e, fallen = [], tipp, weg, sok;
     if (art === "punkt") {
       const a = nichtNull(-10, 10), op = Math.random() < 0.5 ? "+" : "−", b = zufall(2, 9), c = -zufall(2, 9);
-      aus = `${zz(a)} ${op} ${b} · ${kl(c)}`; const p = b * c; e = op === "+" ? a + p : a - p;
+      aus = `${zz(a)} ${op} ${b} · ${kl(c)}`; const p = b * c; e = op === "+" ? a + p : a - p; sok = { art, a, op, b, c };
       fallen = [{ wert: (op === "+" ? a + b : a - b) * c, text: "Von links gerechnet. Punkt vor Strich: Erst das Produkt." },
         { wert: op === "+" ? a - p : a + p, text: `${b} · ${kl(c)} = ${zz(p)}. Achte beim Verrechnen auf beide Zeichen.` }];
       tipp = `Erst ${b} · ${kl(c)} = ${zz(p)}.`; weg = `${aus} = ${zz(a)} ${op} ${kl(p)} = <b>${zz(e)}</b>`;
     } else if (art === "klammer") {
       const a = -zufall(2, 9), b = zufall(1, 12), c = nichtNull(-6, 6);
-      aus = `(${zz(a)} + ${b}) · ${kl(c)}`; e = (a + b) * c;
+      aus = `(${zz(a)} + ${b}) · ${kl(c)}`; e = (a + b) * c; sok = { art, a, b, c };
       fallen = [{ wert: a + b * c, text: "Die Klammer kommt zuerst." }, { wert: -e, text: `Prüfe das Vorzeichen: ${zz(a)} + ${b} = ${zz(a + b)}.` }];
       tipp = `Erst die Klammer: ${zz(a)} + ${b} = ${zz(a + b)}.`; weg = `${aus} = ${kl(a + b)} · ${kl(c)} = <b>${zz(e)}</b>`;
     } else if (art === "quadrat") {
       const a = zufall(2, 9), b = nichtNull(-10, 10), mitK = Math.random() < 0.5, opb = b < 0 ? "−" : "+";
-      aus = `${mitK ? `(−${a})²` : `−${a}²`} ${opb} ${Math.abs(b)}`; e = (mitK ? a * a : -a * a) + b;
+      aus = `${mitK ? `(−${a})²` : `−${a}²`} ${opb} ${Math.abs(b)}`; e = (mitK ? a * a : -a * a) + b; sok = { art, a, b, mitK };
       fallen = [{ wert: (mitK ? -a * a : a * a) + b, text: mitK ? "Mit Klammer wird das Minus mitquadriert: (−a)² ist positiv." : "Ohne Klammer gilt das Quadrat nur für die Zahl. Das Minus bleibt stehen." },
         { wert: (mitK ? 2 * a : -2 * a) + b, text: "Quadrieren heißt mit sich selbst malnehmen, nicht verdoppeln." }];
       tipp = mitK ? `(−${a})² = (−${a}) · (−${a})` : `−${a}² = −(${a} · ${a})`; weg = `${aus} = ${zz(mitK ? a * a : -a * a)} ${opb} ${Math.abs(b)} = <b>${zz(e)}</b>`;
     } else if (art === "potenz") {
       const a = wahl([1, 2, 2, 3]), n = a === 1 ? zufall(3, 5) + (Math.random() < 0.5 ? 0 : 0) : a === 2 ? zufall(3, 5) : zufall(2, 3);
       const k = wahl([1, 2, 3, -1]);
-      aus = `${k === 1 ? "" : kl(k) + " · "}(−${a})${hoch(n)}`; const p = (-a) ** n; e = k * p;
+      aus = `${k === 1 ? "" : kl(k) + " · "}(−${a})${hoch(n)}`; const p = (-a) ** n; e = k * p; sok = { art, a, n, k };
       fallen = [{ wert: -e, text: `${n} ist ${n % 2 ? "ungerade" : "gerade"}: (−${a})${hoch(n)} ist ${p > 0 ? "positiv" : "negativ"}.` }, { wert: k * -a * n, text: "Potenzieren heißt wiederholt malnehmen, nicht mal die Hochzahl." }];
       tipp = `${n} Faktoren (−${a}): ${n % 2 ? "ungerade Anzahl, negativ" : "gerade Anzahl, positiv"}.`; weg = `(−${a})${hoch(n)} = ${zz(p)}${k === 1 ? "" : `, mal ${kl(k)}`}: <b>${zz(e)}</b>`;
     } else {
       const c = nichtNull(-6, 6), q = nichtNull(-8, 8), b = q * c, a = nichtNull(-12, 12);
-      aus = `${zz(a)} − ${kl(b)} : ${kl(c)}`; e = a - q;
+      aus = `${zz(a)} − ${kl(b)} : ${kl(c)}`; e = a - q; sok = { art, a, b, c, q };
       fallen = [{ wert: (a - b) / c, text: "Punkt vor Strich: Erst teilen." }, { wert: a + q, text: `${kl(b)} : ${kl(c)} = ${zz(q)}. Achte auf das Minus davor.` }];
       tipp = `Erst ${kl(b)} : ${kl(c)} = ${zz(q)}.`; weg = `${aus} = ${zz(a)} − ${kl(q)} = <b>${zz(e)}</b>`;
     }
     return {
       html: `<p>Rechne aus. Achte auf die Reihenfolge.</p><p class="gl">${aus}</p>`, geschichte: "reihe-" + art,
       felder: [Z(e, "Ergebnis", fallen)],
-      tipps: [`Klammern, Potenzen, Punkt vor Strich.`, tipp], loesung: weg,
+      tipps: [`Klammern, Potenzen, Punkt vor Strich.`, tipp], loesung: weg, sok,
     };
   },
 });
@@ -370,5 +378,10 @@ STATIONEN.push({
   id: "r-mix", titel: "Gemischte Aufgaben", ziel: 8,
   merke: `Erst überlegen, was gefragt ist: vergleichen, plus und minus, zwei Zeichen, mal und geteilt oder eine Reihenfolge. Dann wie in der Station rechnen.`,
   stolper: `Die häufigsten Fehler: das Vorzeichen am Ende vergessen und Punkt vor Strich übersehen.`,
-  neu() { return wahl(STATIONEN.filter((s) => s.id !== "r-mix")).neu(); },
+  neu() {
+    const quelle = wahl(STATIONEN.filter((s) => s.id !== "r-mix"));
+    const a = quelle.neu();
+    a.herkunft = quelle.id;
+    return a;
+  },
 });

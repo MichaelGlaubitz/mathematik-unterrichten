@@ -222,6 +222,17 @@ Blogbeiträge den Text in eine 98 px schmale Spalte.
   - Lehrkräfte: Abschnitt „Trainer für Ihre Klasse“ auf `/lehrkraefte/`,
     Eintrag „Trainer mit Sokrates“ im Menü „Mehr“, „Trainer“ in der Fußzeile.
 
+## Nachtrag: Sokrates auch in Klasse 7 und 10 (15.12.2026)
+
+- Rationale Zahlen, Terme und Gleichungen, Kreis und Körper, Trigonometrie
+  haben jetzt Sokrates: je Aufgabe ein `sok`-Feld in `stationen_<r|g|k|t>.js`,
+  die Gespräche in `public/trainer/sokrates-<datei>.js`. Die Aufgaben selbst
+  sind unverändert (mit gleichem Zufall verglichen).
+- Damit haben alle Trainer außer dem Prozent-Trainer Sokrates.
+- Bekannte Grenze: GeoGebra zeichnet Schrift in fester Pixelgröße. Auf
+  Handys (Zeichenfläche um 325 px breit) rücken Beschriftungen deshalb eng
+  zusammen; auf dem iPad quer (um 475 px) und am Rechner nicht.
+
 ## Unverändert
 
 - unter `public/` alles außer den fünf Trainer-Seiten oben (Klassenmaterial,

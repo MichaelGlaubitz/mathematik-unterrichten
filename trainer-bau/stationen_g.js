@@ -3,6 +3,8 @@
    Jede Station: id, titel, vor (Schritte, auf Wunsch mit Frage f),
    merke, stolper, neu() → Aufgabe, ziel (Serie richtig in Folge)
    Terme werden über ihre Zahlen abgefragt: „Zahl vor x“ und „Zahl ohne x“.
+   sok: die gewürfelten Größen für das Gespräch mit Sokrates
+   (public/trainer/sokrates-gleichungen.js); g-mix setzt a.herkunft.
    ============================================================ */
 const STATIONEN = [];
 
@@ -106,6 +108,7 @@ STATIONEN.push({
         felder: [fz("x", "Preis in €", e, [{ wert: (g.p + g.g) * x, text: "Der Grundpreis wird nur einmal bezahlt, nicht für jede Einheit." }, { wert: g.p * x, text: "Der Grundpreis fehlt." }])],
         tipps: [`Setze x = ${x} ein.`, `${zz(g.p)} · ${x} + ${zz(g.g)}`],
         loesung: `T = ${zz(g.p)} · ${x} + ${zz(g.g)} = ${zz(g.p * x)} + ${zz(g.g)} = <b>${zz(e)} €</b>`,
+        sok: { art: "tarif", wo: g.n, grund: g.g, p: g.p, x, einheit: g.e },
       };
     }
     let a = nichtNull(-6, 9), b = nichtNull(-12, 12), x = nichtNull(-6, 6);
@@ -134,6 +137,7 @@ STATIONEN.push({
       html: `<p>Berechne den Wert des Terms für <b>x = ${zz(x)}</b>.</p><p class="gl">T = ${T}</p>`, geschichte: "einsetzen-" + art,
       felder: [fz("x", "Wert von T", e, fallen)],
       tipps: [`Ersetze jedes x durch ${kl(x)}.`, `Dann Reihenfolge: Klammer, Potenz, Punkt vor Strich.`], loesung: weg,
+      sok: { art, a, b, x },
     };
   },
 });
@@ -169,6 +173,7 @@ STATIONEN.push({
         fz("B", "Zahl ohne x", B, [{ wert: Math.abs(b) + Math.abs(d), text: "Das Zeichen vor einer Zahl gehört dazu." }, { wert: b - d, text: `Die Zahlen sind ${zz(b)} und ${zz(d)}.` }])],
       tipps: [`Die x-Glieder: ${zz(a)}x und ${zz(c)}x. Die Zahlen: ${zz(b)} und ${zz(d)}.`, `${zz(a)} + ${kl(c)} = ${zz(A)} und ${zz(b)} + ${kl(d)} = ${zz(B)}`],
       loesung: `${T} = <b>${lin(A, B)}</b>`,
+      sok: { art: "zusammen", glieder, a, b, c, d },
     };
   },
 });
@@ -198,30 +203,30 @@ STATIONEN.push({
   stolper: `Nicht nur das erste Glied malnehmen: 4 · (x + 3) = 4x + 12, nicht 4x + 3.`,
   neu() {
     const art = wahl(["faktor", "faktor", "minus", "rest", "zwei"]);
-    let T, A, B, fallen;
+    let T, A, B, fallen, sok;
     const a = nichtNull(-5, 6), b = nichtNull(-9, 9);
     if (art === "faktor") {
       let k; do k = nichtNull(-7, 8); while (Math.abs(k) === 1);
-      T = `${zz(k)} · (${lin(a, b)})`; A = k * a; B = k * b;
+      T = `${zz(k)} · (${lin(a, b)})`; A = k * a; B = k * b; sok = { art, k, a, b };
       fallen = { A: [{ wert: a, text: "Auch das x-Glied wird multipliziert." }], B: [{ wert: b, text: `Auch ${zz(b)} wird mit ${zz(k)} multipliziert.` }, { wert: -k * b, text: `${zz(k)} · ${kl(b)}: Achte auf die Vorzeichen.` }] };
     } else if (art === "minus") {
-      T = `− (${lin(a, b)})`; A = -a; B = -b;
+      T = `− (${lin(a, b)})`; A = -a; B = -b; sok = { art, a, b };
       fallen = { A: [{ wert: a, text: "Das Minus vor der Klammer dreht auch das Zeichen des x-Glieds." }], B: [{ wert: b, text: "Das Minus vor der Klammer dreht auch das Zeichen der Zahl." }] };
     } else if (art === "rest") {
       const m = nichtNull(-10, 12);
-      T = `${zz(m)} − (${lin(a, b)})`; A = -a; B = m - b;
+      T = `${zz(m)} − (${lin(a, b)})`; A = -a; B = m - b; sok = { art, m, a, b };
       fallen = { A: [{ wert: a, text: "Das Minus vor der Klammer dreht auch das Zeichen von x." }], B: [{ wert: m + b, text: `Das Minus gilt für die ganze Klammer: ${zz(m)} ${b < 0 ? "+" : "−"} ${zz(Math.abs(b))}.` }] };
     } else {
       const k = zufall(2, 5), n = nichtNull(-4, 4), c = nichtNull(-4, 5), d = nichtNull(-6, 6);
       T = `${k} · (${lin(a, b)}) ${n < 0 ? "−" : "+"} ${Math.abs(n)} · (${lin(c, d)})`;
-      A = k * a + n * c; B = k * b + n * d;
+      A = k * a + n * c; B = k * b + n * d; sok = { art, k, a, b, n, c, d };
       fallen = { A: [{ wert: k * a + Math.abs(n) * c, text: "Das Zeichen vor dem zweiten Faktor gehört dazu." }], B: [{ wert: k * b + Math.abs(n) * d, text: "Das Zeichen vor dem zweiten Faktor gehört dazu." }] };
     }
     return {
       html: `<p>Löse die Klammer auf und fasse zusammen. Ergebnis in der Form <b>□x + □</b>.</p><p class="gl">${T}</p>`, geschichte: "klammer-" + art,
       felder: [fz("A", "Zahl vor x", A, fallen.A), fz("B", "Zahl ohne x", B, fallen.B)],
       tipps: [art === "minus" || art === "rest" ? `Minus vor der Klammer: Alle Zeichen in der Klammer drehen sich um.` : `Multipliziere jedes Glied in der Klammer mit dem Faktor davor.`, `Zum Schluss x-Glieder und Zahlen getrennt zusammenfassen.`],
-      loesung: `${T} = <b>${lin(A, B)}</b>`,
+      loesung: `${T} = <b>${lin(A, B)}</b>`, sok,
     };
   },
 });
@@ -247,7 +252,7 @@ STATIONEN.push({
   stolper: `Bei −3x = 12 durch (−3) teilen, nicht durch 3: x = −4.`,
   neu() {
     const art = wahl(["plus", "plus", "minus", "negativ", "geteilt"]);
-    let x = nichtNull(-9, 12), a = zufall(2, 9), b = nichtNull(-15, 15), G, fallen, weg;
+    let x = nichtNull(-9, 12), a = zufall(2, 9), b = nichtNull(-15, 15), G, fallen, weg, sok;
     if (art === "negativ") a = -a;
     if (art === "geteilt") {
       const q = zufall(2, 6); x = q * nichtNull(-6, 8);
@@ -255,18 +260,20 @@ STATIONEN.push({
       G = `x : ${q} ${b < 0 ? "−" : "+"} ${Math.abs(b)} = ${zz(c)}`;
       fallen = [{ wert: (c - b) / q, text: `Am Ende wird nicht geteilt, sondern malgenommen: x : ${q} = ${zz(c - b)} heißt x = ${zz(c - b)} · ${q}.` }, { wert: (c + b) * q, text: `Gegenrechnung: ${b < 0 ? "+" : "−"} ${Math.abs(b)} auf beiden Seiten.` }];
       weg = rechenweg([[G, `${b < 0 ? "+" : "−"} ${Math.abs(b)}`], [`x : ${q} = ${zz(c - b)}`, `· ${q}`], [`x = ${zz(x)}`, ""]]);
+      sok = { art, q, b, c, x };
     } else {
       const c = a * x + b;
       G = `${lin(a, b)} = ${zz(c)}`;
       fallen = [{ wert: (c + b) / a, text: `Gegenrechnung: ${b < 0 ? "+" : "−"} ${Math.abs(b)}, nicht ${b < 0 ? "−" : "+"} ${Math.abs(b)}.` }, { wert: (c - b) * a, text: `Am Ende durch ${zz(a)} teilen, nicht malnehmen.` }, { wert: (c - b) / -a, text: `Durch die Zahl vor x mit ihrem Vorzeichen teilen: : ${kl(a)}.` }, { wert: c - b - a, text: `${zz(a)}x heißt ${zz(a)} · x. Darum am Ende teilen.` }];
       weg = rechenweg([[G, `${b < 0 ? "+" : "−"} ${Math.abs(b)}`], [`${zz(a)}x = ${zz(c - b)}`, `: ${kl(a)}`], [`x = ${zz(x)}`, ""]]);
+      sok = { art, a, b, c, x };
     }
     const links = G.split(" = ")[0], rechts = G.split(" = ")[1];
     return {
       html: `<p>Löse die Gleichung.</p><p class="gl">${G}</p>`, geschichte: "waage-" + art, bild: waage(links, rechts),
       felder: [fz("x", "x =", x, fallen)],
       tipps: [`Erst die Zahl ohne x auf die andere Seite: ${b < 0 ? "+" : "−"} ${Math.abs(b)} auf beiden Seiten.`, art === "geteilt" ? `Dann beide Seiten mal ${G.split(" : ")[1].split(" ")[0]}.` : `Dann beide Seiten durch ${kl(a)} teilen.`],
-      loesung: `${weg} Probe: Einsetzen ergibt auf beiden Seiten ${rechts}.`,
+      loesung: `${weg} Probe: Einsetzen ergibt auf beiden Seiten ${rechts}.`, sok,
     };
   },
 });
@@ -291,14 +298,15 @@ STATIONEN.push({
   merke: `Reihenfolge: Klammern auflösen, x-Glieder auf eine Seite, Zahlen auf die andere, durch die Zahl vor x teilen. Probe in der <b>Ausgangsgleichung</b>.`,
   stolper: `Beim Hinüberbringen ändert sich das Zeichen, weil auf beiden Seiten abgezogen oder addiert wird. Wer nur „rüberschiebt“, vergisst das leicht.`,
   neu() {
-    let a, c, b, d, x, G, fallen, schritte;
+    let a, c, b, d, x, G, fallen, schritte, sok;
     const mitK = Math.random() < 0.35;
     do { a = nichtNull(-6, 9); c = nichtNull(-6, 9); b = nichtNull(-15, 15); x = nichtNull(-8, 9); } while (a === c);
     if (mitK) {
       const k = zufall(2, 5), m = nichtNull(-6, 6); a = k; b = k * m;
       d = a * x + b - c * x;
       G = `${k} · (x ${m < 0 ? "−" : "+"} ${Math.abs(m)}) = ${lin(c, d)}`;
-    } else { d = a * x + b - c * x; G = `${lin(a, b)} = ${lin(c, d)}`; }
+      sok = { art: "klammer", k, m, a, b, c, d, x };
+    } else { d = a * x + b - c * x; G = `${lin(a, b)} = ${lin(c, d)}`; sok = { art: "einfach", a, b, c, d, x }; }
     fallen = [{ wert: (d - b) / (a + c), text: `Wenn ${zz(c)}x auf die andere Seite soll, wird es auf beiden Seiten abgezogen: ${zz(a)}x − ${kl(c)}x.` },
       { wert: (d + b) / (a - c), text: `Die Zahl ${zz(b)} kommt mit der Gegenrechnung auf die andere Seite: ${zz(d)} − ${kl(b)}.` },
       { wert: -x, text: "Das Vorzeichen stimmt nicht. Mach die Probe." }];
@@ -308,7 +316,7 @@ STATIONEN.push({
       html: `<p>Löse die Gleichung.</p><p class="gl">${G}</p>`, geschichte: "beide" + (mitK ? "-k" : ""),
       felder: [fz("x", "x =", x, fallen)],
       tipps: [mitK ? `Klammer zuerst auflösen: ${lin(a, b)}.` : `Bring ${lin(c, 0)} auf die linke Seite: ${c < 0 ? "+" : "−"} ${Math.abs(c) === 1 ? "" : Math.abs(c)}x auf beiden Seiten.`, `Links bleibt ${lin(a - c, b)}. Dann wie bei der Waage.`],
-      loesung: `${schritte} Probe: Links und rechts ergibt sich ${zz(a * x + b)}.`,
+      loesung: `${schritte} Probe: Links und rechts ergibt sich ${zz(a * x + b)}.`, sok,
     };
   },
 });
@@ -321,36 +329,36 @@ function textAufgabe() {
     const wort = { 2: "Verdopple", 3: "Verdreifache", 4: "Vervierfache", 5: "Verfünffache", 6: "Versechsfache" }[k];
     return { g, x, satz: `Denke dir eine Zahl. ${wort} sie und addiere ${m}. Du erhältst ${e}. Wie heißt die Zahl?`, x0: "x = die gedachte Zahl",
       opt: [`${k}x + ${m} = ${e}`, `${k}(x + ${m}) = ${e}`, `x + ${k} + ${m} = ${e}`, `${k}x = ${e} + ${m}`], f: ["Erst wird verdoppelt (usw.), dann addiert. Die Klammer hieße: erst addieren, dann vervielfachen.", `„${wort}“ heißt mal ${k}, nicht plus ${k}.`, `Die ${m} wird zur Zahl addiert, nicht zum Ergebnis.`],
-      falle: [{ wert: (e + m) / k, text: `Gegenrechnung zu + ${m} ist − ${m}.` }, { wert: e / k - m, text: "Erst die addierte Zahl abziehen, dann teilen." }], einheit: "" };
+      falle: [{ wert: (e + m) / k, text: `Gegenrechnung zu + ${m} ist − ${m}.` }, { wert: e / k - m, text: "Erst die addierte Zahl abziehen, dann teilen." }], einheit: "", sok: { k, m, e, wort } };
   }
   if (g === "alter") {
     const x = zufall(6, 16), d = zufall(2, 6), s = 2 * x + d;
     return { g, x, satz: `Lea ist ${d} Jahre älter als ihr Bruder. Zusammen sind sie ${s} Jahre alt. Wie alt ist der Bruder?`, x0: "x = Alter des Bruders",
       opt: [`x + (x + ${d}) = ${s}`, `x + ${d} = ${s}`, `${d}x = ${s}`, `x + (x − ${d}) = ${s}`], f: ["Das ist nur Leas Alter. Zusammen heißt: Bruder plus Lea.", `„${d} Jahre älter“ heißt + ${d}, nicht mal ${d}.`, "Lea ist älter, also x + " + d + "."],
-      falle: [{ wert: s - d, text: "Das sind beide zusammen ohne den Altersunterschied. Es sind aber zwei Personen: 2x." }, { wert: (s + d) / 2, text: "Das ist Leas Alter, gefragt ist der Bruder." }], einheit: "Jahre" };
+      falle: [{ wert: s - d, text: "Das sind beide zusammen ohne den Altersunterschied. Es sind aber zwei Personen: 2x." }, { wert: (s + d) / 2, text: "Das ist Leas Alter, gefragt ist der Bruder." }], einheit: "Jahre", sok: { d, s } };
   }
   if (g === "rechteck") {
     const x = zufall(3, 14), d = zufall(2, 8), u = 2 * x + 2 * (x + d);
     return { g, x, satz: `Ein Rechteck ist ${d} cm länger als breit. Sein Umfang beträgt ${u} cm. Wie breit ist es?`, x0: "x = Breite in cm",
       opt: [`2x + 2(x + ${d}) = ${u}`, `x + (x + ${d}) = ${u}`, `x · (x + ${d}) = ${u}`, `2x + ${d} = ${u}`], f: ["Der Umfang enthält jede Seite zweimal.", "Das wäre der Flächeninhalt. Der Umfang ist die Summe aller Seiten.", "Es gibt zwei Breiten und zwei Längen: 2x + 2(x + " + d + ")."],
-      falle: [{ wert: (u - d) / 2, text: "Der Umfang enthält vier Seiten, zwei Breiten und zwei Längen." }, { wert: x + d, text: "Das ist die Länge. Gefragt ist die Breite." }], einheit: "cm" };
+      falle: [{ wert: (u - d) / 2, text: "Der Umfang enthält vier Seiten, zwei Breiten und zwei Längen." }, { wert: x + d, text: "Das ist die Länge. Gefragt ist die Breite." }], einheit: "cm", sok: { d, u } };
   }
   if (g === "kino") {
     const n = zufall(2, 5), x = zufall(6, 12), p = zufall(3, 7), s = n * x + p;
     return { g, x, satz: `${n} Kinokarten und eine Tüte Popcorn für ${p} € kosten zusammen ${s} €. Was kostet eine Karte?`, x0: "x = Preis einer Karte in €",
       opt: [`${n}x + ${p} = ${s}`, `${n}(x + ${p}) = ${s}`, `x + ${p} = ${s}`, `${n}x = ${s} + ${p}`], f: ["Das Popcorn wird nur einmal gekauft, nicht zu jeder Karte.", `Es sind ${n} Karten: ${n}x.`, "Das Popcorn ist im Gesamtpreis enthalten. Es gehört auf die Seite mit den Karten."],
-      falle: [{ wert: (s + p) / n, text: "Der Popcornpreis wird abgezogen, nicht addiert." }, { wert: s / n - p, text: "Erst den Popcornpreis abziehen, dann durch die Zahl der Karten teilen." }], einheit: "€" };
+      falle: [{ wert: (s + p) / n, text: "Der Popcornpreis wird abgezogen, nicht addiert." }, { wert: s / n - p, text: "Erst den Popcornpreis abziehen, dann durch die Zahl der Karten teilen." }], einheit: "€", sok: { n, p, s } };
   }
   if (g === "teilen") {
     const x = zufall(8, 30), d = zufall(3, 10), s = x + (x + d) + 2 * x;
     return { g, x, satz: `Drei Geschwister teilen ${s} €. Die Mittlere bekommt ${d} € mehr als die Jüngste, der Älteste doppelt so viel wie die Jüngste. Wie viel bekommt die Jüngste?`, x0: "x = Anteil der Jüngsten in €",
       opt: [`x + (x + ${d}) + 2x = ${s}`, `x + ${d} + 2 = ${s}`, `x + (x + ${d}) + (x + 2) = ${s}`, `3x + ${d} = ${s}`], f: ["Es sind drei Anteile, und „doppelt so viel“ heißt 2x.", "„Doppelt so viel“ heißt 2 · x, nicht x + 2.", "Der Älteste bekommt 2x, also zusammen 4x + " + d + "."],
-      falle: [{ wert: (s - d) / 3, text: "Der Älteste bekommt 2x. Zusammen sind es x + x + 2x = 4x." }], einheit: "€" };
+      falle: [{ wert: (s - d) / 3, text: "Der Älteste bekommt 2x. Zusammen sind es x + x + 2x = 4x." }], einheit: "€", sok: { d, s } };
   }
   const w = zufall(3, 8), x = zufall(12, 25) * 5, z = zufall(4, 12), s = x + w * z;
   return { g, x, satz: `Ben hat schon Geld gespart. Er legt ${w} Wochen lang jede Woche ${z} € dazu und hat dann ${s} € für ein Fahrrad. Wie viel hatte er am Anfang?`, x0: "x = Erspartes am Anfang in €",
     opt: [`x + ${w} · ${z} = ${s}`, `${w}x + ${z} = ${s}`, `x · ${w} + ${z} = ${s}`, `x = ${s} + ${w} · ${z}`], f: ["Das Ersparte ist einmal da. Jede Woche kommen " + z + " € dazu.", "Das Ersparte wird nicht vervielfacht.", "Zum Anfangsbetrag kommt etwas dazu. Er ist also kleiner als " + s + " €."],
-    falle: [{ wert: s + w * z, text: "Am Anfang war es weniger: Das Dazugelegte wird abgezogen." }, { wert: s - z, text: `Es sind ${w} Wochen mit je ${z} €.` }], einheit: "€" };
+    falle: [{ wert: s + w * z, text: "Am Anfang war es weniger: Das Dazugelegte wird abgezogen." }, { wert: s - z, text: `Es sind ${w} Wochen mit je ${z} €.` }], einheit: "€", sok: { w, z, s } };
 }
 STATIONEN.push({
   id: "g-text", titel: "Vom Text zur Gleichung", ziel: 4,
@@ -380,6 +388,7 @@ STATIONEN.push({
       felder: [fz("x", `Lösung${t.einheit ? " in " + t.einheit : ""}`, t.x, t.falle)],
       tipps: [`${t.x0}. Übersetze den Text Satz für Satz.`, `Die Gleichung lautet ${t.opt[0]}.`],
       loesung: `${t.opt[0]}, also x = <b>${zz(t.x)}</b>${t.einheit ? " " + t.einheit : ""}.`,
+      sok: { art: t.g, x: t.x, einheit: t.einheit, ...t.sok },
     };
   },
 });
@@ -389,5 +398,10 @@ STATIONEN.push({
   id: "g-mix", titel: "Gemischte Aufgaben", ziel: 8,
   merke: `Erst erkennen, was verlangt ist: einsetzen, zusammenfassen, Klammern auflösen oder eine Gleichung lösen. Bei Gleichungen immer die Probe.`,
   stolper: `Die häufigsten Fehler: ein Vorzeichen beim Hinüberbringen und das Minus vor einer Klammer.`,
-  neu() { return wahl(STATIONEN.filter((s) => s.id !== "g-mix")).neu(); },
+  neu() {
+    const quelle = wahl(STATIONEN.filter((s) => s.id !== "g-mix"));
+    const a = quelle.neu();
+    a.herkunft = quelle.id;
+    return a;
+  },
 });

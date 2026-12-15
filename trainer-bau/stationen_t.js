@@ -4,6 +4,8 @@
    merke, stolper, neu() → Aufgabe, ziel (Serie richtig in Folge)
    Winkel im Gradmaß. Längen auf eine Stelle, Winkel auf ein Zehntelgrad,
    Verhältnisse auf zwei Stellen; Brüche wie 3/5 gelten auch.
+   sok: die gewürfelten Größen für das Gespräch mit Sokrates
+   (public/trainer/sokrates-trigonometrie.js); t-mix setzt a.herkunft.
    ============================================================ */
 const STATIONEN = [];
 
@@ -99,7 +101,8 @@ STATIONEN.push({
     const d = zufallsDreieck(), w = Math.random() < 0.5 ? 0 : 1, R = rollen(w);
     const sn = { a: d.namen[0].toLowerCase(), b: d.namen[1].toLowerCase(), c: d.namen[2].toLowerCase() };
     const wn = w === 0 ? "α" : "β", ecke = d.namen[w];
-    const bild = dreieck({ ...d, k: zufall(4, 16) / 10, winkel: w });
+    const kf = zufall(4, 16) / 10, bild = dreieck({ ...d, k: kf, winkel: w });
+    const sokD = { w, namen: d.namen, fx: d.fx, fy: d.fy, k: kf };
     if (Math.random() < 0.6) {
       const was = wahl(["gk", "ak", "h", "gk", "ak"]);
       const wort = { gk: "Gegenkathete", ak: "Ankathete", h: "Hypotenuse" }[was];
@@ -112,6 +115,7 @@ STATIONEN.push({
           falsch: (i) => { const s = ["a", "b", "c"][i]; return s === R.h ? "Das ist die Hypotenuse: Sie liegt dem rechten Winkel gegenüber." : s === R.gk ? `Diese Seite liegt ${wn} gegenüber: die Gegenkathete.` : `Diese Seite berührt ${wn}: die Ankathete.`; } },
         tipps: [`Die Hypotenuse liegt dem rechten Winkel bei ${d.namen[2]} gegenüber.`, `Welche Kathete berührt die Ecke ${ecke} nicht?`],
         loesung: `Hypotenuse ${sn[R.h]}, Gegenkathete von ${wn}: ${sn[R.gk]}, Ankathete von ${wn}: ${sn[R.ak]}. Gesucht war die ${wort}: <b>${sn[R[was]]}</b>.`,
+        sok: { v: "seite", was, ...sokD },
       };
     }
     const fn = wahl(["sin", "cos", "tan"]);
@@ -126,6 +130,7 @@ STATIONEN.push({
       auswahl: { label: `${fn} ${wn} =`, optionen: opt, richtig, falsch: (i) => `Dieser Bruch ist ${namen[i]}. ${fn === "sin" ? "Sinus: Gegenkathete durch Hypotenuse." : fn === "cos" ? "Kosinus: Ankathete durch Hypotenuse." : "Tangens: Gegenkathete durch Ankathete."}` },
       tipps: [`Gegenkathete von ${wn}: ${sn[R.gk]}, Ankathete: ${sn[R.ak]}, Hypotenuse: ${sn[R.h]}.`, fn === "sin" ? "sin = Gegenkathete / Hypotenuse" : fn === "cos" ? "cos = Ankathete / Hypotenuse" : "tan = Gegenkathete / Ankathete"],
       loesung: `${fn} ${wn} = <b>${opt[richtig]}</b>`,
+      sok: { v: "bruch", fn, ...sokD },
     };
   },
 });
@@ -169,6 +174,7 @@ STATIONEN.push({
         { wert: AK / GK, text: `Für ${wn} ist ${d.namen[{ a: 0, b: 1 }[R.gk]].toLowerCase()} die Gegenkathete. Du hast die Katheten vertauscht.` }])],
       tipps: [`Zu ${wn}: Gegenkathete ${d.namen[{ a: 0, b: 1 }[R.gk]].toLowerCase()}, Ankathete ${d.namen[{ a: 0, b: 1 }[R.ak]].toLowerCase()}, Hypotenuse ${d.namen[2].toLowerCase()}.`, fn === "sin" ? "sin = GK : H" : fn === "cos" ? "cos = AK : H" : "tan = GK : AK"],
       loesung: `${fn} ${wn} = ${kz(fn === "cos" ? AK : GK, 1)} : ${kz(fn === "tan" ? AK : h, 1)} ≈ <b>${k2(wert)}</b>`,
+      sok: { p, q, h, w, fn, namen: d.namen, fx: d.fx, fy: d.fy },
     };
   },
 });
@@ -225,6 +231,7 @@ STATIONEN.push({
         { wert: Math.sqrt(Math.abs(g * g - (anders * anders))), text: "Mit Pythagoras geht es erst, wenn zwei Seiten bekannt sind." }])],
       tipps: [`Zu ${wn}: ${label[geg]} ist die ${wort[geg]}, gesucht ist die ${wort[ges]}. Welche Funktion verbindet beide?`, `${gl}`],
       loesung: rechenweg([[gl, ""], [imNenner ? `x = ${kz(g, 1)} : ${fn} ${alpha}°` : `x = ${kz(g, 1)} · ${fn} ${alpha}°`, ""], [`x ≈ <b>${k1(x)} cm</b>`, ""]]),
+      sok: { alpha, w, fall, g, namen: d.namen, fx: d.fx, fy: d.fy },
     };
   },
 });
@@ -275,6 +282,7 @@ STATIONEN.push({
       felder: [winkelF("x", `${zn} in Grad`, ziel, fallen)],
       tipps: [`Zu ${wn}: ${sname(s1)} ist die ${{ gk: "Gegenkathete", ak: "Ankathete" }[s1]}, ${sname(s2)} die ${{ h: "Hypotenuse", ak: "Ankathete" }[s2]}. Also ${fn}.`, `${wn} = ${fn}⁻¹(${kz(v1, 1)} : ${kz(v2, 1)})${zweiter ? `, dann ${zn} = 90° − ${wn}` : ""}`],
       loesung: rechenweg([[`${fn} ${wn} = ${kz(v1, 1)} : ${kz(v2, 1)}`, ""], [`${wn} = ${fn}⁻¹(${kz(v1, 1)} : ${kz(v2, 1)}) ≈ ${k1(a)}°`, ""], ...(zweiter ? [[`${zn} = 90° − ${k1(a)}° ≈ <b>${k1(90 - a)}°</b>`, ""]] : [[`${wn} ≈ <b>${k1(a)}°</b>`, ""]])]),
+      sok: { w, fall, v1, v2, zweiter, namen: d.namen, fx: d.fx, fy: d.fy },
     };
   },
 });
@@ -306,13 +314,15 @@ STATIONEN.push({
         return { html: `<p>Eine ${kz(L, 1)} m lange Leiter lehnt an einer Wand und reicht ${kz(h, 1)} m hoch. Unter welchem Winkel steht sie zum Boden? Auf ein Zehntelgrad.</p>`, geschichte: art,
           bild: dreieck({ k: tanG(w), winkel: 0, wtext: "α = ?", seiten: { a: kz(h, 1) + " m", b: "", c: "Leiter " + kz(L, 1) + " m" }, farbe: { a: "a", c: "b" }, ohneNamen: true }),
           felder: [winkelF("x", "Winkel in Grad", w, [{ wert: acosG(h / L), text: "Die Höhe liegt dem Winkel am Boden gegenüber: Gegenkathete und Hypotenuse, also Sinus." }, { wert: atanG(h / L), text: "Die Leiter ist die Hypotenuse. Mit ihr gehört der Sinus." }, { wert: Math.asin(h / L), text: RAD }])],
-          tipps: ["Höhe = Gegenkathete, Leiter = Hypotenuse.", `α = sin⁻¹(${kz(h, 1)} : ${kz(L, 1)})`], loesung: `α = sin⁻¹(${kz(h, 1)} : ${kz(L, 1)}) ≈ <b>${k1(w)}°</b>` };
+          tipps: ["Höhe = Gegenkathete, Leiter = Hypotenuse.", `α = sin⁻¹(${kz(h, 1)} : ${kz(L, 1)})`], loesung: `α = sin⁻¹(${kz(h, 1)} : ${kz(L, 1)}) ≈ <b>${k1(w)}°</b>`,
+          sok: { v: art, L, h } };
       }
       const hoch = art === "leiter-h", x = hoch ? L * sinG(a) : L * cosG(a);
       return { html: `<p>Eine ${kz(L, 1)} m lange Leiter lehnt unter ${a}° zum Boden an einer Wand. ${hoch ? "Wie hoch reicht sie?" : "Wie weit steht ihr Fuß von der Wand weg?"} Runde auf eine Stelle nach dem Komma.</p>`, geschichte: art,
         bild: dreieck({ k: tanG(a), winkel: 0, wtext: a + "°", seiten: { a: hoch ? "h = ?" : "", b: hoch ? "" : "x = ?", c: "Leiter " + kz(L, 1) + " m" }, farbe: hoch ? { a: "a", c: "b" } : { b: "a", c: "b" }, ohneNamen: true }),
         felder: [laenge("x", hoch ? "Höhe in m" : "Abstand in m", x, [{ wert: hoch ? L * cosG(a) : L * sinG(a), text: hoch ? "Die Höhe liegt dem Winkel gegenüber: Sinus." : "Der Abstand liegt am Winkel an: Kosinus." }, { wert: hoch ? L / sinG(a) : L / cosG(a), text: "Die Leiter ist die Hypotenuse. Hier wird malgenommen." }, { wert: L * (hoch ? Math.sin(a) : Math.cos(a)), text: RAD }])],
-        tipps: [hoch ? "Höhe = Gegenkathete, Leiter = Hypotenuse." : "Abstand = Ankathete, Leiter = Hypotenuse.", hoch ? `h = ${kz(L, 1)} · sin ${a}°` : `x = ${kz(L, 1)} · cos ${a}°`], loesung: `${hoch ? `h = ${kz(L, 1)} · sin ${a}°` : `x = ${kz(L, 1)} · cos ${a}°`} ≈ <b>${k1(x)} m</b>` };
+        tipps: [hoch ? "Höhe = Gegenkathete, Leiter = Hypotenuse." : "Abstand = Ankathete, Leiter = Hypotenuse.", hoch ? `h = ${kz(L, 1)} · sin ${a}°` : `x = ${kz(L, 1)} · cos ${a}°`], loesung: `${hoch ? `h = ${kz(L, 1)} · sin ${a}°` : `x = ${kz(L, 1)} · cos ${a}°`} ≈ <b>${k1(x)} m</b>`,
+        sok: { v: art, L, a } };
     }
     if (art === "rampe-w") {
       const p = wahl([6, 8, 10, 12, 15, 18, 20, 25]), w = atanG(p / 100);
@@ -320,14 +330,16 @@ STATIONEN.push({
       return { html: `<p>${was} hat eine Steigung von ${p} %. Wie groß ist der Steigungswinkel? Auf ein Zehntelgrad.</p>`, geschichte: art,
         bild: dreieck({ k: Math.max(0.3, p / 100 * 2.5), winkel: 0, wtext: "α = ?", seiten: { a: p + " m", b: "100 m", c: "" }, farbe: { a: "a", b: "b" }, ohneNamen: true }),
         felder: [winkelF("x", "Winkel in Grad", w, [{ wert: p, text: "Prozent sind kein Winkel: tan α = Höhe : waagerechter Weg." }, { wert: asinG(p / 100), text: "Die 100 m sind waagerecht gemessen, also die Ankathete: Tangens." }, { wert: (p / 100) * 90, text: "100 % sind nicht 90°. Rechne mit tan⁻¹." }, { wert: Math.atan(p / 100), text: RAD }])],
-        tipps: [`${p} % heißt: ${p} m hoch auf 100 m waagerecht.`, `α = tan⁻¹(${p} : 100)`], loesung: `α = tan⁻¹(${kz(p / 100, 2)}) ≈ <b>${k1(w)}°</b>` };
+        tipps: [`${p} % heißt: ${p} m hoch auf 100 m waagerecht.`, `α = tan⁻¹(${p} : 100)`], loesung: `α = tan⁻¹(${kz(p / 100, 2)}) ≈ <b>${k1(w)}°</b>`,
+        sok: { v: art, p, was } };
     }
     if (art === "rampe-p") {
       const a = zufall(2, 14), p = tanG(a) * 100;
       return { html: `<p>Ein Weg steigt unter ${a}° an. Wie viel Prozent Steigung sind das? Runde auf eine Stelle nach dem Komma.</p>`, geschichte: art,
         bild: dreieck({ k: Math.max(0.3, tanG(a) * 2.5), winkel: 0, wtext: a + "°", seiten: { a: "Höhe", b: "100 m", c: "" }, farbe: { a: "a", b: "b" }, ohneNamen: true }),
         felder: [laenge("x", "Steigung in %", p, [{ wert: sinG(a) * 100, text: "Steigung bezieht sich auf den waagerechten Weg: Tangens, nicht Sinus." }, { wert: tanG(a), text: "Das ist tan α. Mal 100 ergibt Prozent." }, { wert: (a / 90) * 100, text: "Winkel und Prozent sind nicht proportional. Rechne mit tan." }])],
-        tipps: ["Steigung = Höhe : waagerechter Weg = tan α.", `tan ${a}° · 100`], loesung: `tan ${a}° ≈ ${kz(tanG(a), 4)}, also <b>${k1(p)} %</b>` };
+        tipps: ["Steigung = Höhe : waagerechter Weg = tan α.", `tan ${a}° · 100`], loesung: `tan ${a}° ≈ ${kz(tanG(a), 4)}, also <b>${k1(p)} %</b>`,
+        sok: { v: art, a } };
     }
     if (art === "baum") {
       const e = zufall(12, 40), a = zufall(20, 55), aug = wahl([1.5, 1.6, 1.7]), h = e * tanG(a) + aug;
@@ -335,20 +347,23 @@ STATIONEN.push({
       return { html: `<p>Du stehst ${e} m vor ${ding[0]} und siehst ${ding[2]} unter einem Höhenwinkel von ${a}°. Deine Augen sind ${kz(aug, 1)} m über dem Boden. Wie hoch ist ${ding[1]}? Auf eine Stelle nach dem Komma.</p>`, geschichte: art + "-" + ding[1].split(" ")[1],
         bild: `<svg class="fig" viewBox="0 0 380 200" role="img" aria-label="Höhenwinkel"><line class="l" x1="20" y1="180" x2="360" y2="180"/><line class="b" x1="70" y1="150" x2="300" y2="150"/><line class="a" x1="300" y1="150" x2="300" y2="35"/><line class="c" x1="70" y1="150" x2="300" y2="35"/><line class="l" x1="70" y1="150" x2="70" y2="180"/><line class="l" x1="300" y1="150" x2="300" y2="180"/><circle cx="70" cy="146" r="5" class="pt"/><path d="M110,150 A40,40 0 0 0 106,132" class="c"/><text x="124" y="144" class="tc">${a}°</text><text x="185" y="168" text-anchor="middle" class="tb">${e} m</text><text x="312" y="95" class="ta">?</text><text x="56" y="170" text-anchor="end" class="tl">${kz(aug, 1)} m</text></svg>`,
         felder: [laenge("x", "Höhe in m", h, [{ wert: e * tanG(a), text: "Das ist nur der Teil über Augenhöhe. Die Augenhöhe kommt dazu." }, { wert: e * sinG(a) + aug, text: "Der Abstand ist waagerecht, also die Ankathete: Tangens." }, { wert: e / tanG(a) + aug, text: "Gegenkathete = Ankathete · tan α, hier wird malgenommen." }, { wert: e * Math.tan(a) + aug, text: RAD }])],
-        tipps: ["Über Augenhöhe: Gegenkathete zum Höhenwinkel, der Abstand ist die Ankathete.", `x = ${e} · tan ${a}°, dann + ${kz(aug, 1)} m`], loesung: rechenweg([[`x = ${e} · tan ${a}° ≈ ${kz(e * tanG(a), 2)} m`, ""], [`h = x + ${kz(aug, 1)} ≈ <b>${k1(h)} m</b>`, ""]]) };
+        tipps: ["Über Augenhöhe: Gegenkathete zum Höhenwinkel, der Abstand ist die Ankathete.", `x = ${e} · tan ${a}°, dann + ${kz(aug, 1)} m`], loesung: rechenweg([[`x = ${e} · tan ${a}° ≈ ${kz(e * tanG(a), 2)} m`, ""], [`h = x + ${kz(aug, 1)} ≈ <b>${k1(h)} m</b>`, ""]]),
+        sok: { v: art, e, a, aug, ding } };
     }
     if (art === "drachen") {
       const L = zufall(30, 120), a = zufall(30, 65), h = L * sinG(a);
       return { html: `<p>Ein Drachen hängt an einer straff gespannten, ${L} m langen Schnur. Die Schnur bildet mit dem Boden einen Winkel von ${a}°. In welcher Höhe fliegt der Drachen (von der Hand aus gemessen)? Auf eine Stelle nach dem Komma.</p>`, geschichte: art,
         bild: dreieck({ k: tanG(a), winkel: 0, wtext: a + "°", seiten: { a: "h = ?", b: "", c: "Schnur " + L + " m" }, farbe: { a: "a", c: "b" }, ohneNamen: true }),
         felder: [laenge("x", "Höhe in m", h, [{ wert: L * cosG(a), text: "Die Höhe liegt dem Winkel gegenüber: Sinus." }, { wert: L * tanG(a), text: "Die Schnur ist die Hypotenuse: Sinus, nicht Tangens." }, { wert: L * Math.sin(a), text: RAD }])],
-        tipps: ["Schnur = Hypotenuse, Höhe = Gegenkathete.", `h = ${L} · sin ${a}°`], loesung: `h = ${L} · sin ${a}° ≈ <b>${k1(h)} m</b>` };
+        tipps: ["Schnur = Hypotenuse, Höhe = Gegenkathete.", `h = ${L} · sin ${a}°`], loesung: `h = ${L} · sin ${a}° ≈ <b>${k1(h)} m</b>`,
+        sok: { v: art, L, a } };
     }
     const hT = zufall(8, 60), sch = zufall(5, 70), a = atanG(hT / sch);
     return { html: `<p>Ein ${hT} m hoher Turm wirft einen ${sch} m langen Schatten auf ebenen Boden. Unter welchem Winkel fallen die Sonnenstrahlen ein? Auf ein Zehntelgrad.</p>`, geschichte: art,
       bild: dreieck({ k: hT / sch, winkel: 0, wtext: "α = ?", seiten: { a: hT + " m", b: "Schatten " + sch + " m", c: "" }, farbe: { a: "a", b: "b" }, ohneNamen: true }),
       felder: [winkelF("x", "Winkel in Grad", a, [{ wert: atanG(sch / hT), text: "Turm und Schatten vertauscht: Die Turmhöhe liegt dem Winkel am Boden gegenüber." }, { wert: hT / sch, text: "Das ist tan α. Mit tan⁻¹ wird daraus der Winkel." }, { wert: Math.atan(hT / sch), text: RAD }])],
-      tipps: ["Turmhöhe = Gegenkathete, Schatten = Ankathete.", `α = tan⁻¹(${hT} : ${sch})`], loesung: `α = tan⁻¹(${hT} : ${sch}) ≈ <b>${k1(a)}°</b>` };
+      tipps: ["Turmhöhe = Gegenkathete, Schatten = Ankathete.", `α = tan⁻¹(${hT} : ${sch})`], loesung: `α = tan⁻¹(${hT} : ${sch}) ≈ <b>${k1(a)}°</b>`,
+      sok: { v: art, hT, sch } };
   },
 });
 
@@ -357,5 +372,10 @@ STATIONEN.push({
   id: "t-mix", titel: "Gemischte Aufgaben", ziel: 8,
   merke: `Immer gleich: rechten Winkel finden, Seiten zum Winkel benennen, Funktion wählen. Für Winkel die Umkehrfunktion.`,
   stolper: `Rechner auf DEG, und bei Seiten im Nenner teilen.`,
-  neu() { return wahl(STATIONEN.filter((s) => s.id !== "t-mix")).neu(); },
+  neu() {
+    const quelle = wahl(STATIONEN.filter((s) => s.id !== "t-mix"));
+    const a = quelle.neu();
+    a.herkunft = quelle.id;
+    return a;
+  },
 });

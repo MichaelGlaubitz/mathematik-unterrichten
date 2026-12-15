@@ -18,6 +18,8 @@
 
   WAS DAS GERÄT VERLÄSST: nichts. Der Lernstand bleibt im Browser
   (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.
+  Das Gespräch mit Sokrates (sokrates-kreis-und-koerper.js) entsteht auf dieser Seite und
+  geht nur über localStorage an sokrates.html, nicht ins Netz.
   ===========================================================================
 -->
 <style>
@@ -333,6 +335,8 @@ svg.fig .pb{fill:var(--teal)}
 <footer>Ohne Anmeldung · Lernstand bleibt auf diesem Gerät · <a href="./">alle Trainer</a> · mathematik-unterrichten.de</footer>
 </div>
 
+<script src="sokrates-trainer.js?v=ec945cf805"></script>
+<script src="sokrates-kreis-und-koerper.js?v=cbb7a88a88"></script>
 <script>
 "use strict";
 /* ============================================================
@@ -856,6 +860,7 @@ STATIONEN.push({
       felder,
       tipps: [d ? `Erst den Radius: r = ${kz(w, 1)} : 2 = ${kz(r, 1)} ${g.e}.` : `r = ${kz(r, 1)} ${g.e}.`, `u = 2 · π · r und A = π · r².`],
       loesung: rechenweg([...(d ? [[`r = ${kz(w, 1)} : 2 = ${kz(r, 1)} ${g.e}`, ""]] : []), ...(frage !== "A" ? [[`u = 2 · π · ${kz(r, 1)} ≈ <b>${k1(u)} ${g.e}</b>`, ""]] : []), ...(frage !== "u" ? [[`A = π · ${kz(r, 1)}² ≈ <b>${k1(A)} ${qe(g.e)}</b>`, ""]] : [])]),
+      sok: { d, r, frage, e: g.e },
     };
   },
 });
@@ -896,6 +901,7 @@ STATIONEN.push({
           fk("r", `Radius in ${g.e}`, r, [{ wert: u / PI, text: "u : π ergibt den Durchmesser. Für den Radius noch durch 2 teilen." }, { wert: u / 2, text: "Durch 2π teilen, nicht nur durch 2." }, { wert: Math.sqrt(u / PI), text: "Die Wurzel braucht man nur bei der Fläche." }])],
         tipps: [`u = 2 · π · r. Stelle nach r um.`, `r = ${kz(u, 1)} : (2 · π)`],
         loesung: rechenweg([[`r = u : (2π) = ${kz(u, 1)} : (2π)`, ""], [`r ≈ <b>${kz(Math.round(r * (g.n === "baum" ? 100 : 10)) / (g.n === "baum" ? 100 : 10), 2)} ${g.e}</b>`, ""]]),
+        sok: { art: "u", u, e: g.e, fein: g.n === "baum" },
       };
     }
     const fein = g.n === "baum", st = fein ? 2 : 1;
@@ -906,6 +912,7 @@ STATIONEN.push({
       felder: [{ ...fk("r", `${mitD ? "Durchmesser" : "Radius"} in ${g.e}`, mitD ? 2 * r : r, [{ wert: A / PI, text: "A : π ist erst r². Zieh noch die Wurzel." }, { wert: mitD ? r : 2 * r, text: mitD ? "Das ist der Radius. Der Durchmesser ist doppelt so lang." : "Das ist der Durchmesser. Gefragt ist der Radius." }, { wert: Math.sqrt(A) / PI, text: "Erst durch π teilen, dann die Wurzel ziehen." }, { wert: A / (2 * PI), text: "Die Fläche ist π · r², nicht 2 · π · r. Teile durch π und zieh die Wurzel." }]), ...(fein ? { tol: Math.max(0.0051, r * 0.002) } : {}) }],
       tipps: [`A = π · r². Erst durch π teilen.`, `r = √(${kz(A, st)} : π)${mitD ? ", danach d = 2r" : ""}`],
       loesung: rechenweg([[`r² = ${kz(A, st)} : π ≈ ${kz(A / PI, 4)}`, ""], [`r = √${kz(A / PI, 4)} ≈ ${mitD ? rf(r) : "<b>" + rf(r)} ${g.e}${mitD ? "" : "</b>"}`, ""], ...(mitD ? [[`d = 2r ≈ <b>${rf(2 * r)} ${g.e}</b>`, ""]] : [])]),
+      sok: { art, A, e: g.e, fein, st },
     };
   },
 });
@@ -948,6 +955,7 @@ STATIONEN.push({
         : fk("b", `Bogenlänge in ${g.e}`, b, [{ wert: 2 * PI * r, text: `Das ist der ganze Umfang. Nimm noch den Anteil ${alpha} : 360 mal.` }, { wert: q * PI * r, text: "Der Bogen kommt vom Umfang 2 · π · r. Die 2 fehlt." }, { wert: A, text: "Das ist die Fläche des Ausschnitts." }, { wert: (alpha / 180) * 2 * PI * r, text: "Der Vollkreis hat 360°, nicht 180°." }])],
       tipps: [`Anteil: ${alpha} : 360${Number.isInteger(360 / alpha) ? ` = 1/${360 / alpha}` : ""}.`, frage === "A" ? `A = ${alpha}/360 · π · ${kz(r, 1)}²` : `b = ${alpha}/360 · 2 · π · ${kz(r, 1)}`],
       loesung: frage === "A" ? `A = ${alpha}/360 · π · ${kz(r, 1)}² ≈ <b>${k1(A)} ${qe(g.e)}</b>` : `b = ${alpha}/360 · 2 · π · ${kz(r, 1)} ≈ <b>${k1(b)} ${g.e}</b>`,
+      sok: { alpha, r, e: g.e, frage },
     };
   },
 });
@@ -1006,6 +1014,7 @@ STATIONEN.push({
       felder: [feld],
       tipps: [d ? `Erst den Radius: r = ${kz(2 * r, 2)} : 2 = ${kz(r, 2)} ${g.e}.` : `r = ${kz(r, 2)} ${g.e}, h = ${kz(h, 2)} ${g.e}.`, art === "M" ? "M = 2 · π · r · h" : art === "O" ? "O = Kreis(e) + Mantel" : "V = π · r² · h"],
       loesung: weg,
+      sok: { r, h, d, e: g.e, art, offen: !!g.offen, n: g.n },
     };
   },
 });
@@ -1057,6 +1066,7 @@ STATIONEN.push({
       felder: [feld],
       tipps: [art === "V" ? "V = ⅓ · π · r² · h" : "Erst s mit Pythagoras: s = √(r² + h²).", art === "V" ? `⅓ · π · ${kz(r * r, 2)} · ${kz(h, 2)}` : art === "s" ? `s = √(${kz(r * r, 2)} + ${kz(h * h, 2)})` : art === "M" ? "Dann M = π · r · s." : "Dann O = π · r² + π · r · s."],
       loesung: weg,
+      sok: { r, h, e: g.e, art, n: g.n },
     };
   },
 });
@@ -1105,6 +1115,7 @@ STATIONEN.push({
       felder: [feld],
       tipps: [d ? `Erst den Radius: r = ${kz(w, 2)} : 2 = ${kz(r, 2)} ${g.e}.` : `r = ${kz(r, 2)} ${g.e}.`, art === "O" ? "O = 4 · π · r²" : "V = ⁴⁄₃ · π · r³"],
       loesung: weg,
+      sok: { r, d, e: g.e, art, n: g.n },
     };
   },
 });
@@ -1114,7 +1125,12 @@ STATIONEN.push({
   id: "k-mix", titel: "Gemischte Aufgaben", ziel: 8,
   merke: `Erst klären: Welcher Körper? Was ist gegeben, Radius oder Durchmesser? Was ist gefragt, Volumen, Fläche oder Länge?`,
   stolper: `Die Einheit verrät die Formel: cm³ braucht drei Längen (r · r · h oder r³), cm² zwei.`,
-  neu() { return wahl(STATIONEN.filter((s) => s.id !== "k-mix")).neu(); },
+  neu() {
+    const quelle = wahl(STATIONEN.filter((s) => s.id !== "k-mix"));
+    const a = quelle.neu();
+    a.herkunft = quelle.id;
+    return a;
+  },
 });
 
 /* ============================================================
@@ -1316,6 +1332,7 @@ function neueAufgabe() {
     ${sokratesBereit() ? `<div class="leiste sokrates-leiste"><button type="button" id="sokrates">🏛 Mit Sokrates lösen</button><span class="klein leise">Sokrates führt dich mit Fragen durch genau diese Aufgabe.</span></div>` : ""}
     <div id="tipps"></div><div id="meldung"></div>`;
   $("#uebung").innerHTML = html;
+  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;
   for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
     $("#f-auswahl").value = b.dataset.i;
     for (const x of $("#uebung").querySelectorAll(".wahl")) x.classList.toggle("an", x === b);
@@ -1446,5 +1463,6 @@ let zuletzt = null;
 try { zuletzt = localStorage.getItem("mu-kreis-und-koerper-zuletzt"); } catch {}
 oeffne(zuletzt || STATIONEN[0].id, false);
 </script>
+<script src="sokrates-sichtbar.js?v=6855e09df5"></script>
 </body>
 </html>
