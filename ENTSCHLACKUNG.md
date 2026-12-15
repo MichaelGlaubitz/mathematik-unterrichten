@@ -177,6 +177,33 @@ Blogbeiträge den Text in eine 98 px schmale Spalte.
 - **Übersicht** `/trainer/` nach Klasse 7, Klasse 10 und Oberstufe, die
   Schülerseite `/schueler/` nennt alle acht Trainer.
 
+## Nachtrag: Trainer für Klasse 5 und 6, mit Sokrates (15.12.2026)
+
+- **Neue Trainer**, gebaut wie oben aus `trainer-bau/stationen_<n|f|b|d>.js`:
+  - Klasse 5: **Natürliche Zahlen**, **Umfang und Flächeninhalt**
+  - Klasse 6: **Brüche**, **Dezimalzahlen**
+  Je fünf Stationen und eine gemischte.
+- **Sokrates ja, KI nein**: Ein Eintrag `sokrates: "<datei>.js"` in
+  `kapitel.mjs` lässt den Knopf „Mit Sokrates durchdenken“ stehen und bindet
+  `sokrates-trainer.js` und die Kapiteldatei
+  `public/trainer/sokrates-<kapitel>.js` ein. Darin steht je Station ein
+  Gesprächsbaukasten mit eigener GeoGebra-Zeichnung (Bruchstreifen,
+  Flächenmodell, Einheitentreppe, Stellenwerttafel …). Die KI-Rückmeldung
+  baut `baue_klasse.mjs` bei allen Trainern weiter aus; der Bau bricht ab,
+  wenn davon etwas übrig bleibt.
+- **Eingaben**: `tausenderPunkt: true` (Klasse 5) lässt „12.500“ als zwölftausendfünfhundert
+  gelten, `gemischteZahl: true` (Brüche) lässt „1 3/4“ zu.
+- **Übersicht** `/trainer/` hat jetzt die Gruppen Klasse 5 und Klasse 6; die
+  Schülerseite nennt alle zwölf Trainer.
+- **Gemeinsame Dateien**: `sokrates-trainer.js` schreibt `{,}` in
+  GeoGebra-Texten als `\mathord{,}`, sonst steht „15, 95“ mit Lücke da.
+  `baue_klasse.mjs` hängt an beide Sokrates-Skripte eine Marke aus ihrem
+  Inhalt (`?v=<md5>`), damit nach einer Änderung kein alter Stand aus dem
+  Zwischenspeicher kommt. Die vier Trainer für Klasse 7 und 10 bauen
+  unverändert.
+- **GeoGebra-Texte** hängen an ihrer linken oberen Ecke: Eine Beschriftung
+  über einer Linie braucht etwa 0,5 Einheiten Abstand nach oben.
+
 ## Unverändert
 
 - unter `public/` alles außer den fünf Trainer-Seiten oben (Klassenmaterial,

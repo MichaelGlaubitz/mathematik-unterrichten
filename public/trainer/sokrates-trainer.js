@@ -76,7 +76,8 @@ function breite(tex) {
 function Zeichnung() {
   const z = { befehle: [], stil: {}, sichtbar: [] };
   z.obj = (name, cmd, stil, an) => { z.befehle.push(`${name}=${cmd}`); z.stil[name] = stil; if (an) z.sichtbar.push(name); return name; };
-  z.text = (name, tex, x, y, farbe, an, klein) => z.obj(name, `Text("${klein ? "" : "\\large "}${tex}",(${k3(x)},${k3(y)}),false,true)`, { farbe }, an);
+  /* GeoGebras LaTeX setzt {,} mit Lücke ("15, 95"); \mathord{,} hält die Dezimalzahl zusammen */
+  z.text = (name, tex, x, y, farbe, an, klein) => z.obj(name, `Text("${klein ? "" : "\\large "}${String(tex).replace(/\{,\}/g, "\\mathord{,}")}",(${k3(x)},${k3(y)}),false,true)`, { farbe }, an);
   z.strecke = (name, x1, y1, x2, y2, stil, an) => z.obj(name, `Segment((${k3(x1)},${k3(y1)}),(${k3(x2)},${k3(y2)}))`, stil, an);
   z.seg = (x1, y1, x2, y2) => `Segment((${k3(x1)},${k3(y1)}),(${k3(x2)},${k3(y2)}))`;
   z.eck = (x0, y0, x1, y1) => `Polygon((${k3(x0)},${k3(y0)}),(${k3(x1)},${k3(y0)}),(${k3(x1)},${k3(y1)}),(${k3(x0)},${k3(y1)}))`;

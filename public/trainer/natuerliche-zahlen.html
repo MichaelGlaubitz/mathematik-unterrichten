@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natürliche Zahlen – Trainer</title>
+<meta name="description" content="Trainer Klasse 5: große Zahlen in der Stellenwerttafel, Runden, Rechenreihenfolge, geschickt rechnen mit Rechengesetzen, schriftlich multiplizieren. Zuschauen, dann üben mit immer neuen Aufgaben, auf Wunsch mit Sokrates.">
+<!--
+  ===========================================================================
+  Natürliche Zahlen (Trainer, Klasse 5)
+  ---------------------------------------------------------------------------
+  Gebaut mit trainer-bau/baue_klasse.mjs aus dem Gerüst von
+  wahrscheinlichkeit.html und trainer-bau/stationen_n.js.
+  Nicht hier ändern, sondern dort und neu bauen.
+
+  BUCHFREI, OHNE LERNGRUPPE: keine Schulbuchaufgabe, kein Seitenverweis,
+  kein Bezug auf eine Klasse oder Person.
+
+  WAS DAS GERÄT VERLÄSST: nichts. Der Lernstand bleibt im Browser
+  (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.
+  Das Gespräch mit Sokrates (sokrates-natuerliche-zahlen.js) entsteht auf dieser Seite und
+  geht nur über localStorage an sokrates.html, nicht ins Netz.
+  ===========================================================================
+-->
+<style>
+:root{
+  --grund:#faf8f2; --flaeche:#ffffff; --flaeche-2:#f3efe6;
+  --linie:#dcd5c5; --linie-stark:#bfb39c;
+  --text:#2a241d; --text-leise:#564938; --text-schwach:#857355;
+  --akzent:#2563eb; --akzent-hell:#dbeafe; --akzent-tief:#1e40af;
+  --teal:#0d9488; --teal-hell:#ccfbf1;
+  --violett:#7c3aed; --violett-hell:#ede9fe;
+  --gold:#b45309; --gold-hell:#fef3c7;
+  --gruen:#15803d; --gruen-hell:#dcfce7;
+  --rot:#be123c; --rot-hell:#ffe4e6;
+  --radius:12px; --radius-klein:8px;
+  --schatten:0 1px 2px rgba(42,36,29,.06), 0 8px 24px -12px rgba(42,36,29,.18);
+  --schrift:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+    --linie:#423a56; --linie-stark:#5b5175;
+    --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+    --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+    --teal:#2dd4bf; --teal-hell:#123a37;
+    --violett:#a78bfa; --violett-hell:#2e2450;
+    --gold:#f2b35b; --gold-hell:#3a2c14;
+    --gruen:#4ade80; --gruen-hell:#143322;
+    --rot:#fb7185; --rot-hell:#3d1823;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --grund:#1a1623; --flaeche:#241f30; --flaeche-2:#2e2840;
+  --linie:#423a56; --linie-stark:#5b5175;
+  --text:#f3efe6; --text-leise:#cfc7bb; --text-schwach:#a79c8d;
+  --akzent:#7aa2ff; --akzent-hell:#24304f; --akzent-tief:#b9ccff;
+  --teal:#2dd4bf; --teal-hell:#123a37;
+  --violett:#a78bfa; --violett-hell:#2e2450;
+  --gold:#f2b35b; --gold-hell:#3a2c14;
+  --gruen:#4ade80; --gruen-hell:#143322;
+  --rot:#fb7185; --rot-hell:#3d1823;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--grund);color:var(--text);font-family:var(--schrift);font-size:17px;line-height:1.55}
+.huelle{max-width:900px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.7rem;line-height:1.2;margin:.4em 0 .2em}
+h2{font-size:1.3rem;margin:0 0 .4em}
+h3{font-size:1.05rem;margin:1.2em 0 .4em}
+p{margin:.5em 0}
+a{color:var(--akzent)}
+.leise{color:var(--text-leise)}
+.klein{font-size:.88rem}
+.kopf{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.kopf .werkzeuge{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);padding:.45em .9em}
+button:hover{border-color:var(--akzent)}
+button.voll{background:var(--akzent);border-color:var(--akzent);color:#fff}
+:root[data-theme="dark"] button.voll{color:#10131c}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) button.voll{color:#10131c}}
+button:disabled{opacity:.5;cursor:default}
+.karte{background:var(--flaeche);border:1px solid var(--linie);border-radius:var(--radius);box-shadow:var(--schatten);padding:18px;margin:16px 0}
+/* Wegübersicht */
+/* Bereiche: jeder hat seine Farbe (Fläche, linker Balken, Marke) */
+.vor-b{--b:var(--akzent);--b-hell:var(--akzent-hell)}
+.ueben-b{--b:var(--teal);--b-hell:var(--teal-hell)}
+.ki-b{--b:var(--violett);--b-hell:var(--violett-hell)}
+.zettel-b{--b:var(--gold);--b-hell:var(--gold-hell)}
+.bereich{background:var(--b-hell);border-left:6px solid var(--b)}
+.marke{display:inline-block;font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--b);margin-bottom:2px}
+.bereich .bild,.bereich .aufgabe,.bereich .antwort,.bereich textarea{background:var(--flaeche)}
+.bereich .merke,.bereich .stolper{background:var(--flaeche);border-width:1px 1px 1px 5px}
+.bereich .merke h3{color:var(--teal)} .bereich .stolper h3{color:var(--gold)}
+.bereich .aufgabe{border-radius:var(--radius-klein);padding:12px 14px;border:1px solid var(--linie)}
+.wegweiser .c{background:var(--b-hell);color:var(--b);padding:1px 9px;border-radius:999px;font-weight:600}
+/* Wegleiste: Nummer + ein Wort */
+.weg{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.weg button{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;font-size:.9rem}
+.weg button .nr{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--flaeche-2);font-weight:700;font-size:.85rem}
+.weg button.aktiv{border-color:var(--akzent);background:var(--akzent-hell)}
+.weg button.aktiv .nr{background:var(--akzent);color:#fff}
+.weg button.geschafft .nr{background:var(--gruen);color:#fff}
+/* Eingeklapptes */
+details.karte>summary{cursor:pointer;font-weight:600;list-style:none}
+details.karte>summary::before{content:"▸ ";color:var(--akzent)}
+details.karte[open]>summary::before{content:"▾ "}
+details.karte[open]>summary{margin-bottom:10px}
+/* Text, der sich aufschreibt */
+.w{opacity:0;transition:opacity .18s}
+.w.da{opacity:1}
+.punkte{display:inline-flex;gap:5px;vertical-align:middle}
+.punkte i{width:9px;height:9px;border-radius:50%;background:var(--linie-stark)}
+.punkte i.an{background:var(--akzent)}
+.einblenden{animation:ein .35s ease-out}
+@keyframes ein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.w{transition:none}.einblenden{animation:none}}
+/* Mathe-Schreibweisen */
+.q{display:inline-block;border-top:1.5px solid currentColor;line-height:1.05;padding-top:1px;margin-top:2px}
+.bruch{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .15em;font-size:.95em}
+.bruch>span:first-child{border-bottom:1.5px solid currentColor;padding:0 .2em}
+.bruch>span:last-child{padding:0 .2em}
+.formel{font-family:var(--schrift);white-space:nowrap}
+.m{white-space:nowrap}
+/* Vorführung */
+.vor{display:grid;grid-template-columns:1fr;gap:14px}
+@media (min-width:760px){.vor{grid-template-columns:1.05fr 1fr}}
+.schritt{border-left:3px solid var(--akzent);padding:4px 0 4px 14px;font-size:1.08rem;min-height:5.5em;cursor:pointer}
+.bild{background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;min-height:120px;display:flex;align-items:center;justify-content:center;overflow-x:auto;align-self:start}
+@media (min-width:760px){.bild{position:sticky;top:12px}}
+.leiste{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.sokrates-leiste{padding-top:10px;border-top:1px dashed var(--linie)}
+.zaehl{color:var(--text-schwach);font-size:.88rem}
+/* Merke / Stolperstein */
+.kaesten{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.kaesten{grid-template-columns:1fr 1fr}}
+.merke,.stolper{border-radius:var(--radius-klein);padding:12px 14px}
+.merke{background:var(--teal-hell);border:1px solid var(--teal)}
+.stolper{background:var(--gold-hell);border:1px solid var(--gold)}
+.merke h3,.stolper h3{margin:0 0 .3em;font-size:.95rem}
+/* Vierfeldertafel */
+table.tafel{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px auto}
+table.tafel th,table.tafel td{border:1px solid var(--linie-stark);padding:6px 10px;text-align:center;min-width:64px}
+table.tafel th{background:var(--flaeche);font-weight:600;font-size:.92rem}
+table.tafel td{background:var(--flaeche)}
+table.tafel td.rand{background:var(--flaeche-2)}
+table.tafel td.hl{background:var(--akzent-hell);outline:2px solid var(--akzent);outline-offset:-2px}
+table.tafel td.hl2{background:var(--gold-hell)}
+table.tafel td.falsch{background:var(--rot-hell)}
+table.tafel input{width:74px;text-align:center}
+table.tafel .kl{display:block;font-size:.72rem;color:var(--text-schwach);font-weight:400}
+/* Würfelseiten */
+.seiten{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.seiten span{width:44px;height:44px;border-radius:8px;border:1.5px solid var(--linie-stark);display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--flaeche)}
+.seiten span.an{background:var(--akzent-hell);border-color:var(--akzent)}
+.seiten span.gegen{background:var(--gold-hell);border-color:var(--gold)}
+/* Baum */
+svg.baum{width:100%;max-width:520px;height:auto}
+svg.baum line{stroke:var(--linie-stark);stroke-width:2}
+svg.baum line.hl{stroke:var(--akzent);stroke-width:4}
+svg.baum text{fill:var(--text);font-family:var(--schrift);font-size:21px}
+svg.baum text.p{fill:var(--akzent-tief);font-size:19px;font-weight:600}
+svg.baum text.e{fill:var(--violett);font-size:19px;font-weight:600}
+svg.baum text.nr{fill:var(--gold);font-size:14px;font-weight:700}
+/* Üben */
+.aufgabe{margin:8px 0 12px}
+/* Aufgabe mit Bild: auf breiten Schirmen nebeneinander */
+.mitbild{display:grid;grid-template-columns:1fr;gap:12px}
+@media (min-width:700px){.mitbild{grid-template-columns:1fr 290px;align-items:start}}
+.abild{margin:0;display:flex;flex-direction:column;align-items:center;gap:8px;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px}
+.abild svg{width:100%;height:auto}
+.abild .unterschrift{margin:0;text-align:center}
+.abild .seiten span{width:36px;height:36px;font-size:.92rem}
+.tippbar span{cursor:pointer;user-select:none}
+/* Piktogramme */
+svg.ik{width:20px;height:20px;flex:none}
+svg.ik.gross{width:44px;height:44px}
+.legende{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:999px;border:1px solid var(--linie);background:var(--flaeche-2);font-size:.9rem}
+.chip.ca svg{color:var(--akzent)} .chip.cb svg{color:var(--gold)}
+table.tafel .kl svg.ik{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+table.tafel th:not(:first-child) .kl svg.ik{color:var(--gold)}
+table.tafel tr th:first-child .kl svg.ik{color:var(--akzent)}
+.bildkopf{color:var(--akzent)}
+/* Würfelkörper */
+svg.koerper{max-width:130px}
+svg.koerper polygon,svg.koerper path,svg.koerper line{stroke:var(--text-leise);stroke-width:1.6;stroke-linejoin:round;fill:none}
+svg.koerper .f1{fill:var(--flaeche)} svg.koerper .f2{fill:var(--akzent-hell)} svg.koerper .f3{fill:var(--linie)}
+svg.koerper text{fill:var(--text);font:700 15px var(--schrift);text-anchor:middle}
+/* Urnen */
+svg.urnen{width:100%;max-width:340px;height:auto}
+svg.urnen .zA{fill:var(--akzent-hell);stroke:var(--akzent);stroke-width:2}
+svg.urnen .zB{fill:var(--gold-hell);stroke:var(--gold);stroke-width:2}
+svg.urnen text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.urnen .zz{font-size:16px;font-weight:700}
+svg.urnen .leg{font-size:13px;fill:var(--text-leise)}
+svg.urnen .un{font-size:15px;font-weight:700} svg.urnen .uA{fill:var(--akzent)} svg.urnen .uB{fill:var(--gold)}
+svg.urnen .glas{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:2}
+svg.urnen .kugel{stroke:var(--text-leise);stroke-width:1.2}
+/* Flächenbild */
+svg.mosaik{max-width:280px}
+svg.mosaik .mA{fill:var(--akzent)} svg.mosaik .mN{fill:var(--linie)}
+svg.mosaik text{font-family:var(--schrift);text-anchor:middle}
+svg.mosaik .mz{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mz.hell{fill:var(--flaeche)}
+svg.mosaik .mb,svg.mosaik .ma{font-size:16px;font-weight:700;fill:var(--text)}
+svg.mosaik .mk{color:var(--gold)}
+/* Hundert Punkte */
+svg.hundert{max-width:220px}
+svg.hundert circle{fill:var(--linie)}
+svg.hundert circle.an{fill:var(--akzent)}
+/* Kärtchen, Glücksrad, Ergebnisraster */
+.seiten.breit span{width:auto;min-width:36px;padding:0 6px}
+.seiten span.rotschrift{color:var(--rot)}
+svg.rad{width:100%;max-width:170px;height:auto}
+svg.rad .feld{stroke:var(--flaeche);stroke-width:2} svg.rad .f1{fill:var(--akzent-hell)} svg.rad .f2{fill:var(--flaeche-2)} svg.rad .an{fill:var(--teal)}
+svg.rad text{font:700 13px var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.rad .nabe{fill:var(--text-leise)} svg.rad .zeiger{fill:var(--rot)}
+svg.raster{width:100%;max-width:300px;height:auto}
+.bild{flex-wrap:wrap} .bild .unterschrift{flex-basis:100%;text-align:center;margin:6px 0 0}
+svg.raster text{font-family:var(--schrift);text-anchor:middle;fill:var(--text)}
+svg.raster .rk{font-size:14px;font-weight:700} svg.raster .rk.rot{fill:var(--rot)}
+svg.raster .rt{font-size:12px;fill:var(--text-leise)}
+svg.raster .rz{fill:var(--flaeche);stroke:var(--linie-stark);stroke-width:1.2}
+svg.raster .rz.a{fill:var(--akzent-hell);stroke:var(--akzent)} svg.raster .rz.b{fill:var(--gold-hell);stroke:var(--gold)}
+svg.raster .rz.ab{fill:var(--violett);stroke:var(--violett)}
+.punkt{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin:0 3px 0 8px;border:1.5px solid}
+.punkt.a{background:var(--akzent-hell);border-color:var(--akzent)} .punkt.b{background:var(--gold-hell);border-color:var(--gold)} .punkt.ab{background:var(--violett);border-color:var(--violett)}
+.felder{display:flex;flex-direction:column;gap:10px;margin:10px 0}
+.feld{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.feld label{min-width:170px}
+.feld input,.feld select{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:150px}
+.feld select{width:auto}
+.feld.richtig input,.feld.richtig select{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch input,.feld.falsch select{border-color:var(--rot);background:var(--rot-hell)}
+.meldung{border-radius:var(--radius-klein);padding:10px 12px;margin:10px 0}
+.meldung.gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.meldung.schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.meldung.neutral{background:var(--flaeche-2);border:1px solid var(--linie)}
+.tipp{background:var(--violett-hell);border:1px solid var(--violett);border-radius:var(--radius-klein);padding:10px 12px;margin:8px 0}
+.serie{display:inline-flex;gap:4px;vertical-align:middle}
+.serie i{width:14px;height:14px;border-radius:50%;border:2px solid var(--gruen);display:inline-block}
+.serie i.an{background:var(--gruen)}
+/* KI */
+.ki textarea{width:100%;min-height:110px;font:inherit;padding:10px;border-radius:var(--radius-klein);border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text)}
+.ki .antwort{white-space:pre-wrap;background:var(--flaeche-2);border-radius:var(--radius-klein);padding:12px;margin-top:10px}
+.ki .zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.ki input[type=password],.ki input[type=text]{font:inherit;padding:.35em .55em;border-radius:6px;border:1px solid var(--linie-stark);background:var(--flaeche);color:var(--text);width:180px}
+.zettel table{border-collapse:collapse;width:100%}
+.zettel td{border-top:1px solid var(--linie);padding:8px 6px;vertical-align:top}
+.zettel td:first-child{white-space:nowrap;font-weight:600;padding-right:14px}
+footer{margin-top:40px;color:var(--text-schwach);font-size:.85rem}
+@media (max-width:520px){
+  .feld label{min-width:0;width:100%}
+  table.tafel th,table.tafel td{padding:5px 6px;min-width:52px;font-size:.92rem}
+  table.tafel input{width:60px}
+}
+/* Trainer der Mittelstufe: Fragen beim Zuschauen, Knopfauswahl, Figuren */
+.brotkrume{margin:0 0 .2em} .brotkrume a{color:inherit}
+.vfrage{margin-top:14px;padding:12px 14px;background:var(--flaeche);border:1px solid var(--linie);border-left:4px solid var(--violett);border-radius:var(--radius-klein)}
+.vf-kopf{font-size:.74rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--violett)}
+.vf-frage{font-weight:600;margin:.25em 0 .6em}
+.vf-optionen,.wahlen{display:flex;flex-direction:column;gap:6px}
+.vf-opt,.wahl{text-align:left;line-height:1.5}
+.vf-opt:disabled{opacity:1;cursor:default}
+.vf-opt.richtig{border-color:var(--gruen);background:var(--gruen-hell)}
+.vf-opt.falsch{border-color:var(--rot);background:var(--rot-hell);opacity:.65}
+.vf-gut,.vf-schlecht{margin-top:8px;padding:8px 10px;border-radius:6px}
+.vf-gut{background:var(--gruen-hell);border:1px solid var(--gruen)}
+.vf-schlecht{background:var(--rot-hell);border:1px solid var(--rot)}
+.wahlfeld{flex-direction:column;align-items:stretch}
+.wahl.an{border-color:var(--akzent);background:var(--akzent-hell)}
+.feld.richtig .wahl.an{border-color:var(--gruen);background:var(--gruen-hell)}
+.feld.falsch .wahl.an{border-color:var(--rot);background:var(--rot-hell)}
+.rweg{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.rz{display:flex;gap:10px;align-items:baseline;padding:5px 8px;border-radius:6px;font-variant-numeric:tabular-nums}
+.rz.neu{background:var(--akzent-hell)}
+.rnr{color:var(--text-schwach);min-width:5.5em;font-size:.86em}
+.aufgabe .gl{font-size:1.12em;font-weight:600;letter-spacing:.01em;margin:.3em 0}
+svg.fig{width:100%;max-width:380px;height:auto;overflow:visible}
+svg.fig text{font-family:var(--schrift);font-size:14px;fill:var(--text)}
+svg.fig .l{stroke:var(--text-leise);stroke-width:1.6;fill:none}
+svg.fig .d{stroke:var(--text-leise);stroke-width:1.3;fill:none;stroke-dasharray:5 4}
+svg.fig .a{stroke:var(--akzent);stroke-width:2.8;fill:none}
+svg.fig .b{stroke:var(--teal);stroke-width:2.8;fill:none}
+svg.fig .c{stroke:var(--violett);stroke-width:2.8;fill:none}
+svg.fig .fa{fill:var(--akzent);fill-opacity:.16}
+svg.fig .fb{fill:var(--teal);fill-opacity:.18}
+svg.fig .fl{fill:var(--flaeche-2)}
+svg.fig .ta{fill:var(--akzent);font-weight:700}
+svg.fig .tb{fill:var(--teal);font-weight:700}
+svg.fig .tc{fill:var(--violett);font-weight:700}
+svg.fig .tl{fill:var(--text-leise);font-size:12px}
+svg.fig .pt{fill:var(--text)}
+svg.fig .pa{fill:var(--akzent)}
+svg.fig .pb{fill:var(--teal)}
+
+</style>
+<link rel="stylesheet" href="/papier-haut.css">
+</head>
+<body>
+<div class="huelle">
+
+<header class="kopf">
+  <div>
+    <p class="klein leise brotkrume"><a href="./">Trainer</a> ▸ Klasse 5</p>
+    <h1>Natürliche Zahlen</h1>
+    <p class="leise wegweiser"><span class="c vor-b">zuschauen</span> ▸ <span class="c ueben-b">üben</span> ▸ <span class="c zettel-b">Spickzettel</span></p>
+  </div>
+  <div class="werkzeuge"><button id="thema" type="button" title="hell / dunkel">◐</button></div>
+</header>
+
+<nav class="weg" id="weg" aria-label="Stationen"></nav>
+
+<main id="station"></main>
+
+<details class="karte bereich zettel-b zettel" id="zettel">
+  <summary>Spickzettel</summary>
+  <table>
+    <tr><td>Stellenwerte</td><td>Von rechts in Dreiergruppen: Einer, Tausender, Millionen, Milliarden. 3 405 000 = drei Millionen vierhundertfünftausend.</td></tr>
+    <tr><td>Runden</td><td>Auf die Ziffer rechts neben der Rundungsstelle schauen: 0 bis 4 abrunden, 5 bis 9 aufrunden.</td></tr>
+    <tr><td>Reihenfolge</td><td>Klammern zuerst, dann Punkt vor Strich, sonst von links nach rechts.</td></tr>
+    <tr><td>Vertauschen</td><td>Bei Plus und Mal darf man tauschen und anders klammern: 25 · 7 · 4 = 25 · 4 · 7 = 700.</td></tr>
+    <tr><td>Verteilen</td><td>7 · 98 = 7 · 100 − 7 · 2 = 686</td></tr>
+    <tr><td>Schriftlich mal</td><td>Mit jeder Ziffer der zweiten Zahl einzeln multiplizieren, jede Zeile eine Stelle weiter rechts, dann addieren.</td></tr>
+    <tr><td>Überschlag</td><td>Vorher runden und grob rechnen: 412 · 38 ≈ 400 · 40 = 16 000.</td></tr>
+  </table>
+</details>
+
+<footer>Ohne Anmeldung · Lernstand bleibt auf diesem Gerät · <a href="./">alle Trainer</a> · mathematik-unterrichten.de</footer>
+</div>
+
+<script src="sokrates-trainer.js?v=ec945cf805"></script>
+<script src="sokrates-natuerliche-zahlen.js?v=a38145028e"></script>
+<script>
+"use strict";
+/* ============================================================
+   1. Kleine Helfer
+   ============================================================ */
+const $ = (s, w = document) => w.querySelector(s);
+const zufall = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const wahl = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const ggt = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+function kz(x, st = 3) {          // Kommazahl ohne überflüssige Nullen
+  const s = (Math.round(x * 10 ** st) / 10 ** st).toFixed(st).replace(/\.?0+$/, "");
+  return s.replace(".", ",");
+}
+const pz = (x, st = 1) => kz(x * 100, st) + " %";
+function br(z, n) {               // Bruch als HTML, gekürzt
+  const g = ggt(z, n); z /= g; n /= g;
+  if (n === 1) return String(z);
+  return `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+}
+const brRoh = (z, n) => `<span class="bruch"><span>${z}</span><span>${n}</span></span>`;
+const brT = (z, n) => { const g = ggt(z, n); return n / g === 1 ? String(z / g) : `${z / g}/${n / g}`; };
+const Q = (s) => `<span class="q">${s}</span>`;
+/* HTML → lesbarer Text (für Meldungen und für die KI): Überstrich als Ā,
+   Bruch als (a)/(b), Tabellen zeilenweise mit „|“. SVG fällt weg. */
+function text(html) {
+  const d = document.createElement("div");
+  d.innerHTML = html;
+  d.querySelectorAll("svg").forEach((e) => e.remove());
+  d.querySelectorAll(".q").forEach((e) => { e.textContent = e.textContent.split("").map((c) => c + "̄").join(""); });
+  d.querySelectorAll(".bruch").forEach((e) => { const [z, n] = e.children; e.textContent = ` (${z.textContent})/(${n.textContent}) `; });
+  d.querySelectorAll("th,td").forEach((e) => e.append(" | "));
+  d.querySelectorAll("tr").forEach((e) => e.append("\n"));
+  d.querySelectorAll("table").forEach((e) => { e.prepend("\n"); e.append("\n"); });
+  d.querySelectorAll("p,div").forEach((e) => e.append("\n"));
+  return d.textContent.split("\n").map((z) => z.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+}
+
+/* Eingabe lesen: 0,27 · 27 % · 53/194 · 0.27 */
+function lies(roh) {
+  let s = String(roh || "").trim().replace(/\s+/g, "").replace(/^(\d{1,3})((?:\.\d{3})+)(?=$|[^\d.])/, (_, a, b) => a + b.replace(/\./g, "")).replace(/[−–]/g, "-").replace(/^[a-zA-Zα-ωÄÖÜäöü]{1,3}=/, "").replace(/(°|€|[a-zA-Zäöü]+[²³]?)$/, "").replace(/,/g, ".");
+  if (!s) return null;
+  let prozent = false;
+  if (s.endsWith("%")) { prozent = true; s = s.slice(0, -1); }
+  let w;
+  if (/^-?\d+(\.\d+)?\/\d+(\.\d+)?$/.test(s)) { const [a, b] = s.split("/").map(Number); if (!b) return null; w = a / b; }
+  else if (/^-?(\d+\.?\d*|\.\d+)$/.test(s)) w = Number(s);
+  else return null;
+  if (prozent) w /= 100;
+  return { wert: w, prozent };
+}
+
+/* Lernstand: nur auf diesem Gerät */
+const STAND_KEY = "mu-natuerliche-zahlen-stand";
+let stand = {};
+try { stand = JSON.parse(localStorage.getItem(STAND_KEY) || "{}") || {}; } catch { stand = {}; }
+function sichern() { try { localStorage.setItem(STAND_KEY, JSON.stringify(stand)); } catch {} }
+const st = (id) => (stand[id] ||= { serie: 0, richtig: 0, geschafft: false });
+
+/* Thema hell/dunkel */
+(function () {
+  let t = null;
+  try { t = localStorage.getItem("mu-thema"); } catch {}
+  if (t) document.documentElement.dataset.theme = t;
+  $("#thema").onclick = () => {
+    const dunkel = document.documentElement.dataset.theme
+      ? document.documentElement.dataset.theme === "dark"
+      : matchMedia("(prefers-color-scheme: dark)").matches;
+    const neu = dunkel ? "light" : "dark";
+    document.documentElement.dataset.theme = neu;
+    try { localStorage.setItem("mu-thema", neu); } catch {}
+  };
+})();
+
+/* ============================================================
+   2. Bilder: Vierfeldertafel, Baum, Würfelseiten
+   ============================================================ */
+/* w: 3×3 Werte [[AB, AnB, A],[nAB, nAnB, nA],[B, nB, N]]
+   o: { kopf:[B,nB], seite:[A,nA], fmt, eingabe:Set("r,c"), hl:{ "r,c": "hl"|"hl2" }, id } */
+function tafel(w, o = {}) {
+  const fmt = o.fmt || ((x) => String(x));
+  const kopf = o.kopf || ["B", Q("B")], seite = o.seite || ["A", Q("A")];
+  const kl = o.kl || {};
+  const zelle = (r, c) => {
+    const k = r + "," + c, cls = [];
+    if (r === 2 || c === 2) cls.push("rand");
+    if (o.hl && o.hl[k]) cls.push(o.hl[k]);
+    let inhalt;
+    if (o.eingabe && o.eingabe.has(k)) inhalt = `<input inputmode="decimal" data-zelle="${k}" aria-label="Feld ${k}">`;
+    else if (w[r][c] === null || w[r][c] === undefined) inhalt = "";
+    else inhalt = fmt(w[r][c], r, c);
+    return `<td class="${cls.join(" ")}" data-k="${k}">${inhalt}</td>`;
+  };
+  const th = (h, k) => `<th>${h}${k ? ` <span class="kl">${k}</span>` : ""}</th>`;
+  return `<table class="tafel"${o.id ? ` id="${o.id}"` : ""}>
+    <tr><th></th>${th(kopf[0], kl.b)}${th(kopf[1], kl.nb)}${th("Summe")}</tr>
+    <tr>${th(seite[0], kl.a)}${zelle(0, 0)}${zelle(0, 1)}${zelle(0, 2)}</tr>
+    <tr>${th(seite[1], kl.na)}${zelle(1, 0)}${zelle(1, 1)}${zelle(1, 2)}</tr>
+    <tr>${th("Summe")}${zelle(2, 0)}${zelle(2, 1)}${zelle(2, 2)}</tr></table>`;
+}
+
+/* Baum mit zwei Stufen.
+   b = { s1:[l,l], p1:[t,t], s2:[[l,l],[l,l]], p2:[[t,t],[t,t]], enden:[t,t,t,t], hl:[pfadindex...], nr:true } */
+function baum(b) {
+  const W = 600, H = 275;
+  const wurzel = [24, 135], k1 = [[200, 68], [200, 202]], bl = [[372, 30], [372, 108], [372, 166], [372, 244]];
+  const hl = new Set(b.hl || []);
+  /* SVG-Text verträgt kein HTML: Brüche als a/b, Überstrich als Kombinationszeichen */
+  const leer = (x) => (x === undefined || x === null ? "" : String(x)
+    .replace(/<span class="bruch"><span>([^<]*)<\/span><span>([^<]*)<\/span><\/span>/g, "$1/$2")
+    .replace(/<span class="q">([^<]*)<\/span>/g, (_, s) => QS(s))
+    .replace(/<[^>]+>/g, ""));
+  let s = `<svg class="baum" viewBox="0 0 ${W} ${H}" role="img" aria-label="Baumdiagramm">`;
+  for (let i = 0; i < 2; i++) {
+    const an = hl.has(2 * i) || hl.has(2 * i + 1);
+    s += `<line x1="${wurzel[0] + 6}" y1="${wurzel[1]}" x2="${k1[i][0] - 14}" y2="${k1[i][1]}" class="${an ? "hl" : ""}"/>`;
+    const mx = (wurzel[0] + k1[i][0]) / 2 - 8, my = (wurzel[1] + k1[i][1]) / 2 + (i ? 22 : -10);
+    s += `<text class="p" x="${mx}" y="${my}" text-anchor="middle">${leer(b.p1 && b.p1[i])}</text>`;
+    s += `<text x="${k1[i][0]}" y="${k1[i][1] + 5}" text-anchor="middle">${leer(b.s1[i])}</text>`;
+    for (let j = 0; j < 2; j++) {
+      const n = 2 * i + j, e = bl[n];
+      s += `<line x1="${k1[i][0] + 16}" y1="${k1[i][1]}" x2="${e[0] - 12}" y2="${e[1]}" class="${hl.has(n) ? "hl" : ""}"/>`;
+      const px = (k1[i][0] + e[0]) / 2 + 6, py = (k1[i][1] + e[1]) / 2 + (j ? 20 : -8);
+      s += `<text class="p" x="${px}" y="${py}" text-anchor="middle">${leer(b.p2 && b.p2[i][j])}</text>`;
+      s += `<text x="${e[0]}" y="${e[1] + 5}" text-anchor="middle">${leer(b.s2[i][j])}</text>`;
+      if (b.enden && b.enden[n] !== undefined && b.enden[n] !== null)
+        s += `<text class="e" x="${e[0] + 52}" y="${e[1] + 5}">${leer(b.enden[n])}</text>`;
+    }
+  }
+  if (b.wurzel) s += `<text x="2" y="${wurzel[1] - 16}" text-anchor="start" class="e">${leer(b.wurzel)}</text>`;
+  return s + `<circle cx="${wurzel[0]}" cy="${wurzel[1]}" r="4" fill="currentColor"/></svg>`;
+}
+/* SVG-Text verträgt kein HTML: Überstrich als Kombinationszeichen */
+const QS = (s) => s.split("").map((c) => c + "̅").join("");
+
+function seiten(n, an = [], gegen = []) {
+  let s = '<div class="seiten">';
+  for (let i = 1; i <= n; i++) s += `<span class="${an.includes(i) ? "an" : gegen.includes(i) ? "gegen" : ""}">${i}</span>`;
+  return s + "</div>";
+}
+
+/* ---------- Bildchen für die Übungen (alles gezeichnet, nichts geladen) ---------- */
+/* Strich-Piktogramme, 24er-Raster, Farbe über currentColor */
+const IKON = {
+  note: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  mikro: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+  kunde: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M12 8.3l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z"/>',
+  karte: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
+  bar: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
+  m1: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">1</text>',
+  m2: '<path d="M3 21V9l5 3V9l5 3V4h7v17zM2 21h20"/><text x="16.5" y="18" font-size="7.5" text-anchor="middle" stroke="none" fill="currentColor" font-weight="700">2</text>',
+  fehler: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16.2 9.5"/>',
+  garten: '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M8.5 22h7"/>',
+  pfote: '<ellipse cx="12" cy="16.5" rx="4.6" ry="3.8"/><circle cx="5.3" cy="10.8" r="2"/><circle cx="9.4" cy="6.6" r="2"/><circle cx="14.6" cy="6.6" r="2"/><circle cx="18.7" cy="10.8" r="2"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="2"/><path d="M4 10h16M7 18v3M17 18v3M7.5 14h.01M16.5 14h.01"/>',
+  rad: '<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16L10 9h6l2.5 7M10 9l2 7H5.5M16 9l-4 7M16 9V6.5M14.5 6.5h3"/>',
+  uhr: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4.2l2.8 2M9.5 2h5"/>',
+  spaet: '<circle cx="12" cy="13" r="8"/><path d="M12 8.5v5M12 17h.01M9.5 2h5"/>',
+  virus: '<circle cx="12" cy="12" r="5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M4.9 4.9l3.6 3.6M15.5 15.5l3.6 3.6M4.9 19.1l3.6-3.6M15.5 8.5l3.6-3.6"/>',
+  test: '<rect x="8" y="2" width="8" height="20" rx="2"/><path d="M12 6.5v4M10 8.5h4M10 16h4"/>',
+  mail: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 7l10 7 10-7"/>',
+  filter: '<path d="M3 4h18l-7 8.5V19l-4 2v-8.5z"/>',
+  spritze: '<path d="M18 2l4 4M20 4l-9.5 9.5M17 7l-2-2M14.5 9.5l-2-2M3 21l3.5-3.5M6.5 17.5l-2-2 9-9 4 4-9 9z"/>',
+  paket: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8M7.5 5.5l9 5"/>',
+  tasse: '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H17M8 2v3M12 2v3"/>',
+  mond: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  klammer: '<path d="M20.5 11.5l-8.3 8.3a5.2 5.2 0 0 1-7.4-7.4l8.6-8.6a3.5 3.5 0 0 1 4.9 4.9l-8.4 8.4a1.7 1.7 0 0 1-2.5-2.5l7.7-7.7"/>',
+  lenkrad: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.2"/><path d="M3.3 10.5h6.6M14.1 10.5h6.6M12 14.2V21"/>',
+  wolke: '<path d="M7 16a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.3 2A3.6 3.6 0 0 1 17.5 16z"/><path d="M8 19l-1 2M12 19l-1 2M16 19l-1 2"/>',
+  blitz: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  hand: '<path d="M8 13V5a1.5 1.5 0 0 1 3 0v6M11 11V3.5a1.5 1.5 0 0 1 3 0V11M14 11V5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7h-.5A6.5 6.5 0 0 1 4 15l-1.3-3a1.5 1.5 0 0 1 2.6-1.4L8 13"/>',
+  jacke: '<path d="M9 3l3 2 3-2 5 3v5l-3-1v11H7V10l-3 1V6z"/><path d="M12 5v16"/>',
+};
+const ikon = (name, durch, cls = "") => `<svg viewBox="0 0 24 24" class="ik ${cls}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IKON[name] || ""}${durch ? '<path d="M3.5 3.5l17 17" stroke-width="2.2"/>' : ""}</svg>`;
+/* Piktogramm zu einem Ereignis: eigenes Bild oder das Bild des Gegenstücks, durchgestrichen */
+const ikonFuer = (ik, s) => (ik[s] ? ikon(ik[s], false) : ikon(ik[s.slice(1)], true));
+
+/* Würfel mit n Seiten als Körper (W6, W8, W10, W12, W20) */
+function wuerfelBild(n) {
+  const P = (pts) => pts.map((p) => p.join(",")).join(" ");
+  const rund = (k, r, dreh = -90) => [...Array(k)].map((_, i) => { const w = (dreh + i * 360 / k) * Math.PI / 180; return [60 + r * Math.cos(w), 62 + r * Math.sin(w)].map((x) => Math.round(x * 10) / 10); });
+  let s = "", zahl = [60, 66, String(n)];
+  if (n === 6) {
+    s = `<polygon class="f1" points="60,16 100,37 60,58 20,37"/><polygon class="f2" points="20,37 60,58 60,106 20,85"/><polygon class="f3" points="60,58 100,37 100,85 60,106"/>`;
+    s += `<text x="60" y="43">5</text><text x="40" y="86">1</text><text x="80" y="86">3</text>`; zahl = null;
+  } else if (n === 8) {
+    s = `<polygon class="f1" points="60,8 16,60 60,76"/><polygon class="f3" points="60,8 60,76 104,60"/><polygon class="f2" points="16,60 60,112 60,76"/><polygon class="f2" points="60,76 60,112 104,60"/>`;
+    zahl = [47, 56, "8"]; s += `<text x="73" y="56">3</text>`;
+  } else if (n === 10) {
+    s = `<polygon class="f2" points="60,8 14,58 30,74 60,112 90,74 106,58"/><polygon class="f1" points="60,8 34,58 60,80 86,58"/><path d="M34,58 L14,58 M86,58 L106,58 M60,80 L60,112 M34,58 L30,74 M86,58 L90,74"/>`;
+    zahl = [60, 60, "10"];
+  } else if (n === 12) {
+    const aus = rund(10, 54, -90), inn = rund(5, 27, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>` + inn.map((p, i) => `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[2 * i][0]}" y2="${aus[2 * i][1]}"/>`).join("");
+  } else {
+    const aus = rund(6, 54, -90), inn = rund(3, 30, -90);
+    s = `<polygon class="f2" points="${P(aus)}"/><polygon class="f1" points="${P(inn)}"/>`;
+    const zu = [[5, 0, 1], [1, 2, 3], [3, 4, 5]];
+    inn.forEach((p, i) => zu[i].forEach((j) => { s += `<line x1="${p[0]}" y1="${p[1]}" x2="${aus[j][0]}" y2="${aus[j][1]}"/>`; }));
+  }
+  if (zahl) s += `<text x="${zahl[0]}" y="${zahl[1]}">${zahl[2]}</text>`;
+  return `<svg class="koerper" viewBox="0 0 120 124" role="img" aria-label="Würfel mit ${n} Seiten">${s}</svg>`;
+}
+
+/* Kugeln in einer Urne: Farbname → Füllung */
+const KUGEL = { rot: "#dc2626", blau: "#2563eb", grün: "#16a34a", gelb: "#facc15", schwarz: "#27272a", weiß: "#ffffff" };
+function mischen(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+/* Würfel entscheidet über die Urne, darunter beide Urnen mit ihren Kugeln */
+function urnenBild(kA, f1, f2, inA, inB, m = 6) {
+  let s = `<svg class="urnen" viewBox="0 0 320 236" role="img" aria-label="Zufallsgerät und zwei Urnen">`;
+  const schritt = Math.min(46, 300 / m), breite = Math.min(34, schritt - 6), start = 160 - (m * schritt - (schritt - breite)) / 2;
+  const name = (z) => (m === 2 ? ["W", "Z"][z - 1] : z);
+  for (let z = 1; z <= m; z++) {
+    const x = start + (z - 1) * schritt, a = z <= kA;
+    s += `<rect x="${x}" y="6" width="${breite}" height="34" rx="7" class="${a ? "zA" : "zB"}"/><text x="${x + breite / 2}" y="29" class="zz">${name(z)}</text>`;
+  }
+  s += `<text x="160" y="60" class="leg">${m === 2 ? "Wappen" : kA === 1 ? "1" : "1 bis " + kA} → Urne A · sonst Urne B</text>`;
+  const urne = (x0, name, kl, r, b) => {
+    let u = `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+    const kugeln = mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]);
+    kugeln.forEach((f, i) => {
+      const reihe = Math.floor(i / 4), sp = i % 4;
+      u += `<circle class="kugel" cx="${x0 + 24 + sp * 24}" cy="${195 - reihe * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+    });
+    return u + `<text x="${x0 + 60}" y="232" class="un ${kl}">${name}</text>`;
+  };
+  s += urne(14, "Urne A", "uA", inA[0], inA[1]) + urne(186, "Urne B", "uB", inB[0], inB[1]);
+  return s + "</svg>";
+}
+
+/* Flächenbild einer Vierfeldertafel: Spaltenbreite = Anteil an allen,
+   Höhe in der Spalte = Anteil innerhalb der Spalte. Zahlen nur, wo Platz ist. */
+function mosaikBild(w, k) {
+  const X = 34, Y = 34, B = 236, H = 170, luecke = 4;
+  const b0 = Math.round((B - luecke) * w[2][0] / w[2][2]);
+  const spalten = [[X, b0, 0], [X + b0 + luecke, B - luecke - b0, 1]];
+  let s = `<svg class="mosaik" viewBox="0 0 ${X + B + 6} ${Y + H + 8}" role="img" aria-label="Flächenbild der Tafel">`;
+  for (const [x, breite, c] of spalten) {
+    const hA = Math.round((H - luecke) * w[0][c] / w[2][c]);
+    s += `<rect x="${x}" y="${Y}" width="${breite}" height="${hA}" class="mA" rx="3"/>`;
+    s += `<rect x="${x}" y="${Y + hA + luecke}" width="${breite}" height="${H - luecke - hA}" class="mN" rx="3"/>`;
+    if (hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA / 2 + 6}" class="mz hell">${w[0][c]}</text>`;
+    if (H - luecke - hA >= 20) s += `<text x="${x + breite / 2}" y="${Y + hA + luecke + (H - luecke - hA) / 2 + 6}" class="mz">${w[1][c]}</text>`;
+    s += `<g transform="translate(${x + breite / 2 - 21},4)" class="mk">${k.ik ? ikonFuer(k.ik, c ? "nB" : "B").replace('<svg ', '<svg width="20" height="20" ') : ""}</g>`;
+    s += `<text x="${x + breite / 2 + 12}" y="21" class="mb">${c ? QS("B") : "B"}</text>`;
+  }
+  s += `<text x="14" y="${Y + 18}" class="ma">A</text><text x="14" y="${Y + H - 6}" class="ma">${QS("A")}</text>`;
+  return s + `</svg><p class="klein leise unterschrift">Breite: Anteil an allen ${w[2][2]}. Höhe: Anteil innerhalb der Spalte. Blau: A.</p>`;
+}
+
+/* Hundert Punkte, davon k markiert: zeigt, wie selten oder häufig A ist */
+function hundertBild(k, name, ik) {
+  let s = `<svg class="hundert" viewBox="0 0 210 210" role="img" aria-label="${k} von 100">`;
+  for (let i = 0; i < 100; i++) s += `<circle cx="${12 + (i % 10) * 20.6}" cy="${12 + Math.floor(i / 10) * 20.6}" r="7.2" class="${i < k ? "an" : ""}"/>`;
+  s += "</svg>";
+  return `${ik ? `<div class="bildkopf">${ikon(ik, false, "gross")}</div>` : ""}${s}<p class="klein leise unterschrift">${k} von 100 sind „${name}“</p>`;
+}
+
+/* Kärtchenreihe zum Antippen: labels = alle Ergebnisse, rot = Indizes in Rot */
+function kaertchen(labels, rot = []) {
+  return `<div class="seiten tippbar${labels.some((l) => String(l).length > 2) ? " breit" : ""}">${labels.map((l, i) => `<span class="${rot.includes(i) ? "rotschrift" : ""}">${l}</span>`).join("")}</div>`;
+}
+const TIPP_HINWEIS = `<p class="klein leise unterschrift" data-zaehler>Tippe an, was zu E gehört.</p>`;
+
+/* Eine einzelne Urne */
+function urneBild(f1, f2, r, b, zeile) {
+  const x0 = 26;
+  let s = `<svg class="urnen" viewBox="0 30 172 192" role="img" aria-label="Urne mit ${r} ${f1}en und ${b} ${f2}en Kugeln" style="max-width:210px">`;
+  s += `<path class="glas" d="M${x0 + 34} 74 h52 v12 q34 10 34 40 v70 q0 16 -16 16 h-88 q-16 0 -16 -16 v-70 q0 -30 34 -40 z"/>`;
+  mischen([...Array(r).fill(f1), ...Array(b).fill(f2)]).forEach((f, i) => {
+    s += `<circle class="kugel" cx="${x0 + 24 + (i % 4) * 24}" cy="${195 - Math.floor(i / 4) * 23}" r="10.5" fill="${KUGEL[f]}"/>`;
+  });
+  if (zeile) s += `<text x="${x0 + 60}" y="56" class="un uA">${zeile}</text>`;
+  return s + "</svg>";
+}
+
+/* Glücksrad mit n gleich großen Feldern; farbig = Indizes (0-basiert) */
+function radBild(n, farbig = []) {
+  const R = 70, cx = 80, cy = 82;
+  let s = `<svg class="rad" viewBox="0 0 160 170" role="img" aria-label="Glücksrad mit ${n} Feldern">`;
+  for (let i = 0; i < n; i++) {
+    const w0 = (-90 + i * 360 / n) * Math.PI / 180, w1 = (-90 + (i + 1) * 360 / n) * Math.PI / 180, wm = (w0 + w1) / 2;
+    const p = (w, r) => `${(cx + r * Math.cos(w)).toFixed(1)},${(cy + r * Math.sin(w)).toFixed(1)}`;
+    s += `<path d="M${cx},${cy} L${p(w0, R)} A${R},${R} 0 0 1 ${p(w1, R)} z" class="feld ${farbig.includes(i) ? "an" : i % 2 ? "f2" : "f1"}"/>`;
+    s += `<text x="${(cx + R * 0.72 * Math.cos(wm)).toFixed(1)}" y="${(cy + R * 0.72 * Math.sin(wm) + 5).toFixed(1)}">${i + 1}</text>`;
+  }
+  return s + `<circle cx="${cx}" cy="${cy}" r="6" class="nabe"/><path d="M${cx - 7},4 h14 l-7,12 z" class="zeiger"/></svg>`;
+}
+
+/* Raster aller Ergebnisse (Würfelpaare, Karten, Münzen). mark(r, c) → "", "a", "b", "ab" */
+function rasterBild(zeilenKopf, spaltenKopf, mark, titelZ, titelS, zeileFarbe) {
+  const Z = zeilenKopf.length, S = spaltenKopf.length, cw = S > 6 ? 30 : S > 4 ? 36 : 46, ch = 30;
+  const L = 40, T = 40, B = L + S * cw + 6, H = T + Z * ch + 6;
+  let s = `<svg class="raster" viewBox="0 0 ${B} ${H}" role="img" aria-label="Alle ${Z * S} Ergebnisse">`;
+  s += `<text x="${L + S * cw / 2}" y="13" class="rt">${titelS}</text>`;
+  spaltenKopf.forEach((k, c) => { s += `<text x="${L + c * cw + cw / 2}" y="${T - 8}" class="rk">${k}</text>`; });
+  s += `<text x="10" y="${T + Z * ch / 2}" class="rt" transform="rotate(-90 10 ${T + Z * ch / 2})">${titelZ}</text>`;
+  zeilenKopf.forEach((k, r) => { s += `<text x="${L - 10}" y="${T + r * ch + ch / 2 + 5}" class="rk ${zeileFarbe ? zeileFarbe(r) : ""}">${k}</text>`; });
+  for (let r = 0; r < Z; r++) for (let c = 0; c < S; c++)
+    s += `<rect x="${L + c * cw + 2}" y="${T + r * ch + 2}" width="${cw - 4}" height="${ch - 4}" rx="5" class="rz ${mark ? mark(r, c) : ""}"/>`;
+  return s + "</svg>";
+}
+const RASTER_LEG = `<p class="klein leise unterschrift"><span class="punkt a"></span> nur A <span class="punkt b"></span> nur B <span class="punkt ab"></span> A und B</p>`;
+/* Kartenspiel mit 32 Karten */
+const FARB = ["♣", "♠", "♥", "♦"], FARBNAME = ["Kreuz", "Pik", "Herz", "Karo"];
+const WERTE = ["7", "8", "9", "10", "B", "D", "K", "A"];
+
+/* ============================================================
+   3. Sachzusammenhänge (frei erfunden, kein Schulbuch)
+   ============================================================ */
+const KONTEXTE = [
+  { wer: "Jugendliche", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Instrument", nA: "kein Instrument", B: "Chor", nB: "kein Chor",
+    aP: "spielen ein Instrument", naP: "spielen kein Instrument", bP: "singen im Chor", nbP: "singen nicht im Chor",
+    aD: "ein Instrument spielt", naD: "kein Instrument spielt", bD: "im Chor singt", nbD: "nicht im Chor singt",
+    ik: { A: "note", B: "mikro" },
+    intro: (N) => `In einer Umfrage wurden ${N} Jugendliche befragt.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Kundenkarte", nA: "keine Kundenkarte", B: "Karte", nB: "bar",
+    aP: "haben eine Kundenkarte", naP: "haben keine Kundenkarte", bP: "zahlen mit Karte", nbP: "zahlen bar",
+    aD: "eine Kundenkarte hat", naD: "keine Kundenkarte hat", bD: "mit Karte zahlt", nbD: "bar zahlt",
+    ik: { A: "kunde", B: "karte", nB: "bar" },
+    intro: (N) => `An einem Vormittag kaufen ${N} Personen in einem Supermarkt ein.` },
+  { wer: "Werkstücke", pron: "es", rel: "das", eine: "ein Werkstück", akk: "ein Werkstück",
+    A: "Maschine 1", nA: "Maschine 2", B: "fehlerhaft", nB: "in Ordnung",
+    aP: "stammen von Maschine 1", naP: "stammen von Maschine 2", bP: "sind fehlerhaft", nbP: "sind in Ordnung",
+    aD: "von Maschine 1 stammt", naD: "von Maschine 2 stammt", bD: "fehlerhaft ist", nbD: "in Ordnung ist",
+    ik: { A: "m1", nA: "m2", B: "fehler", nB: "ok" },
+    intro: (N) => `Ein Betrieb prüft ${N} Werkstücke aus zwei Maschinen.` },
+  { wer: "Haushalte", pron: "er", rel: "der", eine: "ein Haushalt", akk: "einen Haushalt",
+    A: "Garten", nA: "kein Garten", B: "Haustier", nB: "kein Haustier",
+    aP: "haben einen Garten", naP: "haben keinen Garten", bP: "haben ein Haustier", nbP: "haben kein Haustier",
+    aD: "einen Garten hat", naD: "keinen Garten hat", bD: "ein Haustier hat", nbD: "kein Haustier hat",
+    ik: { A: "garten", B: "pfote" },
+    intro: (N) => `In einer Gemeinde wurden ${N} Haushalte befragt.` },
+  { wer: "Schülerinnen und Schüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "Bus", nA: "Rad", B: "pünktlich", nB: "zu spät",
+    aP: "kommen mit dem Bus", naP: "kommen mit dem Rad", bP: "sind pünktlich", nbP: "kommen zu spät",
+    aD: "mit dem Bus kommt", naD: "mit dem Rad kommt", bD: "pünktlich ist", nbD: "zu spät kommt",
+    ik: { A: "bus", nA: "rad", B: "uhr", nB: "spaet" },
+    intro: (N) => `An einem Morgen wurde bei ${N} Schülerinnen und Schülern notiert, wie sie zur Schule kamen und ob sie pünktlich waren.` },
+  { wer: "Personen", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "geimpft", nA: "nicht geimpft", B: "Grippe", nB: "keine Grippe",
+    aP: "sind gegen Grippe geimpft", naP: "sind nicht geimpft", bP: "hatten Grippe", nbP: "hatten keine Grippe",
+    aD: "geimpft ist", naD: "nicht geimpft ist", bD: "Grippe hatte", nbD: "keine Grippe hatte",
+    ik: { A: "spritze", B: "virus" },
+    intro: (N) => `Über einen Winter wurden ${N} Personen beobachtet: geimpft oder nicht, Grippe oder nicht.` },
+  { wer: "Pakete", pron: "es", rel: "das", eine: "ein Paket", akk: "ein Paket",
+    A: "Express", nA: "Standard", B: "pünktlich", nB: "verspätet",
+    aP: "wurden als Express verschickt", naP: "wurden als Standard verschickt", bP: "kamen pünktlich an", nbP: "kamen verspätet an",
+    aD: "als Express verschickt wurde", naD: "als Standard verschickt wurde", bD: "pünktlich ankam", nbD: "verspätet ankam",
+    ik: { A: "paket", B: "uhr", nB: "spaet" },
+    intro: (N) => `Ein Versanddienst wertet ${N} Pakete aus.` },
+  { wer: "Gäste", pron: "er", rel: "der", eine: "ein Gast", akk: "einen Gast",
+    A: "Frühstück", nA: "ohne Frühstück", B: "mehr als 3 Nächte", nB: "höchstens 3 Nächte",
+    aP: "buchten Frühstück", naP: "buchten kein Frühstück", bP: "blieben mehr als 3 Nächte", nbP: "blieben höchstens 3 Nächte",
+    aD: "Frühstück gebucht hat", naD: "kein Frühstück gebucht hat", bD: "mehr als 3 Nächte bleibt", nbD: "höchstens 3 Nächte bleibt",
+    ik: { A: "tasse", B: "mond" },
+    intro: (N) => `Ein Hotel hatte im Sommer ${N} Gäste.` },
+  { wer: "E-Mails", pron: "sie", rel: "die", eine: "eine E-Mail", akk: "eine E-Mail",
+    A: "Anhang", nA: "kein Anhang", B: "Spam", nB: "kein Spam",
+    aP: "haben einen Anhang", naP: "haben keinen Anhang", bP: "sind Spam", nbP: "sind kein Spam",
+    aD: "einen Anhang hat", naD: "keinen Anhang hat", bD: "Spam ist", nbD: "kein Spam ist",
+    ik: { A: "klammer", B: "filter" },
+    intro: (N) => `In einem Postfach wurden ${N} E-Mails untersucht.` },
+  { wer: "Fahrschülerinnen und Fahrschüler", pron: "sie", rel: "die", eine: "eine Person", akk: "eine Person",
+    A: "über 25 Fahrstunden", nA: "höchstens 25", B: "bestanden", nB: "nicht bestanden",
+    aP: "hatten mehr als 25 Fahrstunden", naP: "hatten höchstens 25 Fahrstunden", bP: "bestanden die Prüfung", nbP: "bestanden nicht",
+    aD: "mehr als 25 Fahrstunden hatte", naD: "höchstens 25 Fahrstunden hatte", bD: "die Prüfung bestanden hat", nbD: "nicht bestanden hat",
+    ik: { A: "lenkrad", B: "ok", nB: "fehler" },
+    intro: (N) => `Eine Fahrschule wertet die Prüfungen von ${N} Fahrschülerinnen und Fahrschülern aus.` },
+];
+/* Zeile/Spalte → Ereignis: x ∈ {A, nA}, y ∈ {B, nB} */
+const ereignisName = { A: "A", nA: Q("A"), B: "B", nB: Q("B") };
+
+/* Eine passende Vierfeldertafel mit ganzen Zahlen, jedes Feld ≥ 5 */
+function neueTafel() {
+  for (;;) {
+    const N = wahl([200, 250, 300, 400, 500, 600, 800, 1000]);
+    const a = Math.round(zufall(25, 75) * N / 100);
+    const b = Math.round(zufall(20, 80) * N / 100);
+    const lo = Math.max(5, a + b - N + 5), hi = Math.min(a, b) - 5;
+    if (hi < lo) continue;
+    const ab = zufall(lo, hi);
+    const w = [[ab, a - ab, a], [b - ab, N - a - b + ab, N - a], [b, N - b, N]];
+    if (w[0][1] < 5 || w[1][0] < 5 || w[1][1] < 5) continue;
+    // nicht unabhängig (sonst sind bedingte und unbedingte Werte gleich – schlecht zum Unterscheiden)
+    if (Math.abs(ab / b - a / N) < 0.06) continue;
+    return { N, w, k: wahl(KONTEXTE) };
+  }
+}
+const tafelKopf = (k) => ({ kopf: ["B", Q("B")], seite: ["A", Q("A")],
+  kl: k.ik ? { a: ikonFuer(k.ik, "A") + k.A, na: ikonFuer(k.ik, "nA") + k.nA, b: ikonFuer(k.ik, "B") + k.B, nb: ikonFuer(k.ik, "nB") + k.nB }
+          : { a: k.A, na: k.nA, b: k.B, nb: k.nB } });
+/* Legende als Bildkarten: Piktogramm, Buchstabe, Bedeutung */
+const leg = (k) => `<div class="legende">${[["A", "A", k.A], ["nA", Q("A"), k.nA], ["B", "B", k.B], ["nB", Q("B"), k.nB]]
+  .map(([s, n, wort]) => `<span class="chip ${s.endsWith("A") ? "ca" : "cb"}">${k.ik ? ikonFuer(k.ik, s) : ""}<b>${n}</b> = ${wort}</span>`).join(" ")}</div>`;
+
+/* ============================================================
+   4. Die Stationen · Natürliche Zahlen (Klasse 5)
+   Jede Station: id, titel, vor (Schritte, auf Wunsch mit Frage f),
+   merke, stolper, neu() → Aufgabe, ziel (Serie richtig in Folge)
+   Aufgabe: { html, bild?, geschichte, felder:[{id,label,wert,tol,art,fallen}],
+              auswahl?, tipps:[html], loesung:html, sok:{…} für Sokrates }
+   Ergebnisse sind ganze Zahlen (Feldart "z", winzige Toleranz).
+   Große Zahlen mit schmalem geschütztem Leerzeichen: 3 405 000.
+   ============================================================ */
+const STATIONEN = [];
+
+const NB = " ";
+const g3 = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, NB);
+const P = (k) => 10 ** k;
+const ziffer = (n, k) => Math.floor(n / P(k)) % 10;
+const laenge = (n) => String(n).length;
+/* Fallen, die zufällig die Lösung treffen, doppelt sind oder keinen Text haben, fallen weg */
+const sieb = (wert, fallen) => fallen
+  .filter((f) => f.text && Number.isInteger(f.wert) && f.wert >= 0 && f.wert !== wert)
+  .filter((f, i, alle) => alle.findIndex((g) => g.wert === f.wert) === i);
+const Z = (id, label, wert, fallen = []) => ({ id, label, wert, tol: 1e-6, art: "z", fallen: sieb(wert, fallen) });
+const rechenweg = (zeilen) => `<div class="rweg">${zeilen.map(([g, r], i) => `<div class="rz${i === zeilen.length - 1 ? " neu" : ""}"><span>${g}</span>${r ? `<span class="rnr">${r}</span>` : ""}</div>`).join("")}</div>`;
+
+/* Namen der Stellen (Mehrzahl, wie „bei den Hunderttausendern“ ohne Dativ-n) */
+const STELLE = ["Einer", "Zehner", "Hunderter", "Tausender", "Zehntausender", "Hunderttausender", "Millionen", "Zehnmillionen", "Hundertmillionen", "Milliarden"];
+const DAT = ["Einern", "Zehnern", "Hundertern", "Tausendern", "Zehntausendern", "Hunderttausendern", "Millionen", "Zehnmillionen", "Hundertmillionen", "Milliarden"];
+const KUERZEL = ["E", "Z", "H", "T", "ZT", "HT", "Mio", "ZMio", "HMio", "Mrd"];
+const anzahlStelle = (d, k) => `${d} ${k === 6 ? (d === 1 ? "Million" : "Millionen") : k === 9 ? (d === 1 ? "Milliarde" : "Milliarden") : STELLE[k]}`;
+
+/* Zahlwörter bis unter eine Billion */
+const EINS = ["", "ein", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"];
+const ZEHN = ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
+function bis999(n) {
+  const h = Math.floor(n / 100), r = n % 100;
+  let s = h ? EINS[h] + "hundert" : "";
+  if (r < 20) s += EINS[r]; else s += (r % 10 ? EINS[r % 10] + "und" : "") + ZEHN[Math.floor(r / 10)];
+  return s;
+}
+function zahlwort(n) {
+  const mrd = Math.floor(n / 1e9), mio = Math.floor(n / 1e6) % 1000, tsd = Math.floor(n / 1000) % 1000, rest = n % 1000;
+  const teile = [];
+  if (mrd) teile.push(mrd === 1 ? "eine Milliarde" : bis999(mrd) + " Milliarden");
+  if (mio) teile.push(mio === 1 ? "eine Million" : bis999(mio) + " Millionen");
+  let klein = (tsd ? bis999(tsd) + "tausend" : "") + (rest ? bis999(rest) : "");
+  if (rest % 100 === 1) klein += "s";            // hunderteins, zweitausendeins
+  if (klein) teile.push(klein);
+  return teile.join(" ") || "null";
+}
+
+/* ---------- Zeichnungen ---------- */
+function stellenTafel(n, o = {}) {
+  const len = laenge(n), cols = Math.max(o.spalten || 7, len), w = Math.min(36, 360 / cols), x0 = 190 - (cols * w) / 2;
+  let s = `<svg class="fig" viewBox="0 0 380 112" role="img" aria-label="Stellenwerttafel">`;
+  for (let c = 0; c < cols; c++) {
+    const k = cols - 1 - c, x = x0 + c * w;
+    if (k === o.hervor) s += `<rect x="${x}" y="30" width="${w}" height="72" class="fa"/>`;
+    s += `<text x="${x + w / 2}" y="50" text-anchor="middle" class="tl">${KUERZEL[k]}</text>`;
+    if (k < len && !o.leer) s += `<text x="${x + w / 2}" y="89" text-anchor="middle" style="font-size:20px" class="${k === o.hervor ? "ta" : ""}">${ziffer(n, k)}</text>`;
+  }
+  s += `<rect x="${x0}" y="30" width="${cols * w}" height="72" class="l"/><line class="l" x1="${x0}" y1="58" x2="${x0 + cols * w}" y2="58"/>`;
+  for (let c = 1; c < cols; c++) {
+    const x = x0 + c * w, grenze = (cols - c) % 3 === 0;
+    s += `<line class="l" x1="${x}" y1="30" x2="${x}" y2="102"${grenze ? ' style="stroke-width:3"' : ""}/>`;
+  }
+  const BLOCK = ["Einer", "Tausender", "Millionen", "Mrd."];
+  for (let g = 0; 3 * g < cols; g++) {
+    const kv = 3 * g, kb = Math.min(3 * g + 2, cols - 1), xa = x0 + (cols - 1 - kb) * w, xe = x0 + (cols - kv) * w;
+    s += `<text x="${(xa + xe) / 2}" y="22" text-anchor="middle" class="tl">${BLOCK[g]}</text>`;
+  }
+  return s + `</svg>`;
+}
+/* Zahlenstrahl von „von“ bis „bis“ mit zehn Teilen; o.punkt, o.mitte, o.marken [{x,t,k}] */
+function strahlBild(von, bis, o = {}) {
+  const L = 30, R = 350, Y = 70, X = (x) => L + ((x - von) / (bis - von)) * (R - L);
+  let s = `<svg class="fig" viewBox="0 0 380 112" role="img" aria-label="Zahlenstrahl">`;
+  s += `<line class="l" x1="${L}" y1="${Y}" x2="${R}" y2="${Y}"/>`;
+  for (let i = 0; i <= 10; i++) { const x = L + i * (R - L) / 10, gross = i === 0 || i === 10 || i === 5; s += `<line class="l" x1="${x}" y1="${Y - (gross ? 8 : 4)}" x2="${x}" y2="${Y + (gross ? 8 : 4)}"/>`; }
+  s += `<text x="${L}" y="${Y + 28}" text-anchor="middle" class="tl">${g3(von)}</text><text x="${R}" y="${Y + 28}" text-anchor="middle" class="tl">${g3(bis)}</text>`;
+  if (o.mitte) s += `<line class="d" x1="${(L + R) / 2}" y1="${Y - 30}" x2="${(L + R) / 2}" y2="${Y + 10}"/><text x="${(L + R) / 2}" y="${Y + 28}" text-anchor="middle" class="tl">${g3((von + bis) / 2)}</text>`;
+  for (const m of o.marken || []) s += `<circle cx="${X(m.x)}" cy="${Y}" r="4.5" class="p${m.k || "b"}"/><text x="${X(m.x)}" y="${Y - 12}" text-anchor="middle" class="t${m.k || "b"}">${m.t ?? g3(m.x)}</text>`;
+  if (o.punkt !== undefined) {
+    const x = X(o.punkt);
+    if (o.ziel !== undefined) { const xz = X(o.ziel); s += `<path class="b" d="M${x},${Y - 6} Q${(x + xz) / 2},${Y - 34} ${xz},${Y - 6}"/>`; }
+    s += `<circle cx="${x}" cy="${Y}" r="5.5" class="pa"/><text x="${x}" y="${Y - 14}" text-anchor="middle" class="ta">${g3(o.punkt)}</text>`;
+  }
+  return s + `</svg>`;
+}
+function zeilenBild(zeilen, hervor = -1) {
+  const h = 30 * zeilen.length + 16;
+  let s = `<svg class="fig" viewBox="0 0 320 ${h}" role="img" aria-label="Rechenweg">`;
+  zeilen.forEach((z, i) => {
+    if (i === hervor) s += `<rect x="20" y="${8 + 30 * i}" width="280" height="28" rx="6" class="fa"/>`;
+    s += `<text x="160" y="${28 + 30 * i}" text-anchor="middle" style="font-size:17px" class="${i === hervor ? "ta" : ""}">${z}</text>`;
+  });
+  return s + `</svg>`;
+}
+/* Schriftliches Malnehmen a · b (b zweistellig); stufe 0 … 3 deckt Zeile für Zeile auf */
+function schriftBild(a, b, stufe = 3, hervor = -1) {
+  const t = Math.floor(b / 10), u = b % 10, W = 26, RX = 300;
+  const zelle = (txt, spalte, y, kl = "") => `<text x="${RX - spalte * W}" y="${y}" text-anchor="middle" style="font-size:19px" class="${kl}">${txt}</text>`;
+  const reihe = (zahl, rechts, y, kl) => String(zahl).split("").reverse().map((c, i) => zelle(c, rechts + i, y, kl)).join("");
+  let s = `<svg class="fig" viewBox="0 0 380 150" role="img" aria-label="Schriftliche Multiplikation">`;
+  for (let c = 0; c <= 6; c++) s += `<line class="d" x1="${RX - c * W + W / 2}" y1="10" x2="${RX - c * W + W / 2}" y2="136" style="opacity:.35"/>`;
+  if (hervor >= 0) s += `<rect x="${RX - 6 * W}" y="${[12, 42, 70, 0, 106][hervor]}" width="${7 * W}" height="26" rx="5" class="fa"/>`;
+  s += reihe(b, 0, 32) + zelle("·", 2, 32) + reihe(a, 3, 32);
+  if (stufe >= 1) s += reihe(a * t, 1, 62, "ta");
+  if (stufe >= 2) s += reihe(a * u, 0, 90, "tb");
+  if (stufe >= 3) s += `<line class="l" x1="${RX - 6 * W}" y1="100" x2="${RX + W / 2}" y2="100" style="stroke-width:2"/>` + reihe(a * b, 0, 126, "tc");
+  return s + `</svg>`;
+}
+
+/* ---------- 1 · Stellenwerte ---------- */
+STATIONEN.push({
+  id: "n-stellen", titel: "Große Zahlen und Stellenwerte", ziel: 5,
+  vor: [
+    { t: `Große Zahlen liest du in <b>Dreierblöcken von rechts</b>: Einer, Tausender, Millionen, Milliarden. In der <b>Stellenwerttafel</b> hat jede Ziffer ihre eigene Spalte.`,
+      v: () => stellenTafel(3405027) },
+    { t: `Jede Stelle hat ihren <b>Wert</b>. Die 4 in 3${NB}405${NB}027 steht bei den Hunderttausendern. Ihr Wert ist 4 · 100${NB}000 = 400${NB}000.`,
+      v: () => stellenTafel(3405027, { hervor: 5 }),
+      f: { q: `Welchen Wert hat die 5 in 3${NB}405${NB}027?`, o: [
+        { t: `5${NB}000`, ok: true, w: "Die 5 steht bei den Tausendern: 5 · 1 000." },
+        { t: "500", w: "Zähle von rechts: Einer, Zehner, Hunderter, Tausender. Die 5 steht an der vierten Stelle." },
+        { t: "5", w: "Das ist nur die Ziffer. Ihr Wert hängt von der Stelle ab." }] } },
+    { t: `<b>Leere Stellen bekommen eine 0.</b> „Drei Millionen vierhundertfünftausendsiebenundzwanzig“ schreibst du 3${NB}405${NB}027: Jeder Block nach den Millionen hat genau drei Stellen.`,
+      v: () => stellenTafel(3405027),
+      f: { q: "Wie schreibt man „zwei Millionen dreitausend“?", o: [
+        { t: `2${NB}003${NB}000`, ok: true, w: "Genau: Millionenblock 2, Tausenderblock 003, Einerblock 000." },
+        { t: `23${NB}000`, w: "Nach den Millionen kommen immer noch sechs Stellen: drei für die Tausender, drei für die Einer." },
+        { t: `2${NB}300${NB}000`, w: "Das wäre zwei Millionen dreihunderttausend. Dreitausend gehört rechts in den Tausenderblock: 003." }] } },
+    { t: `<b>Um 1${NB}000 größer</b> heißt: Die Tausenderziffer wächst um 1. Steht dort eine 9, wird sie zur 0, und die Stelle links davon wächst um 1: 1${NB}289${NB}500 + 1${NB}000 = 1${NB}290${NB}500.`,
+      v: () => stellenTafel(1290500, { hervor: 3 }) },
+  ],
+  merke: `Von rechts in Dreierblöcken lesen: Einer, Tausender, Millionen, Milliarden. Der <b>Wert</b> einer Ziffer ist Ziffer mal Stellenwert. Leere Stellen bekommen eine 0.`,
+  stolper: `„Zwei Millionen dreitausend“ ist nicht 23 000. Jeder Block hat drei Stellen, auch wenn er leer ist: 2 003 000.`,
+  neu() {
+    const art = wahl(["wert", "wert", "wort", "wort", "zerlegt", "plus"]);
+    if (art === "wert") {
+      const g = wahl([
+        { n: "einwohner", min: 6, max: 7, t: (z) => `Eine Großstadt hat ${z} Einwohner.` },
+        { n: "klicks", min: 7, max: 10, t: (z) => `Ein Musikvideo wurde ${z}-mal angeklickt.` },
+        { n: "fernsehen", min: 7, max: 8, t: (z) => `Ein Fußballspiel haben im Fernsehen ${z} Menschen gesehen.` },
+        { n: "sonde", min: 6, max: 10, t: (z) => `Eine Raumsonde ist ${z} km von der Erde entfernt.` },
+        { n: "rein", min: 6, max: 10, t: (z) => `Sieh dir die Zahl ${z} an.` },
+      ]);
+      let n, k, d;
+      for (;;) {
+        const len = zufall(g.min, g.max);
+        n = zufall(P(len - 1), P(len) - 1);
+        const ks = [];
+        for (let j = 2; j < len; j++) { const dj = ziffer(n, j); if (dj && String(n).split(String(dj)).length === 2) ks.push(j); }
+        if (ks.length) { k = wahl(ks); d = ziffer(n, k); break; }
+      }
+      return {
+        html: `<p>${g.t(g3(n))}</p><p>Welchen <b>Wert</b> hat die Ziffer <b>${d}</b> in dieser Zahl?</p>`, geschichte: "wert-" + g.n,
+        bild: stellenTafel(n),
+        felder: [Z("x", `Wert der Ziffer ${d}`, d * P(k), [
+          { wert: d, text: "Das ist nur die Ziffer. Ihr Wert hängt davon ab, an welcher Stelle sie steht." },
+          { wert: d * P(k + 1), text: "Zähle die Stellen noch einmal von rechts ab: Einer, Zehner, Hunderter, Tausender, … Du bist eine Stelle zu weit links." },
+          { wert: d * P(k - 1), text: "Zähle die Stellen noch einmal von rechts ab: Einer, Zehner, Hunderter, Tausender, … Du bist eine Stelle zu weit rechts." },
+          { wert: n % P(k + 1), text: "Das ist die Zahl ab dieser Ziffer. Der Wert der Ziffer hat rechts davon nur Nullen." }])],
+        tipps: ["Zähle von rechts: Einer, Zehner, Hunderter, Tausender, Zehntausender, Hunderttausender, Millionen, …", `Die ${d} steht bei den ${DAT[k]}.`, `Rechne ${d} · ${g3(P(k))}.`],
+        loesung: `Die ${d} steht bei den <b>${DAT[k]}</b>. Ihr Wert: ${d} · ${g3(P(k))} = <b>${g3(d * P(k))}</b>.`,
+        sok: { v: "wert", n, k, d },
+      };
+    }
+    if (art === "wort") {
+      const mrd = Math.random() < 0.2 ? zufall(1, 9) : 0;
+      const mio = mrd && Math.random() < 0.3 ? 0 : wahl([zufall(1, 9), zufall(1, 9), zufall(10, 99), zufall(100, 999)]);
+      let tsd, rest;
+      do { tsd = wahl([0, zufall(1, 9), zufall(10, 99), zufall(100, 999)]); rest = wahl([0, zufall(1, 9), zufall(10, 99), zufall(100, 999)]); }
+      while (tsd >= 100 && rest >= 100);
+      const n = mrd * 1e9 + mio * 1e6 + tsd * 1000 + rest, W = zahlwort(n);
+      const bloecke = [mrd, mio, tsd, rest], erst = bloecke.findIndex((b) => b > 0);
+      const ohneNullen = Number(bloecke.slice(erst).map((b, i) => (i === 0 || b ? String(b) : "")).join(""));
+      const ohneLeer = Number(bloecke.slice(erst).map((b, i) => (i === 0 ? String(b) : b ? String(b).padStart(3, "0") : "")).join(""));
+      const g = wahl([
+        { n: "park", t: `In einer Zeitung steht: „Im Freizeitpark waren letztes Jahr ${W} Besucher.“` },
+        { n: "spiel", t: `In einer Zeitung steht: „Das neue Handyspiel haben ${W} Menschen heruntergeladen.“` },
+        { n: "rein", t: `Die Zahl heißt: <b>„${W}“</b>.` },
+      ]);
+      return {
+        html: `<p>${g.t}</p><p>Schreib die Zahl mit Ziffern.</p>`, geschichte: "wort-" + g.n,
+        felder: [Z("x", "Zahl mit Ziffern", n, [
+          { wert: ohneNullen, text: "Jeder Block hinter dem ersten hat genau drei Stellen. Fehlende Stellen füllst du mit Nullen auf." },
+          { wert: ohneLeer, text: "Auch ein leerer Block bekommt drei Nullen, sonst rutschen die anderen Ziffern an falsche Stellen." }])],
+        tipps: ["Schreib die Zahl in Blöcken: Milliarden, Millionen, Tausender, Einer.", "Jeder Block nach dem ersten hat drei Stellen. Fülle vorn mit Nullen auf.", `Der Tausenderblock heißt ${String(tsd).padStart(3, "0")}, der Einerblock ${String(rest).padStart(3, "0")}.`],
+        loesung: `${mrd ? `Milliarden: ${mrd} · ` : ""}Millionen: ${mrd ? String(mio).padStart(3, "0") : mio} · Tausender: ${String(tsd).padStart(3, "0")} · Einer: ${String(rest).padStart(3, "0")}<br>Die Zahl heißt <b>${g3(n)}</b>.`,
+        bild: stellenTafel(n, { leer: true, spalten: Math.max(7, laenge(n)) }),
+        sok: { v: "wort", n, mrd, mio, tsd, rest, wort: W },
+      };
+    }
+    if (art === "zerlegt") {
+      const kmax = zufall(5, 9), ks = [kmax];
+      const pool = mischen([...Array(kmax).keys()]);
+      ks.push(...pool.slice(0, zufall(2, 3)));
+      const teile = ks.sort((x, y) => y - x).map((k) => [k === 7 || k === 8 ? zufall(2, 9) : zufall(1, 9), k]);
+      const n = teile.reduce((s, [d, k]) => s + d * P(k), 0);
+      const liste = teile.map(([d, k]) => anzahlStelle(d, k));
+      const plaettchen = Math.random() < 0.5;
+      return {
+        html: plaettchen
+          ? `<p>Lea legt Plättchen in die Stellenwerttafel: ${teile.map(([d, k]) => `<b>${d} bei den ${DAT[k]}</b>`).join(", ")}. Alle anderen Spalten bleiben leer.</p><p>Welche Zahl hat sie gelegt?</p>`
+          : `<p>Welche Zahl ist das?</p><p class="gl">${liste.join(" + ")}</p>`,
+        geschichte: "zerlegt-" + (plaettchen ? "plaettchen" : "rein"),
+        bild: stellenTafel(n, { leer: true }),
+        felder: [Z("x", "Zahl", n, [
+          { wert: Number(teile.map(([d]) => d).join("")), text: "Leere Stellen dazwischen bekommen eine 0. Sonst rutschen die Ziffern an falsche Stellen." }])],
+        tipps: [`Die höchste Stelle sind die ${STELLE[kmax]}. Die Zahl hat also ${kmax + 1} Stellen.`, "Trag jede Ziffer in ihre Spalte ein. Alle anderen Spalten bekommen eine 0."],
+        loesung: `${teile.map(([d, k]) => `${d} · ${g3(P(k))}`).join(" + ")} = <b>${g3(n)}</b>`,
+        sok: { v: "zerlegt", n, teile },
+      };
+    }
+    /* plus: um 10^p größer oder kleiner, oft mit Übertrag */
+    const p = zufall(2, 5), len = zufall(Math.max(p + 2, 6), 8);
+    const plus = Math.random() < 0.6, ueber = Math.random() < 0.6;
+    let n = zufall(P(len - 1), P(len) - 1);
+    const neueZiffer = ueber ? (plus ? 9 : 0) : zufall(1, 8);
+    n += (neueZiffer - ziffer(n, p)) * P(p);
+    if (!plus && ueber && ziffer(n, p + 1) === 0) n += P(p + 1);     // nur ein Übertrag beim Abziehen
+    const e = plus ? n + P(p) : n - P(p);
+    const g = wahl(plus ? [
+      { n: "rein", t: `Welche Zahl ist um ${g3(P(p))} <b>größer</b> als ${g3(n)}?`, l: "Neue Zahl" },
+      { n: "bus", t: `Der Kilometerzähler eines Reisebusses zeigt ${g3(n)} km. Auf der nächsten Reise fährt er ${g3(P(p))} km. Was zeigt der Zähler danach?`, l: "Kilometerstand in km" },
+    ] : [
+      { n: "rein", t: `Welche Zahl ist um ${g3(P(p))} <b>kleiner</b> als ${g3(n)}?`, l: "Neue Zahl" },
+      { n: "video", t: `Ein Video hatte ${g3(n)} Aufrufe. ${g3(P(p))} davon waren doppelt gezählt und werden abgezogen. Wie viele Aufrufe bleiben?`, l: "Aufrufe" },
+    ]);
+    return {
+      html: `<p>${g.t}</p>`, geschichte: "plus-" + g.n + (ueber ? "-u" : ""),
+      bild: stellenTafel(n, { hervor: p, spalten: Math.max(7, len) }),
+      felder: [Z("x", g.l, e, [
+        { wert: plus ? n + P(p + 1) : n - P(p + 1), text: `Achte auf die Stelle: ${g3(P(p))} heißt eine 1 bei den ${DAT[p]}.` },
+        { wert: plus ? n + P(p - 1) : n - P(p - 1), text: `Achte auf die Stelle: ${g3(P(p))} heißt eine 1 bei den ${DAT[p]}.` },
+        { wert: ueber ? (plus ? n + P(p) - P(p + 1) : n - P(p) + P(p + 1)) : -1,
+          text: plus ? "Aus der 9 wird eine 0. Dann bekommt die Stelle links davon eine 1 dazu." : "Von der 0 kannst du nicht 1 wegnehmen. Du borgst dir einen von der Stelle links: Aus der 0 wird eine 9, links wird es eine weniger." }])],
+      tipps: [`${g3(P(p))} heißt: eine 1 bei den ${DAT[p]}.`, ueber ? (plus ? `Bei den ${STELLE[p]} steht eine 9. 9 + 1 = 10: Dort steht dann 0, und die Stelle links wächst um 1.` : `Bei den ${STELLE[p]} steht eine 0. Du musst bei der Stelle links borgen.`) : `Nur die Ziffer bei den ${DAT[p]} ändert sich.`],
+      loesung: `${g3(n)} ${plus ? "+" : "−"} ${g3(P(p))} = <b>${g3(e)}</b>${ueber ? (plus ? " (Übertrag: aus der 9 wird 0, links kommt 1 dazu)" : " (aus der 0 wird 9, links wird es 1 weniger)") : ""}`,
+      sok: { v: "plus", n, p, plus, ueber, e },
+    };
+  },
+});
+
+/* ---------- 2 · Runden ---------- */
+const ORT = ["Einer", "Zehner", "Hunderter", "Tausender", "Zehntausender", "Hunderttausender"];
+const rund = (n, p) => Math.round(n / P(p)) * P(p);
+STATIONEN.push({
+  id: "n-runden", titel: "Runden", ziel: 5,
+  vor: [
+    { t: `47${NB}386 liegt zwischen 47${NB}000 und 48${NB}000, näher an 47${NB}000. Auf Tausender gerundet: <b>47${NB}386 ≈ 47${NB}000</b>. Das Zeichen ≈ heißt „ungefähr gleich“.`,
+      v: () => strahlBild(47000, 48000, { punkt: 47386, mitte: true, ziel: 47000 }) },
+    { t: `Du musst nicht zeichnen: Die <b>Ziffer rechts neben der Rundungsstelle</b> entscheidet. Bei 0, 1, 2, 3, 4 rundest du ab, bei 5, 6, 7, 8, 9 rundest du auf.`,
+      v: () => stellenTafel(47386, { hervor: 2, spalten: 6 }),
+      f: { q: `Was ergibt 47${NB}386 auf Hunderter gerundet?`, o: [
+        { t: `47${NB}400`, ok: true, w: "Rechts von der 3 steht eine 8, also aufrunden." },
+        { t: `47${NB}300`, w: "Rechts von der Hunderterziffer 3 steht eine 8. Bei 8 rundest du auf." },
+        { t: `47${NB}390`, w: "Das ist auf Zehner gerundet. Gefragt sind die Hunderter." }] } },
+    { t: `Alle Stellen rechts von der Rundungsstelle werden zu 0. Die Stellen links davon bleiben, wie sie sind.`,
+      v: () => zeilenBild([`47 386 ≈ 47 000 (Tausender)`, `47 386 ≈ 47 400 (Hunderter)`, `47 386 ≈ 47 390 (Zehner)`]) },
+    { t: `Vorsicht bei der 9: 2${NB}396 auf Zehner. Rechts steht eine 6, also aufrunden. Aus 39 Zehnern werden 40 Zehner: <b>2${NB}396 ≈ 2${NB}400</b>.`,
+      v: () => strahlBild(2390, 2400, { punkt: 2396, mitte: true, ziel: 2400 }),
+      f: { q: `Was ergibt 8${NB}973 auf Hunderter gerundet?`, o: [
+        { t: `9${NB}000`, ok: true, w: "Rechts von der 9 steht eine 7: aufrunden. Aus 89 Hundertern werden 90 Hunderter." },
+        { t: `8${NB}900`, w: "Rechts von der Hunderterziffer steht eine 7. Bei 7 rundest du auf." },
+        { t: `8${NB}970`, w: "Das ist auf Zehner gerundet." }] } },
+  ],
+  merke: `Rundungsstelle suchen, dann auf die <b>Ziffer rechts daneben</b> schauen: 0 bis 4 abrunden, 5 bis 9 aufrunden. Rechts davon wird alles 0. Man schreibt ≈.`,
+  stolper: `Steht an der Rundungsstelle eine 9 und du rundest auf, wird sie zu 0 und die Stelle links wächst: 3 961 ≈ 4 000 (auf Hunderter).`,
+  neu() {
+    if (Math.random() < 0.25) {
+      /* rückwärts: Welche Zahl ergibt gerundet T? */
+      const p = zufall(1, 3), h = P(p) / 2, T = zufall(p === 3 ? 3 : 12, p === 3 ? 95 : 98) * P(p);
+      const grenze = Math.random() < 0.35;
+      let rich;
+      do rich = grenze ? wahl([T - h, T + h - 1]) : zufall(T - h, T + h - 1); while (rich === T);
+      const zuKlein = T - h - zufall(1, Math.max(1, h / 5)), zuGross = T + h + zufall(0, Math.max(0, h / 5 - 1));
+      const werte = mischen([rich, zuKlein, zuGross]), r = werte.indexOf(rich);
+      const g = wahl([
+        { n: "fest", t: p >= 2 ? `In der Zeitung steht: „Rund ${g3(T)} Besucher kamen zum Stadtfest.“ Die Zahl ist auf ${ORT[p]} gerundet. Welche Besucherzahl kann stimmen?` : null },
+        { n: "rein", t: `Welche Zahl ergibt auf <b>${ORT[p]}</b> gerundet <b>${g3(T)}</b>?` },
+      ].filter((x) => x.t));
+      return {
+        html: `<p>${g.t}</p>`, geschichte: "rueck-" + g.n,
+        bild: strahlBild(T - P(p), T + P(p), { marken: [{ x: T, k: "a" }] }),
+        felder: [],
+        auswahl: { label: "Diese Zahl passt:", optionen: werte.map(g3), richtig: r,
+          falsch: (i) => `${g3(werte[i])} wird auf ${g3(rund(werte[i], p))} gerundet, nicht auf ${g3(T)}. Auf ${g3(T)} kommen alle Zahlen von ${g3(T - h)} bis ${g3(T + h - 1)}.` },
+        tipps: [`Auf ${g3(T)} wird gerundet, was näher an ${g3(T)} liegt als an ${g3(T - P(p))} oder ${g3(T + P(p))}. Die Grenzen liegen genau in der Mitte.`,`Die kleinste passende Zahl ist ${g3(T - h)}, die größte ${g3(T + h - 1)}.`],
+        loesung: `Auf ${g3(T)} werden alle Zahlen von ${g3(T - h)} bis ${g3(T + h - 1)} gerundet. Darum passt <b>${g3(rich)}</b>.`,
+        sok: { v: "rueck", T, p, h, werte, r },
+      };
+    }
+    const g = wahl([
+      { n: "stadion", min: 4, max: 5, t: (z) => `Bei einem Fußballspiel waren ${z} Zuschauer im Stadion.` },
+      { n: "stadt", min: 5, max: 7, t: (z) => `Die Stadt Neuhafen hat ${z} Einwohner.` },
+      { n: "zoo", min: 6, max: 6, t: (z) => `Ein Zoo hatte im letzten Jahr ${z} Besucher.` },
+      { n: "auto", min: 4, max: 5, t: (z) => `Ein Auto kostet ${z} €.` },
+      { n: "fluss", min: 4, max: 4, t: (z) => `Ein Fluss ist ${z} km lang.` },
+      { n: "rein", min: 4, max: 7, t: (z) => `Die Zahl heißt ${z}.` },
+    ]);
+    const len = zufall(g.min, g.max), p = zufall(1, Math.min(5, len - 1));
+    let n;
+    do {
+      n = zufall(P(len - 1), P(len) - 1);
+      if (Math.random() < 0.3) { n += (9 - ziffer(n, p)) * P(p); n += (zufall(5, 9) - ziffer(n, p - 1)) * P(p - 1); }
+    } while (n % P(p) === 0);
+    const r = rund(n, p), auf = r > n, unten = Math.floor(n / P(p)) * P(p), oben = unten + P(p), zr = ziffer(n, p - 1), zp = ziffer(n, p);
+    const fallen = [
+      { wert: auf ? unten : oben, text: auf ? `Rechts neben der Rundungsstelle steht eine ${zr}. Bei 5, 6, 7, 8 oder 9 rundest du auf.` : `Rechts neben der Rundungsstelle steht eine ${zr}. Bei 0, 1, 2, 3 oder 4 rundest du ab.` },
+      { wert: rund(n, p - 1), text: p - 1 ? `Das ist auf ${ORT[p - 1]} gerundet. Gefragt sind die ${ORT[p]}.` : "" },
+      { wert: rund(n, p + 1), text: `Das ist auf ${ORT[p + 1] || "die nächste Stelle"} gerundet. Gefragt sind die ${ORT[p]}.` },
+    ];
+    if (auf && zp === 9) fallen.push({ wert: Number(String(Math.floor(n / P(p + 1))) + "10" + "0".repeat(p)), text: "An einer Stelle steht nur eine Ziffer. Aus der 9 wird beim Aufrunden 0, und die Stelle links wächst um 1." });
+    return {
+      html: `<p>${g.t(g3(n))}</p><p>Runde auf <b>${ORT[p]}</b>.</p>`, geschichte: "runden-" + g.n + (auf && zp === 9 ? "-9" : ""),
+      bild: stellenTafel(n, { hervor: p, spalten: Math.max(6, len) }),
+      felder: [Z("x", `gerundet auf ${ORT[p]}`, r, fallen)],
+      tipps: [`Die Rundungsstelle sind die ${ORT[p]}. Schau auf die Ziffer rechts daneben.`, `${g3(n)} liegt zwischen ${g3(unten)} und ${g3(oben)}.`, `Rechts daneben steht eine ${zr}: ${zr >= 5 ? "aufrunden" : "abrunden"}.`],
+      loesung: `${g3(n)} liegt zwischen ${g3(unten)} und ${g3(oben)}. Rechts von der Rundungsstelle steht eine ${zr}, also ${auf ? "aufrunden" : "abrunden"}:<br>${g3(n)} ≈ <b>${g3(r)}</b>`,
+      sok: { v: "runden", n, p, r, unten, oben, zr, zp },
+    };
+  },
+});
+
+/* ---------- 3 · Rechenreihenfolge ---------- */
+/* Jedes Muster: Term (html, tex), Zeilen des Rechenwegs, Rechenschritte, falscher Weg */
+function reihenfolgeMuster() {
+  const t = wahl(["plusmal", "minusmal", "klammer", "malminusmal", "teilplusmal", "links", "linksteil", "klammerinnen", "klammerteil"]);
+  const H = (s) => s.replace(/\*/g, "·").replace(/-/g, "−");
+  const T = (s) => s.replace(/\*/g, "\\cdot ").replace(/-/g, "-");
+  /* z: Zeilen als "Kurzschrift" mit * und -, ops: [Rechnung, Wert] */
+  let z, ops, falsch = null, falschText = "", erstFalsch, hinweis, regel, geschichte = null;
+  if (t === "plusmal") {
+    const a = zufall(2, 60), b = zufall(2, 12), c = zufall(2, 12);
+    z = [`${a} + ${b} * ${c}`, `${a} + ${b * c}`, `${a + b * c}`]; ops = [[`${b} * ${c}`, b * c], [`${a} + ${b * c}`, a + b * c]];
+    falsch = (a + b) * c; falschText = `Du hast von links gerechnet. Punkt vor Strich: zuerst ${b} · ${c}.`;
+    erstFalsch = `${a} + ${b}`; regel = "punkt";
+    if (Math.random() < 0.4) geschichte = { n: "ausflug", t: `Für den Ausflug zahlt die Klasse ${a} € für den Bus. Dazu kauft sie ${b} Eintrittskarten zu je ${c} €.` };
+  } else if (t === "minusmal") {
+    const b = zufall(2, 9), c = zufall(2, 9), a = b * c + zufall(1, 40);
+    z = [`${a} - ${b} * ${c}`, `${a} - ${b * c}`, `${a - b * c}`]; ops = [[`${b} * ${c}`, b * c], [`${a} - ${b * c}`, a - b * c]];
+    falsch = (a - b) * c; falschText = `Du hast von links gerechnet. Punkt vor Strich: zuerst ${b} · ${c}.`;
+    erstFalsch = `${a} - ${b}`; regel = "punkt";
+  } else if (t === "klammer") {
+    const a = zufall(2, 30), b = zufall(2, 30), c = zufall(2, 9);
+    z = [`(${a} + ${b}) * ${c}`, `${a + b} * ${c}`, `${(a + b) * c}`]; ops = [[`${a} + ${b}`, a + b], [`${a + b} * ${c}`, (a + b) * c]];
+    falsch = a + b * c; falschText = `Die Klammer kommt zuerst: erst ${a} + ${b}, dann mal ${c}.`;
+    erstFalsch = `${b} * ${c}`; regel = "klammer";
+    if (Math.random() < 0.4) geschichte = { n: "karten", t: `${a} Mädchen und ${b} Jungen bekommen je ${c} Sammelkarten.` };
+  } else if (t === "malminusmal") {
+    let a, b, c, d;
+    do { a = zufall(3, 12); b = zufall(3, 12); c = zufall(2, 9); d = zufall(2, 9); } while (a * b <= c * d || c >= a);
+    z = [`${a} * ${b} - ${c} * ${d}`, `${a * b} - ${c} * ${d}`, `${a * b} - ${c * d}`, `${a * b - c * d}`];
+    ops = [[`${a} * ${b}`, a * b], [`${c} * ${d}`, c * d], [`${a * b} - ${c * d}`, a * b - c * d]];
+    falsch = a * b > c ? (a * b - c) * d : null; falschText = "Du hast von links gerechnet. Erst kommen beide Malaufgaben, dann das Minus.";
+    erstFalsch = `${b} - ${c}`; regel = "punkt";
+    if (Math.random() < 0.4) geschichte = { n: "paeckchen", t: `Tom hat ${a} Päckchen mit je ${b} Sammelkarten. Lea hat ${c} Päckchen mit je ${d} Karten. Wie viele Karten hat Tom mehr?` };
+  } else if (t === "teilplusmal") {
+    const b = zufall(2, 9), q = zufall(2, 12), a = b * q, c = zufall(2, 9), d = zufall(2, 9);
+    z = [`${a} : ${b} + ${c} * ${d}`, `${q} + ${c} * ${d}`, `${q} + ${c * d}`, `${q + c * d}`];
+    ops = [[`${a} : ${b}`, q], [`${c} * ${d}`, c * d], [`${q} + ${c * d}`, q + c * d]];
+    falsch = (q + c) * d; falschText = `Punkt vor Strich: ${c} · ${d} kommt vor dem Plus.`;
+    erstFalsch = `${b} + ${c}`; regel = "punkt";
+  } else if (t === "links") {
+    const a = zufall(30, 95), b = zufall(5, Math.floor(a / 2)), c = zufall(2, a - b - 1);
+    z = [`${a} - ${b} + ${c}`, `${a - b} + ${c}`, `${a - b + c}`]; ops = [[`${a} - ${b}`, a - b], [`${a - b} + ${c}`, a - b + c]];
+    falsch = a - (b + c); falschText = `Ohne Klammer und ohne Punktrechnung rechnest du von links nach rechts: erst ${a} − ${b}.`;
+    erstFalsch = `${b} + ${c}`; regel = "links";
+  } else if (t === "linksteil") {
+    const b = zufall(2, 6), c = zufall(2, 6), r = zufall(2, 9), a = b * c * r;
+    z = [`${a} : ${b} * ${c}`, `${c * r} * ${c}`, `${c * r * c}`]; ops = [[`${a} : ${b}`, c * r], [`${c * r} * ${c}`, c * r * c]];
+    falsch = r; falschText = `Mal und geteilt sind gleichrangig. Dann rechnest du von links nach rechts: erst ${a} : ${b}.`;
+    erstFalsch = `${b} * ${c}`; regel = "links";
+  } else if (t === "klammerinnen") {
+    const c = zufall(5, 20), d = zufall(1, c - 1), e = c - d, b = zufall(2, 9), a = zufall(2, 40);
+    z = [`${a} + ${b} * (${c} - ${d})`, `${a} + ${b} * ${e}`, `${a} + ${b * e}`, `${a + b * e}`];
+    ops = [[`${c} - ${d}`, e], [`${b} * ${e}`, b * e], [`${a} + ${b * e}`, a + b * e]];
+    falsch = (a + b) * e; falschText = `Nach der Klammer gilt Punkt vor Strich: erst ${b} · ${e}, dann plus ${a}.`;
+    erstFalsch = `${a} + ${b}`; regel = "klammer";
+  } else {
+    const c = zufall(2, 9), q = zufall(2, 12), b = Math.random() < 0.6 ? c * zufall(1, 6) : zufall(2, 30), a = q * c + b;
+    z = [`(${a} - ${b}) : ${c}`, `${q * c} : ${c}`, `${q}`]; ops = [[`${a} - ${b}`, q * c], [`${q * c} : ${c}`, q]];
+    falsch = b % c === 0 ? a - b / c : null; falschText = `Die Klammer kommt zuerst: erst ${a} − ${b}, dann geteilt durch ${c}.`;
+    erstFalsch = `${b} : ${c}`; regel = "klammer";
+  }
+  hinweis = { punkt: "Punkt vor Strich: Mal und geteilt kommen vor Plus und Minus.", klammer: "Klammern kommen immer zuerst, sogar vor Punkt vor Strich.", links: "Kommen nur Plus und Minus vor (oder nur Mal und geteilt), rechnest du von links nach rechts." }[regel];
+  return { t, z, ops, falsch, falschText, erstFalsch, hinweis, regel, geschichte, H, T };
+}
+STATIONEN.push({
+  id: "n-reihenfolge", titel: "Klammer und Punkt vor Strich", ziel: 5,
+  vor: [
+    { t: `<b>Klammern zuerst.</b> In (8 + 4) · 3 rechnest du erst 8 + 4 = 12, dann 12 · 3 = 36.`,
+      v: () => zeilenBild(["(8 + 4) · 3", "= 12 · 3", "= 36"], 0) },
+    { t: `<b>Punkt vor Strich:</b> Mal und geteilt kommen vor Plus und Minus. 5 + 4 · 3 = 5 + 12 = 17.`,
+      v: () => zeilenBild(["5 + 4 · 3", "= 5 + 12", "= 17"], 0),
+      f: { q: "Was ergibt 20 − 3 · 4?", o: [
+        { t: "8", ok: true, w: "Erst 3 · 4 = 12, dann 20 − 12 = 8." },
+        { t: "68", w: "So hast du von links gerechnet: 17 · 4. Punkt vor Strich: erst 3 · 4 = 12." },
+        { t: "12", w: "12 ist nur das Zwischenergebnis 3 · 4. Danach kommt noch 20 − 12." }] } },
+    { t: `Sonst rechnest du <b>von links nach rechts</b>: 20 − 8 + 3 = 12 + 3 = 15 und 24 : 4 · 2 = 6 · 2 = 12.`,
+      v: () => zeilenBild(["20 − 8 + 3 = 12 + 3 = 15", "24 : 4 · 2 = 6 · 2 = 12"]),
+      f: { q: "Was ergibt 24 : 4 · 2?", o: [
+        { t: "12", ok: true, w: "Von links: 24 : 4 = 6, dann 6 · 2 = 12." },
+        { t: "3", w: "So wäre es mit Klammer: 24 : (4 · 2). Ohne Klammer rechnest du von links." },
+        { t: "6", w: "6 ist nur das Zwischenergebnis. Danach kommt noch · 2." }] } },
+    { t: `Alles zusammen: erst die Klammer, dann Punkt vor Strich. Schreib nach jedem Schritt die ganze Zeile neu.`,
+      v: () => zeilenBild(["3 · (7 − 2) + 10 : 5", "= 3 · 5 + 10 : 5", "= 15 + 2", "= 17"], 0) },
+  ],
+  merke: `<b>Klammern</b> zuerst, dann <b>Punkt vor Strich</b> (· und : vor + und −), sonst <b>von links nach rechts</b>. Nach jedem Schritt die ganze Zeile neu schreiben.`,
+  stolper: `24 : 4 · 2 ist 12, nicht 3: Mal und geteilt sind gleichrangig, also von links. Und 20 − 8 + 3 ist 15, nicht 9.`,
+  neu() {
+    const m = reihenfolgeMuster(), { z, ops, H, T } = m, wert = ops[ops.length - 1][1];
+    return {
+      html: (m.geschichte ? `<p>${m.geschichte.t}</p><p>Dazu passt der Term unten. Berechne ihn.</p>` : `<p>Berechne.</p>`) + `<p class="gl">${H(z[0])}</p>`,
+      geschichte: "reihe-" + m.t + (m.geschichte ? "-" + m.geschichte.n : ""),
+      felder: [Z("x", "Ergebnis", wert, [{ wert: m.falsch, text: m.falschText }])],
+      tipps: [m.hinweis, `Rechne zuerst ${H(ops[0][0])}.`, `Danach heißt die Zeile ${H(z[1])}.`],
+      loesung: rechenweg(z.map((zeile, i) => [(i ? "= " : "") + H(zeile), i < ops.length ? `${i ? "dann" : "zuerst"} ${H(ops[i][0])}` : ""])),
+      sok: { term: T(z[0]), zeilen: z.map(T), ops: ops.map(([o, w]) => ({ tex: T(o), wert: w })), wert, falsch: m.falsch, falschText: m.falschText, erstFalsch: T(m.erstFalsch), hinweis: m.hinweis, regel: m.regel },
+    };
+  },
+});
+
+/* ---------- 4 · Geschickt rechnen ---------- */
+STATIONEN.push({
+  id: "n-vorteil", titel: "Geschickt rechnen", ziel: 5,
+  vor: [
+    { t: `Beim <b>Plus</b> darfst du tauschen und anders zusammenfassen. Such Paare, die eine runde Zahl ergeben: 37 + 48 + 63 = (37 + 63) + 48 = 100 + 48 = 148.`,
+      v: () => zeilenBild(["37 + 48 + 63", "= (37 + 63) + 48", "= 100 + 48", "= 148"], 1) },
+    { t: `Beim <b>Mal</b> ebenso: 25 · 7 · 4 = (25 · 4) · 7 = 100 · 7 = 700.`,
+      v: () => zeilenBild(["25 · 7 · 4", "= (25 · 4) · 7", "= 100 · 7", "= 700"], 1),
+      f: { q: "Welches Paar fasst du bei 4 · 13 · 25 zuerst zusammen?", o: [
+        { t: "4 · 25", ok: true, w: "4 · 25 = 100, dann 100 · 13 = 1 300." },
+        { t: "4 · 13", w: "Das geht auch, aber 52 · 25 ist mühsam. 4 · 25 = 100 ist viel bequemer." },
+        { t: "13 · 25", w: "13 · 25 ist schwer im Kopf. 4 · 25 = 100 ist bequemer." }] } },
+    { t: `<b>Verteilen:</b> 7 · 98 ist 7 · 100 minus 7 · 2. Also 700 − 14 = 686.`,
+      v: () => zeilenBild(["7 · 98", "= 7 · 100 − 7 · 2", "= 700 − 14", "= 686"], 1),
+      f: { q: "Was ergibt 6 · 99?", o: [
+        { t: "594", ok: true, w: "6 · 100 − 6 · 1 = 600 − 6." },
+        { t: "599", w: "Du hast nur 1 abgezogen. Es ist aber 6-mal 1 zu viel: 600 − 6." },
+        { t: "600", w: "6 · 100 ist zu viel. Es sind 6 · 99, also noch 6 weniger." }] } },
+    { t: `<b>Ausklammern:</b> Steht in beiden Produkten derselbe Faktor, fasst du zusammen: 12 · 15 + 12 · 5 = 12 · (15 + 5) = 12 · 20 = 240.`,
+      v: () => zeilenBild(["12 · 15 + 12 · 5", "= 12 · (15 + 5)", "= 12 · 20", "= 240"], 1) },
+  ],
+  merke: `Bei Plus und bei Mal darfst du <b>tauschen</b> und <b>anders klammern</b>. <b>Verteilen:</b> 7 · 98 = 7 · 100 − 7 · 2. <b>Ausklammern:</b> 12 · 15 + 12 · 5 = 12 · 20.`,
+  stolper: `8 · 99 ist nicht 800 − 1. Es ist 8-mal 1 zu viel: 800 − 8 = 792. Beim Minus darfst du nicht tauschen: 10 − 3 ist nicht 3 − 10.`,
+  neu() {
+    const v = wahl(["paar", "paar", "mal", "mal", "fast", "fast", "aus"]);
+    if (v === "paar") {
+      let a, b, c, k;
+      do {
+        k = wahl([100, 100, 200]);
+        a = k === 100 ? zufall(11, 89) : zufall(111, 189); c = k - a; b = zufall(12, 99);
+      } while (a % 10 === 0 || b % 10 === 0 || (a + b) % 10 === 0 || (b + c) % 10 === 0 || b === a || b === c);
+      const geschichte = Math.random() < 0.4;
+      const optionen = mischen([`${a} + ${c}`, `${a} + ${b}`, `${b} + ${c}`]), ri = optionen.indexOf(`${a} + ${c}`);
+      return {
+        html: (geschichte ? `<p>Lena sammelt Muscheln: am Montag ${a}, am Dienstag ${b}, am Mittwoch ${c}. Wie viele sind es zusammen?</p>` : `<p>Rechne geschickt.</p>`) + `<p class="gl">${a} + ${b} + ${c}</p>`,
+        geschichte: "paar" + (geschichte ? "-muscheln" : ""),
+        felder: [Z("x", "Ergebnis", a + b + c, [{ wert: a + b + c - 10, text: "Fast. Prüfe den Übertrag beim Addieren." }, { wert: a + b + c + 10, text: "Fast. Prüfe den Übertrag beim Addieren." }])],
+        auswahl: { label: "Dieses Paar fasse ich zuerst zusammen:", optionen, richtig: ri,
+          falsch: (i) => { const [x, y] = optionen[i].split(" + ").map(Number); return `${x} + ${y} = ${x + y}. Das ist keine runde Zahl. Such das Paar, das ${k} ergibt.`; } },
+        tipps: [`Welche zwei Zahlen ergeben zusammen ${k}? Schau auf die Einer: Sie müssen zusammen 10 ergeben.`, `${a} + ${c} = ${k}.`, `Rechne ${k} + ${b}.`],
+        loesung: rechenweg([[`${a} + ${b} + ${c}`, ""], [`= (${a} + ${c}) + ${b}`, "tauschen"], [`= ${k} + ${b}`, ""], [`= <b>${a + b + c}</b>`, ""]]),
+        sok: { v: "paar", a, b, c, k },
+      };
+    }
+    if (v === "mal") {
+      const [p, q] = wahl([[25, 4], [25, 4], [50, 2], [20, 5], [125, 8], [250, 4]]);
+      let k; do k = zufall(3, 19); while (k % 10 === 0 || k === p || k === q);
+      const vorn = Math.random() < 0.5, term = vorn ? `${p} · ${k} · ${q}` : `${q} · ${k} · ${p}`;
+      const paare = [`${p} · ${q}`, `${p} · ${k}`, `${k} · ${q}`];
+      const optionen = mischen([...paare]), ri = optionen.indexOf(paare[0]);
+      return {
+        html: `<p>Rechne geschickt.</p><p class="gl">${term}</p>`, geschichte: "mal-" + p,
+        felder: [Z("x", "Ergebnis", p * q * k, [{ wert: p * q + k, text: `Alle drei Zahlen werden malgenommen: ${p * q} · ${k}, nicht ${p * q} + ${k}.` }])],
+        auswahl: { label: "Dieses Paar fasse ich zuerst zusammen:", optionen, richtig: ri,
+          falsch: (i) => `${optionen[i]} geht auch, ist aber mühsam. ${p} · ${q} = ${g3(p * q)} ist viel bequemer.` },
+        tipps: [`Welche zwei Zahlen ergeben malgenommen eine runde Zahl?`, `${p} · ${q} = ${g3(p * q)}.`, `Rechne ${g3(p * q)} · ${k}.`],
+        loesung: rechenweg([[term, ""], [`= (${p} · ${q}) · ${k}`, "tauschen"], [`= ${g3(p * q)} · ${k}`, ""], [`= <b>${g3(p * q * k)}</b>`, ""]]),
+        sok: { v: "mal", p, q, k, vorn },
+      };
+    }
+    if (v === "fast") {
+      const [m, basis] = wahl([[99, 100], [98, 100], [101, 100], [102, 100], [999, 1000], [1001, 1000], [49, 50], [51, 50], [199, 200]]);
+      const j = Math.abs(m - basis), minus = m < basis;
+      let k; do k = zufall(3, 19); while (k % 10 === 0);
+      const geschichte = m === 99 && Math.random() < 0.5;
+      const opt = [`${g3(basis)} ${minus ? "−" : "+"} ${j}`, `${g3(basis)} ${minus ? "+" : "−"} ${j}`, `${basis - 10} ${minus ? "−" : "+"} ${j}`];
+      const werteOpt = [m, minus ? basis + j : basis - j, minus ? basis - 10 - j : basis - 10 + j];
+      const reihenf = mischen([0, 1, 2]), optionen = reihenf.map((i) => opt[i]), ri = reihenf.indexOf(0);
+      return {
+        html: (geschichte ? `<p>Ein Heft kostet 99 Cent. Wie viel Cent kosten ${k} Hefte?</p>` : `<p>Rechne geschickt.</p>`) + `<p class="gl">${k} · ${g3(m)}</p>`,
+        geschichte: "fast-" + m + (geschichte ? "-hefte" : ""),
+        felder: [Z("x", geschichte ? "Preis in Cent" : "Ergebnis", k * m, [
+          { wert: minus ? k * basis - j : k * basis + j, text: `Du hast nur einmal ${j} ${minus ? "abgezogen" : "dazugezählt"}. Es sind aber ${k}-mal ${j}: ${k} · ${j} = ${k * j}.` },
+          { wert: minus ? k * basis + k * j : k * basis - k * j, text: `Falsche Richtung: ${g3(m)} ist ${minus ? "kleiner" : "größer"} als ${g3(basis)}, also ${minus ? "abziehen" : "dazuzählen"}.` },
+          { wert: k * basis, text: `${k} · ${g3(basis)} ist nur der erste Schritt. Es fehlt noch ${minus ? "minus" : "plus"} ${k} · ${j}.` }])],
+        auswahl: { label: `So zerlege ich ${g3(m)}:`, optionen, richtig: ri,
+          falsch: (i) => `${optionen[i]} ergibt ${g3(werteOpt[reihenf[i]])}, nicht ${g3(m)}.` },
+        tipps: [`${g3(m)} liegt nah bei ${g3(basis)}: ${g3(m)} = ${opt[0]}.`, `Rechne ${k} · ${g3(basis)} ${minus ? "−" : "+"} ${k} · ${j}.`],
+        loesung: rechenweg([[`${k} · ${g3(m)}`, ""], [`= ${k} · ${g3(basis)} ${minus ? "−" : "+"} ${k} · ${j}`, "verteilen"], [`= ${g3(k * basis)} ${minus ? "−" : "+"} ${k * j}`, ""], [`= <b>${g3(k * m)}</b>`, ""]]),
+        sok: { v: "fast", m, basis, j, minus, k },
+      };
+    }
+    /* aus: ausklammern */
+    const minus = Math.random() < 0.3, s = wahl([10, 20, 50, 100]);
+    let a, b, c;
+    do {
+      a = zufall(3, 19);
+      if (minus) { c = zufall(2, 40); b = s + c; } else { b = zufall(2, s - 2); c = s - b; }
+    } while (a === b || a === c || b === c || a % 10 === 0);
+    const geschichte = !minus && s <= 50 && Math.random() < 0.4;
+    const opt = mischen([a, b, c]), ri = opt.indexOf(a);
+    return {
+      html: (geschichte ? `<p>Am Freitag kaufen ${a} Kinder ein Eis zu je ${b} Cent, am Samstag kaufen ${a} Kinder eines zu je ${c} Cent. Wie viele Cent sind das zusammen?</p>` : `<p>Rechne geschickt.</p>`) + `<p class="gl">${a} · ${b} ${minus ? "−" : "+"} ${a} · ${c}</p>`,
+      geschichte: "aus" + (minus ? "-minus" : "") + (geschichte ? "-eis" : ""),
+      felder: [Z("x", geschichte ? "Cent zusammen" : "Ergebnis", a * s, [
+        { wert: minus ? a - s : a + s, text: `Ausgeklammert wird mit Mal: ${a} · (${b} ${minus ? "−" : "+"} ${c}) = ${a} · ${s}.` },
+        { wert: a * b, text: `Das ist nur das erste Produkt. Es fehlt noch ${minus ? "minus" : "plus"} ${a} · ${c}.` }])],
+      auswahl: { label: "Dieser Faktor steht in beiden Produkten:", optionen: opt.map(String), richtig: ri,
+        falsch: (i) => `${opt[i]} steht nur in einem der beiden Produkte. In beiden steht die ${a}.` },
+      tipps: [`Die ${a} steht in beiden Produkten. Klammere sie aus.`, `${a} · (${b} ${minus ? "−" : "+"} ${c}) = ${a} · ${s}.`],
+      loesung: rechenweg([[`${a} · ${b} ${minus ? "−" : "+"} ${a} · ${c}`, ""], [`= ${a} · (${b} ${minus ? "−" : "+"} ${c})`, "ausklammern"], [`= ${a} · ${s}`, ""], [`= <b>${g3(a * s)}</b>`, ""]]),
+      sok: { v: "aus", a, b, c, s, minus },
+    };
+  },
+});
+
+/* ---------- 5 · Schriftlich multiplizieren ---------- */
+/* Teilprodukt mit vergessenen Überträgen: jede Stelle nur die Einerziffer */
+const ohneUebertrag = (a, d) => String(a).split("").reverse().reduce((s, c, i) => s + ((Number(c) * d) % 10) * P(i), 0);
+const ueberschlag = (a, b) => rund(a, 2) * rund(b, 1);
+STATIONEN.push({
+  id: "n-schriftlich", titel: "Schriftlich multiplizieren", ziel: 4,
+  vor: [
+    { t: `Zuerst ein <b>Überschlag</b>: 412 · 38 ≈ 400 · 40 = 16${NB}000. So weißt du, wie groß das Ergebnis ungefähr wird.`,
+      v: () => schriftBild(412, 38, 0, 0) },
+    { t: `Nun mit der <b>Zehnerziffer</b> 3: 412 · 3 = 1${NB}236. Diese Zeile endet unter der 3, also eine Stelle weiter links. Sie zählt ja Zehner.`,
+      v: () => schriftBild(412, 38, 1, 1),
+      f: { q: "Warum rückt die erste Zeile eine Stelle nach links?", o: [
+        { t: "Die 3 steht für 30, also zählt die Zeile Zehner", ok: true, w: "Genau: 412 · 30 = 12 360. Das Rücken ersetzt die Null." },
+        { t: "Damit es ordentlicher aussieht", w: "Es hat einen Grund: Die 3 in 38 bedeutet 30. Die Zeile zählt Zehner." },
+        { t: "Weil 1 236 vier Stellen hat", w: "Die Länge spielt keine Rolle. Die 3 in 38 bedeutet 30, darum zählt die Zeile Zehner." }] } },
+    { t: `Dann mit der <b>Einerziffer</b> 8: 412 · 8 = 3${NB}296, rechtsbündig unter der 8. Von rechts: 8 · 2 = 16, schreibe 6, merke 1.`,
+      v: () => schriftBild(412, 38, 2, 2),
+      f: { q: "8 · 2 = 16. Was schreibst du in die Einerspalte?", o: [
+        { t: "6, und die 1 merke ich mir", ok: true, w: "Ja. Die 1 kommt bei der nächsten Stelle dazu: 8 · 1 + 1 = 9." },
+        { t: "16", w: "In jede Spalte passt nur eine Ziffer. Schreib 6 und merke dir die 1." },
+        { t: "1, und die 6 merke ich mir", w: "Andersherum: Die Einer (6) schreibst du hin, die Zehner (1) merkst du dir." }] } },
+    { t: `Zum Schluss beide Zeilen <b>addieren</b>: 15${NB}656. Das passt gut zum Überschlag 16${NB}000.`,
+      v: () => schriftBild(412, 38, 3, 4) },
+  ],
+  merke: `Überschlag, dann mit jeder Ziffer der zweiten Zahl einzeln malnehmen. Die <b>Zehnerzeile</b> rückt eine Stelle nach links. Überträge merken und dazuzählen. Zum Schluss addieren und mit dem Überschlag vergleichen.`,
+  stolper: `Rückt die Zehnerzeile nicht nach links, ist das Ergebnis viel zu klein. Der Überschlag verrät es.`,
+  neu() {
+    let a, t, u;
+    do { a = zufall(112, 989); t = zufall(1, 9); u = zufall(2, 9); } while (a % 10 === 0 || ohneUebertrag(a, t) === a * t && ohneUebertrag(a, u) === a * u);
+    const b = 10 * t + u, erg = a * b, mitUe = Math.random() < 0.6, ue = ueberschlag(a, b);
+    const g = wahl([
+      { n: "rein", t: `Rechne schriftlich.` },
+      { n: "bus", t: `Ein Reisebus fährt an ${b} Tagen jeweils ${a} km. Wie viele Kilometer sind das zusammen?` },
+      { n: "karten", t: `In eine Kiste passen ${a} Sammelkarten. Wie viele Karten sind in ${b} Kisten?` },
+      { n: "stadion", t: `Ein Stadion hat ${b} Blöcke mit je ${a} Plätzen. Wie viele Plätze sind das?` },
+      { n: "seiten", t: `Eine Druckerei druckt ${b} Bücher mit je ${a} Seiten. Wie viele Seiten sind das?` },
+    ]);
+    const felder = [];
+    if (mitUe) felder.push(Z("ue", `Überschlag (${a} auf Hunderter, ${b} auf Zehner)`, ue, [{ wert: erg, text: "Das ist schon das genaue Ergebnis. Beim Überschlag rundest du zuerst und rechnest dann im Kopf." }]));
+    felder.push(Z("t1", `erste Zeile: ${a} · ${t}`, a * t, [
+      { wert: ohneUebertrag(a, t), text: "Du hast die Überträge vergessen. Was du dir merkst, zählst du bei der nächsten Stelle dazu." },
+      { wert: a * t * 10, text: `In die Zeile schreibst du nur ${a} · ${t}. Dass sie eine Stelle nach links rückt, ersetzt die Null.` }]));
+    felder.push(Z("t2", `zweite Zeile: ${a} · ${u}`, a * u, [
+      { wert: ohneUebertrag(a, u), text: "Du hast die Überträge vergessen. Was du dir merkst, zählst du bei der nächsten Stelle dazu." }]));
+    felder.push(Z("erg", "Ergebnis", erg, [
+      { wert: a * t + a * u, text: "Die erste Zeile muss eine Stelle weiter links stehen, denn sie zählt Zehner. So ist das Ergebnis viel zu klein." },
+      { wert: ohneUebertrag(a, t) * 10 + a * u, text: "Prüfe die Überträge in der ersten Zeile." },
+      { wert: a * t * 10 + ohneUebertrag(a, u), text: "Prüfe die Überträge in der zweiten Zeile." }]));
+    return {
+      html: `<p>${g.t}</p><p class="gl">${a} · ${b}</p>`, geschichte: "schriftlich-" + g.n,
+      bild: schriftBild(a, b, 0),
+      felder,
+      tipps: [`Überschlag: ${rund(a, 2)} · ${rund(b, 1)} = ${g3(ue)}.`, `Erste Zeile ${a} · ${t}, eine Stelle nach links gerückt. Zweite Zeile ${a} · ${u}.`, `${g3(a * t * 10)} + ${g3(a * u)}`],
+      loesung: `${schriftBild(a, b, 3)}<p>Überschlag: ${rund(a, 2)} · ${rund(b, 1)} = ${g3(ue)}<br>${a} · ${t} = ${g3(a * t)} (eine Stelle nach links) · ${a} · ${u} = ${g3(a * u)}<br>${g3(a * t * 10)} + ${g3(a * u)} = <b>${g3(erg)}</b></p>`,
+      sok: { a, b, t, u, ue, erg, mitUe },
+    };
+  },
+});
+
+/* ---------- 6 · gemischt ---------- */
+STATIONEN.push({
+  id: "n-mix", titel: "Gemischte Aufgaben", ziel: 8, vor: null,
+  merke: `Erst lesen: Stellenwert, Runden, Reihenfolge, geschickt rechnen oder schriftlich? Dann Schritt für Schritt.`,
+  stolper: `Bei jeder Aufgabe neu fragen: Klammer? Punkt vor Strich? Welche Stelle ist gemeint?`,
+  neu() {
+    const quelle = wahl(["n-stellen", "n-runden", "n-reihenfolge", "n-vorteil", "n-schriftlich"]);
+    const a = STATIONEN.find((s) => s.id === quelle).neu();
+    a.herkunft = quelle;
+    return a;
+  },
+});
+
+/* ============================================================
+   5. Anzeige einer Station
+   ============================================================ */
+let aktiv = null, aufgabe = null, vorSchritt = 0, versucht = false, loesungGesehen = false, tippZahl = 0;
+
+const KURZ = {"n-stellen":"Stellenwerte","n-runden":"Runden","n-reihenfolge":"Reihenfolge","n-vorteil":"Geschickt rechnen","n-schriftlich":"Schriftlich","n-mix":"Mix"};
+
+function wegZeichnen() {
+  $("#weg").innerHTML = STATIONEN.map((s, i) => {
+    const z = st(s.id);
+    return `<button type="button" data-id="${s.id}" title="${s.titel}" class="${aktiv && aktiv.id === s.id ? "aktiv" : ""} ${z.geschafft ? "geschafft" : ""}">
+      <span class="nr">${z.geschafft ? "✓" : i + 1}</span>${KURZ[s.id]}</button>`;
+  }).join("");
+  for (const b of $("#weg").querySelectorAll("button")) b.onclick = () => oeffne(b.dataset.id, true);
+}
+
+/* Text Wort für Wort aufschreiben. Brüche und Überstriche bleiben ganze
+   Einheiten. Ein Klick auf den Text zeigt sofort alles. */
+const RUHIG = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let schreibUhr = null;
+function aufschreiben(el, html, fertig) {
+  clearInterval(schreibUhr);
+  el.innerHTML = html;
+  const ganz = el.querySelectorAll(".bruch, .q, svg, table");
+  ganz.forEach((e) => e.classList.add("w"));
+  const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const knoten = [];
+  while (tw.nextNode()) if (!tw.currentNode.parentElement.closest(".bruch, .q, svg, table")) knoten.push(tw.currentNode);
+  for (const t of knoten) {
+    const frag = document.createDocumentFragment();
+    for (const teil of t.textContent.split(/(\s+)/)) {
+      if (!teil) continue;
+      if (/^\s+$/.test(teil)) { frag.append(teil); continue; }
+      const s = document.createElement("span"); s.className = "w"; s.textContent = teil; frag.append(s);
+    }
+    t.replaceWith(frag);
+  }
+  const einheiten = [...el.querySelectorAll(".w")];
+  const alles = () => { clearInterval(schreibUhr); einheiten.forEach((e) => e.classList.add("da")); el.onclick = null; fertig && fertig(); fertig = null; };
+  if (RUHIG) { alles(); return; }
+  let i = 0;
+  el.onclick = alles;
+  schreibUhr = setInterval(() => { if (i >= einheiten.length) { alles(); return; } einheiten[i++].classList.add("da"); }, 55);
+}
+
+function oeffne(id, scrollen) {
+  aktiv = STATIONEN.find((s) => s.id === id) || STATIONEN[0];
+  try { localStorage.setItem("mu-natuerliche-zahlen-zuletzt", aktiv.id); } catch {}
+  vorSchritt = 0;
+  clearInterval(schreibUhr);
+  const i = STATIONEN.indexOf(aktiv);
+  $("#station").innerHTML = `
+    <section class="karte bereich vor-b">
+      <span class="marke">${aktiv.vor ? "▶ Zuschauen" : "Überblick"}</span>
+      <h2>${i + 1} · ${aktiv.titel}</h2>
+      ${aktiv.vor ? `
+      <div class="vor"><div><div class="schritt" id="schritt" title="Klick: alles zeigen"></div><div id="vorFrage"></div></div><div class="bild" id="bild"></div></div>
+      <div class="leiste">
+        <button type="button" id="zurueck" aria-label="Schritt zurück">◂</button>
+        <button type="button" class="voll" id="weiter">Weiter ▸</button>
+        <span class="punkte" id="punkte"></span>
+        <button type="button" id="ueberspringen" class="klein">direkt üben</button>
+      </div>` : ""}
+      <div id="nachVor"></div>
+    </section>
+    <section class="karte bereich ueben-b" id="uebenKarte" hidden>
+      <span class="marke">✎ Üben</span>
+      <div class="kopf"><h2>Aufgabe</h2><span class="serie" id="serie" title="${aktiv.ziel} richtig in Folge"></span></div>
+      <div id="uebung"></div>
+    </section>`;
+  if (aktiv.vor) {
+    $("#weiter").onclick = () => {
+      if (vorSchritt < aktiv.vor.length - 1) { vorSchritt++; vorZeichnen(); }
+      else zeigeUeben(true);
+    };
+    $("#zurueck").onclick = () => { if (vorSchritt > 0) { vorSchritt--; vorZeichnen(); } };
+    $("#ueberspringen").onclick = () => { zeigeKaesten(); zeigeUeben(true); };
+    vorZeichnen();
+  }
+  /* Wer hier schon geübt hat oder keine Vorführung hat, kommt gleich zum Üben */
+  if (!aktiv.vor || st(aktiv.id).richtig > 0) { zeigeKaesten(); zeigeUeben(false); }
+  wegZeichnen();
+  if (scrollen) $("#station").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const VF_OK = new Set();     // beantwortete Fragen (Stationsschritt), gilt bis zum Neuladen
+function vorZeichnen() {
+  const v = aktiv.vor, sch = v[vorSchritt], letzter = vorSchritt === v.length - 1, schl = aktiv.id + ":" + vorSchritt;
+  $("#bild").innerHTML = sch.v();
+  $("#bild").firstElementChild && $("#bild").firstElementChild.classList.add("einblenden");
+  $("#vorFrage").innerHTML = "";
+  const offen = !!sch.f && !VF_OK.has(schl);
+  aufschreiben($("#schritt"), sch.t, () => {
+    if (sch.f) vorFrage(sch.f, schl, letzter);
+    else if (letzter) zeigeKaesten();
+  });
+  $("#punkte").innerHTML = v.map((_, k) => `<i class="${k <= vorSchritt ? "an" : ""}"></i>`).join("");
+  $("#weiter").disabled = offen;
+  $("#weiter").textContent = offen ? "Erst antworten" : letzter ? "Jetzt üben ▸" : "Weiter ▸";
+  $("#zurueck").disabled = vorSchritt === 0;
+}
+function vorFrage(f, schl, letzter) {
+  const box = $("#vorFrage");
+  box.innerHTML = `<div class="vfrage einblenden"><div class="vf-kopf">Frage an dich</div><div class="vf-frage">${f.q}</div>
+    <div class="vf-optionen">${f.o.map((o, i) => `<button type="button" class="vf-opt" data-i="${i}">${o.t}</button>`).join("")}</div>
+    <div id="vfAntwort"></div>
+    <div class="leiste"><button type="button" class="klein" id="vfZeigen">Antwort zeigen</button></div></div>`;
+  const knoepfe = [...box.querySelectorAll(".vf-opt")], ri = f.o.findIndex((o) => o.ok);
+  const geloest = (sofort) => {
+    VF_OK.add(schl);
+    knoepfe.forEach((b, j) => { b.disabled = true; b.classList.toggle("richtig", j === ri); });
+    $("#vfZeigen").hidden = true;
+    const html = `<div class="vf-gut">${f.o[ri].w || "Genau."}${f.d ? " " + f.d : ""}</div>`;
+    if (sofort) $("#vfAntwort").innerHTML = html; else aufschreiben($("#vfAntwort"), html);
+    $("#weiter").disabled = false;
+    $("#weiter").textContent = letzter ? "Jetzt üben ▸" : "Weiter ▸";
+    if (letzter) zeigeKaesten();
+  };
+  knoepfe.forEach((b, i) => (b.onclick = () => {
+    if (i === ri) { geloest(false); return; }
+    b.classList.add("falsch"); b.disabled = true;
+    aufschreiben($("#vfAntwort"), `<div class="vf-schlecht">${f.o[i].w || "Noch nicht. Überlege noch einmal."}</div>`);
+  }));
+  $("#vfZeigen").onclick = () => geloest(false);
+  if (VF_OK.has(schl)) geloest(true);
+}
+
+function zeigeKaesten() {
+  if ($("#nachVor").childElementCount) return;
+  $("#nachVor").innerHTML = `<div class="kaesten einblenden" style="margin-top:16px">
+    <div class="merke"><h3>Merke</h3>${aktiv.merke}</div>
+    <div class="stolper"><h3>Stolperstein</h3>${aktiv.stolper}</div></div>`;
+}
+
+function zeigeUeben(scrollen) {
+  const karte = $("#uebenKarte");
+  if (karte.hidden) {
+    karte.hidden = false;
+    karte.classList.add("einblenden");
+    neueAufgabe();
+  }
+  if (scrollen) karte.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function serieZeichnen() {
+  const z = st(aktiv.id);
+  let s = "";
+  for (let i = 0; i < aktiv.ziel; i++) s += `<i class="${i < Math.min(z.serie, aktiv.ziel) ? "an" : ""}"></i>`;
+  $("#serie").innerHTML = s;
+}
+
+/* Keine Wiederholung: Die letzten 25 Aufgaben je Station (als Prüfsumme) und
+   die zuletzt erzählte Geschichte werden gemerkt. Eine neue Aufgabe darf
+   keine davon wörtlich wiederholen und erzählt möglichst eine andere
+   Geschichte als die vorige. */
+function pruefsumme(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+function geschichteVon(a) { return a.geschichte || text(a.html).split("\n")[0].replace(/\d+([.,]\d+)?/g, "#").slice(0, 48); }
+function frischeAufgabe() {
+  const z = st(aktiv.id);
+  z.zuletzt = Array.isArray(z.zuletzt) ? z.zuletzt : [];
+  let wahl = null;
+  for (let v = 0; v < 40; v++) {
+    const a = aktiv.neu();
+    const fp = pruefsumme(text(a.html) + "|" + a.felder.map((f) => f.label).join(";"));
+    const gs = geschichteVon(a);
+    if (z.zuletzt.includes(fp)) { wahl = wahl || { a, fp, gs }; continue; }
+    wahl = { a, fp, gs };
+    if (gs !== z.geschichte || v >= 15) break;
+  }
+  z.zuletzt = [...z.zuletzt, wahl.fp].slice(-25);
+  z.geschichte = wahl.gs;
+  sichern();
+  return wahl.a;
+}
+
+function neueAufgabe() {
+  aufgabe = frischeAufgabe();
+  /* Fallen, die zufällig mit der Lösung zusammenfallen, wären irreführend */
+  for (const f of [...aufgabe.felder, ...(aufgabe.tafelFelder || [])])
+    if (f.fallen) f.fallen = f.fallen.filter((fa) => Math.abs(fa.wert - f.wert) > Math.max(f.tol || 0, 0.0006) + 1e-9);
+  versucht = false; loesungGesehen = false; tippZahl = 0;
+  let html = aufgabe.bild
+    ? `<div class="aufgabe mitbild"><div>${aufgabe.html}</div><figure class="abild">${aufgabe.bild}</figure></div><div class="felder">`
+    : `<div class="aufgabe">${aufgabe.html}</div><div class="felder">`;
+  if (aufgabe.auswahl) {
+    html += `<div class="feld wahlfeld" data-feld="auswahl"><span class="wahl-label">${aufgabe.auswahl.label}</span><input type="hidden" id="f-auswahl" value=""><div class="wahlen">${aufgabe.auswahl.optionen.map((o, i) => `<button type="button" class="wahl" data-i="${i}">${o}</button>`).join("")}</div></div>`;
+  }
+  for (const f of aufgabe.felder)
+    html += `<div class="feld" data-feld="${f.id}"><label for="f-${f.id}">${f.label}</label><input id="f-${f.id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`;
+  html += `</div>
+    <div class="leiste">
+      <button type="button" class="voll" id="pruefen">Prüfen</button>
+      <button type="button" id="tipp">Tipp</button>
+      <button type="button" id="loesung">Lösung zeigen</button>
+      <button type="button" id="neu">Neue Aufgabe</button>
+    </div>
+    ${sokratesBereit() ? `<div class="leiste sokrates-leiste"><button type="button" id="sokrates">🏛 Mit Sokrates lösen</button><span class="klein leise">Sokrates führt dich mit Fragen durch genau diese Aufgabe.</span></div>` : ""}
+    <div id="tipps"></div><div id="meldung"></div>`;
+  $("#uebung").innerHTML = html;
+  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;
+  for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
+    $("#f-auswahl").value = b.dataset.i;
+    for (const x of $("#uebung").querySelectorAll(".wahl")) x.classList.toggle("an", x === b);
+    b.closest(".feld").classList.remove("richtig", "falsch");
+  };
+  $("#pruefen").onclick = pruefen;
+  $("#tipp").onclick = tippZeigen;
+  $("#loesung").onclick = loesungZeigen;
+  $("#neu").onclick = neueAufgabe;
+  for (const inp of $("#uebung").querySelectorAll("input")) inp.addEventListener("keydown", (e) => { if (e.key === "Enter") pruefen(); });
+  /* Zahlenkärtchen zum Antippen: E sichtbar zusammenstellen (wird nicht bewertet) */
+  const tb = $("#uebung .tippbar");
+  if (tb) for (const k of tb.children) k.onclick = () => {
+    k.classList.toggle("an");
+    const n = tb.querySelectorAll(".an").length;
+    $("#uebung [data-zaehler]").textContent = n ? `markiert: ${n}` : "Tippe an, was zu E gehört.";
+  };
+  $("#weg-text") && ($("#weg-text").value = "");
+  $("#kiAntwort") && ($("#kiAntwort").innerHTML = "");
+  serieZeichnen();
+}
+
+/* Sokratischer Trainer: Das Gespräch zur aktuellen Aufgabe entsteht hier, die Seite
+   sokrates.html liest es aus diesem Browser (localStorage). Nichts geht ans Netz. */
+function sokratesBereit() {
+  try { return !!(window.TrainerSokrates && TrainerSokrates.kann(aktiv.id, aufgabe)); } catch { return false; }
+}
+function sokratesOeffnen() {
+  try {
+    const d = TrainerSokrates.dialog(aktiv.id, aufgabe, { text: "◂ Trainer", href: location.pathname.replace(/^.*\//, "") });
+    localStorage.setItem("trainer-sokrates", JSON.stringify(d));
+  } catch (e) {
+    $("#meldung").innerHTML = `<p class="meldung falsch">Das Gespräch ließ sich nicht vorbereiten. Nimm eine neue Aufgabe.</p>`;
+    console.error(e);
+    return;
+  }
+  const fenster = window.open("sokrates.html", "trainer-sokrates");
+  if (!fenster) location.href = "sokrates.html";
+}
+
+const passt = (x, f) => (f.art === "n" ? Math.abs(x - f.wert) < 1e-9 : Math.abs(x - f.wert) <= f.tol + 1e-12);
+
+/* Ein Feld prüfen → { ok, text } */
+function feldPruefen(roh, f) {
+  const e = lies(roh);
+  if (!e) return { ok: false, leer: !String(roh || "").trim(), text: "" };
+  let x = e.wert;
+  if (f.art !== "n" && f.art !== "z" && !e.prozent && x > 1 && x <= 100) x = x / 100;  // „27“ als 27 % lesen
+  if (passt(x, f)) {
+    const hinweis = f.art !== "n" && f.art !== "z" && !e.prozent && e.wert > 1 ? "Richtig – schreib beim nächsten Mal das %-Zeichen dazu." : "";
+    return { ok: true, text: hinweis };
+  }
+  for (const fa of f.fallen || []) if (Math.abs(x - fa.wert) <= Math.max(f.tol, 0.0006) + 1e-12) return { ok: false, text: fa.text };
+  if (f.art !== "n" && f.art !== "z" && f.tol < 0.005 && Math.abs(x - f.wert) <= 0.006) return { ok: false, text: "Ganz nah dran. Runde genauer (siehe Angabe der Stellen) oder rechne ohne gerundete Zwischenergebnisse." };
+  return { ok: false, text: "" };
+}
+
+function pruefen() {
+  const meld = [];
+  let alle = true, leer = false;
+  if (aufgabe.auswahl) {
+    const el = $("#f-auswahl"), box = el.closest(".feld");
+    const v = el.value;
+    box.classList.remove("richtig", "falsch");
+    if (v === "") { leer = true; alle = false; }
+    else if (Number(v) === aufgabe.auswahl.richtig) box.classList.add("richtig");
+    else { box.classList.add("falsch"); alle = false; meld.push(aufgabe.auswahl.falsch(Number(v))); }
+  }
+  for (const f of aufgabe.felder) {
+    const el = $("#f-" + f.id), box = el.closest(".feld");
+    box.classList.remove("richtig", "falsch");
+    const r = feldPruefen(el.value, f);
+    if (r.leer) { leer = true; alle = false; continue; }
+    box.classList.add(r.ok ? "richtig" : "falsch");
+    if (!r.ok) alle = false;
+    if (r.text) meld.push(`<b>${text(f.label)}:</b> ${r.text}`);
+  }
+  if (aufgabe.tafelFelder) {
+    const tab = $("#uebTafel");
+    for (const tf of aufgabe.tafelFelder) {
+      const inp = tab.querySelector(`input[data-zelle="${tf.key}"]`), td = inp.closest("td");
+      td.classList.remove("hl", "falsch");
+      const f = { wert: tf.wert, tol: tf.tol === undefined ? 0 : tf.tol, art: tf.tol === undefined ? "n" : "p", fallen: tf.fallen || [] };
+      const r = feldPruefen(inp.value, f);
+      if (r.leer) { leer = true; alle = false; continue; }
+      if (r.ok) td.classList.add("hl"); else { td.classList.add("falsch"); alle = false; }
+      if (r.text && !r.ok && !meld.includes(r.text)) meld.push(r.text);
+    }
+    if (!alle && !meld.length && !leer) meld.push("Rot markierte Felder stimmen noch nicht. Probe: Geht jede Zeile und jede Spalte auf?");
+  }
+  const z = st(aktiv.id);
+  const ausgang = $("#meldung");
+  if (leer && !meld.length) { ausgang.innerHTML = `<div class="meldung neutral">Fülle zuerst alle Felder aus.</div>`; return; }
+  if (alle) {
+    if (!versucht && !loesungGesehen) { z.serie++; z.richtig++; }
+    if (z.serie >= aktiv.ziel && !z.geschafft) z.geschafft = true;
+    sichern();
+    const extra = meld.length ? `<br>${meld.join("<br>")}` : "";
+    ausgang.innerHTML = `<div class="meldung gut">Richtig.${!versucht && !loesungGesehen ? "" : " (Zählt nicht für die Serie, weil es nicht beim ersten Versuch war.)"}${z.geschafft && z.serie === aktiv.ziel ? " <b>Station geschafft.</b>" : ""}${extra}
+      <div class="leiste"><button type="button" class="voll" id="weiterAufgabe">Nächste Aufgabe</button></div></div>`;
+    $("#weiterAufgabe").onclick = neueAufgabe;
+  } else {
+    versucht = true;
+    z.serie = 0; sichern();
+    ausgang.innerHTML = `<div class="meldung schlecht">${meld.length ? meld.join("<br>") : "Noch nicht. Schau dir einen Tipp an."}</div>`;
+  }
+  serieZeichnen(); wegZeichnen();
+}
+
+function tippZeigen() {
+  if (tippZahl >= aufgabe.tipps.length) { loesungZeigen(); return; }
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Tipp ${tippZahl + 1}:</b> ${aufgabe.tipps[tippZahl]}</div>`);
+  tippZahl++;
+  if (tippZahl >= aufgabe.tipps.length) $("#tipp").textContent = "Lösung";
+}
+function loesungZeigen() {
+  loesungGesehen = true;
+  const z = st(aktiv.id); z.serie = 0; sichern();
+  $("#tipps").insertAdjacentHTML("beforeend", `<div class="tipp"><b>Lösung:</b> ${aufgabe.loesung}</div>`);
+  $("#loesung").disabled = true;
+  serieZeichnen();
+}
+
+/* ============================================================
+   7. Start
+   ============================================================ */
+let zuletzt = null;
+try { zuletzt = localStorage.getItem("mu-natuerliche-zahlen-zuletzt"); } catch {}
+oeffne(zuletzt || STATIONEN[0].id, false);
+</script>
+</body>
+</html>

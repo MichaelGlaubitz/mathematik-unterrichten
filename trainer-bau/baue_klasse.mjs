@@ -9,12 +9,15 @@
    Anzeige, Gestaltung) in wahrscheinlichkeit.html, dann neu bauen.
 
    Gegenüber dem Gerüst:
-   - keine KI-Rückmeldung (sie braucht einen Familiencode) und kein Sokrates
+   - keine KI-Rückmeldung (sie braucht einen Familiencode)
+   - Sokrates nur, wenn kapitel.mjs eine Datei nennt (sokrates: "sokrates-<datei>.js"
+     in public/trainer/, Baukästen BAU[id] wie in sokrates-trainer-u.js)
    - Fragen beim Zuschauen: Schritt mit  f  → Weiter erst nach der Antwort
    - Auswahl als Knöpfe; Eingabe mit voller Tastatur (Minus, Bruchstrich)
    - Feldart "z": Zahl mit Toleranz, nie als Prozent gelesen
    - Eingabe verzeiht Einheiten, Grad, „x =“ und das typografische Minus */
 import { readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { KAPITEL } from "./kapitel.mjs";
@@ -49,12 +52,20 @@ for (const k of KAPITEL) {
   kein Bezug auf eine Klasse oder Person.
 
   WAS DAS GERÄT VERLÄSST: nichts. Der Lernstand bleibt im Browser
-  (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.
+  (localStorage), eine KI-Rückmeldung gibt es in diesem Trainer nicht.${k.sokrates ? `
+  Das Gespräch mit Sokrates (${k.sokrates}) entsteht auf dieser Seite und
+  geht nur über localStorage an sokrates.html, nicht ins Netz.` : ""}
   ===========================================================================
 -->`);
 
-  /* Sokrates und KI weg */
-  ersetze(/<script src="sokrates-trainer\.js\?v=\d+"><\/script>\s*<script src="sokrates-trainer-u\.js\?v=\d+"><\/script>\s*/, "");
+  /* KI weg. Sokrates nur, wenn das Kapitel eigene Gespräche hat (k.sokrates = Datei
+     in public/trainer/ mit den Baukästen BAU[id]); Helfer aus sokrates-trainer.js */
+  /* Versionsmarke aus dem Inhalt: eine geänderte Datei wird nie aus einem alten Zwischenspeicher geladen */
+  const marke = (datei) => createHash("md5").update(readFileSync(ORDNER + datei)).digest("hex").slice(0, 10);
+  const sokSkripte = k.sokrates
+    ? `<script src="sokrates-trainer.js?v=${marke("sokrates-trainer.js")}"></script>\n<script src="${k.sokrates}?v=${marke(k.sokrates)}"></script>\n`
+    : "";
+  ersetze(/<script src="sokrates-trainer\.js\?v=\d+"><\/script>\s*<script src="sokrates-trainer-u\.js\?v=\d+"><\/script>\s*/, sokSkripte);
   ersetze(/<details class="karte ki" id="kicode">[\s\S]*?<\/details>\s*/, "");
   ersetze(/\n\s*<section class="karte bereich ki-b ki" id="kiKarte" hidden>[\s\S]*?<\/section>/, "");
   ersetze('    $("#kiKarte").hidden = false;\n', "");
@@ -83,6 +94,12 @@ for (const k of KAPITEL) {
   /* Eingabe lesen: Minus, „x =“, Einheiten und Grad verzeihen */
   ersetze('.replace(/\\s+/g, "").replace(/,/g, ".");',
     '.replace(/\\s+/g, "").replace(/[−–]/g, "-").replace(/^[a-zA-Zα-ωÄÖÜäöü]{1,3}=/, "").replace(/(°|€|[a-zA-Zäöü]+[²³]?)$/, "").replace(/,/g, ".");');
+  /* Brüche: gemischte Zahl „1 3/4“ (vor dem Entfernen der Leerzeichen) */
+  if (k.gemischteZahl) ersetze("function lies(roh) {\n",
+    'function lies(roh) {\n  const gm = String(roh || "").trim().match(/^(\\d+)\\s+(\\d+)\\s*\\/\\s*(\\d+)$/);\n  if (gm && Number(gm[3])) return { wert: Number(gm[1]) + Number(gm[2]) / Number(gm[3]), prozent: false };\n');
+  /* Klasse 5 (noch keine Dezimalzahlen): „3.405.000“ ist ein Tausenderpunkt */
+  if (k.tausenderPunkt) ersetze('let s = String(roh || "").trim().replace(/\\s+/g, "")',
+    'let s = String(roh || "").trim().replace(/\\s+/g, "").replace(/^(\\d{1,3})((?:\\.\\d{3})+)(?=$|[^\\d.])/, (_, a, b) => a + b.replace(/\\./g, ""))');
   ersetze('if (f.art !== "n" && !e.prozent && x > 1 && x <= 100) x = x / 100;', 'if (f.art !== "n" && f.art !== "z" && !e.prozent && x > 1 && x <= 100) x = x / 100;');
   ersetze('const hinweis = f.art !== "n" && !e.prozent && e.wert > 1', 'const hinweis = f.art !== "n" && f.art !== "z" && !e.prozent && e.wert > 1');
   ersetze('if (f.art !== "n" && f.tol < 0.005 && Math.abs(x - f.wert) <= 0.006)', 'if (f.art !== "n" && f.art !== "z" && f.tol < 0.005 && Math.abs(x - f.wert) <= 0.006)');
@@ -91,7 +108,7 @@ for (const k of KAPITEL) {
   ersetze(/<div class="feld" data-feld="auswahl"><label for="f-auswahl">[\s\S]*?<\/select><\/div>`;/,
     '<div class="feld wahlfeld" data-feld="auswahl"><span class="wahl-label">${aufgabe.auswahl.label}</span><input type="hidden" id="f-auswahl" value=""><div class="wahlen">${aufgabe.auswahl.optionen.map((o, i) => `<button type="button" class="wahl" data-i="${i}">${o}</button>`).join("")}</div></div>`;');
   ersetze('<input id="f-${f.id}" inputmode="decimal" autocomplete="off">', '<input id="f-${f.id}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">');
-  ersetze('  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;', `  for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
+  ersetze('  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;', `${k.sokrates ? '  if ($("#sokrates")) $("#sokrates").onclick = sokratesOeffnen;\n' : ""}  for (const b of $("#uebung").querySelectorAll(".wahl")) b.onclick = () => {
     $("#f-auswahl").value = b.dataset.i;
     for (const x of $("#uebung").querySelectorAll(".wahl")) x.classList.toggle("an", x === b);
     b.closest(".feld").classList.remove("richtig", "falsch");
@@ -185,8 +202,10 @@ svg.fig .pb{fill:var(--teal)}
 ${k.css || ""}
 </style>`);
 
-  if (/TrainerSokrates|kiBereich|#kicode/.test(s.replace(/function sokratesBereit[\s\S]*?\n}\nfunction sokratesOeffnen[\s\S]*?\n}\n/, "")))
-    throw new Error(`${k.datei}: Reste von KI oder Sokrates`);
+  const ohneSok = s.replace(/function sokratesBereit[\s\S]*?\n}\nfunction sokratesOeffnen[\s\S]*?\n}\n/, "");
+  if (/kiBereich|#kicode/.test(ohneSok)) throw new Error(`${k.datei}: Reste der KI-Rückmeldung`);
+  if (!k.sokrates && /TrainerSokrates|#sokrates/.test(ohneSok)) throw new Error(`${k.datei}: Reste von Sokrates`);
+  if (k.sokrates && !s.includes(`<script src="${k.sokrates}?v=`)) throw new Error(`${k.datei}: Sokrates nicht eingebunden`);
   writeFileSync(ORDNER + k.datei + ".html", s, "utf8");
   console.log(`${k.datei}.html: ${s.length} Zeichen, ${(stationen.match(/STATIONEN\.push/g) || []).length} Stationen`);
 }
