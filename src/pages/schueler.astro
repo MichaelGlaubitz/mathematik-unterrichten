@@ -1,0 +1,177 @@
+---
+/**
+ * Startseite für Schülerinnen und Schüler (12/2026), unter /schueler/.
+ *
+ * Drei Dinge, in der Reihenfolge, in der sie gebraucht werden:
+ * 1. der Code von der Lehrkraft (führt auf die Klassenseite /k/#CODE),
+ * 2. die Trainer, die vormachen und immer neue Aufgaben stellen,
+ * 3. die Fälle zum Mitdenken (interaktives Material; die Klassendateien
+ *    bekommt die Lehrkraft, sie liegen nicht frei im Netz).
+ *
+ * Bewusst ohne Lehrermaterial: keine Stunden, keine Lösungsschlüssel, keine
+ * Suche über die ganze Seite. Die Kopfleiste ist die Schülerfassung.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Buehne from '../components/Buehne.astro';
+import { materialien } from '../lib/material';
+
+const trainer = [
+  {
+    href: '/trainer/prozentrechnung.html',
+    stufe: 'Klasse 7',
+    titel: 'Prozentrechnung',
+    satz: 'Erst ein kurzer Test, dann wird dir vorgemacht, was noch hakt. Danach übst du mit immer neuen Aufgaben, bis der Nachtest sitzt.',
+    dauer: 'für die Klassenarbeit',
+  },
+  {
+    href: '/trainelia/wahrscheinlichkeit.html',
+    stufe: 'Oberstufe',
+    titel: 'Bedingte Wahrscheinlichkeit',
+    satz: 'Baumdiagramm, Vierfeldertafel, der umgekehrte Baum – Schritt für Schritt, mit Rückmeldung zu deinem Rechenweg.',
+    dauer: 'acht Stationen',
+  },
+  {
+    href: '/trainelia/unabhaengigkeit.html',
+    stufe: 'Oberstufe',
+    titel: 'Stochastische Unabhängigkeit',
+    satz: 'Mit und ohne Zurücklegen, Prüfen an der Vierfeldertafel, Würfel und Karten.',
+    dauer: 'sieben Stationen',
+  },
+  {
+    href: '/trainelia/substitution.html',
+    stufe: 'Oberstufe',
+    titel: 'Integration durch Substitution',
+    satz: 'Von der Kettenregel rückwärts bis zum Verfahren in fünf Schritten.',
+    dauer: 'neun Stationen',
+  },
+];
+
+/** Die echten Fälle, für Schüler beschrieben (die Texte in material.ts sprechen Lehrkräfte an). */
+const faelle: Record<string, string> = {
+  schwerelos: 'Forscher fliegen Parabeln, um 22 Sekunden schwerelos zu sein. Du planst die Flugbahn – bis zur Parabel auf dem Mars.',
+  'spur-im-acker': 'Ein Auto fliegt nachts über eine Böschung. Der Fahrer sagt: „Höchstens 50.“ Stimmt das? Die Spuren verraten es.',
+  'mann-aus-dem-eis': 'Wie alt ist der Mann aus dem Eis? Du rechnest mit echten Messwerten – und merkst, warum die einfache Rechnung ihn zu jung macht.',
+};
+const fallListe = materialien.filter((m) => m.id in faelle);
+---
+
+<BaseLayout
+  title="Für Schülerinnen und Schüler"
+  beschreibung="Mathe üben ohne Anmeldung: Trainer, die vormachen und immer neue Aufgaben stellen, von der Prozentrechnung in Klasse 7 bis zur Substitution in der Oberstufe – und die Klassenseite mit dem Code deiner Lehrkraft."
+  sourceFile="src/pages/schueler.astro"
+  zielgruppe="schueler"
+>
+  <Buehne bild="nautilus" gross aufmacher>
+    <p class="p-kicker">Für Schülerinnen und Schüler</p>
+    <h1 class="p-titel">Üben, bis es <em>sitzt.</em></h1>
+    <p class="p-lead">
+      Ohne Anmeldung, ohne Werbung. Was du rechnest, bleibt auf deinem Gerät.
+    </p>
+    <Fragment slot="neben">
+      <form class="sc-code" action="/k/" autocomplete="off" data-code-form>
+        <label for="sc-codefeld">Hat deine Lehrkraft dir einen Code gegeben?</label>
+        <div class="sc-code-zeile">
+          <input id="sc-codefeld" name="code" inputmode="text" autocapitalize="characters" maxlength="6" spellcheck="false" placeholder="z. B. 7B4Q" aria-describedby="sc-code-hinweis" />
+          <button type="submit">Öffnen</button>
+        </div>
+        <p id="sc-code-hinweis" class="sc-code-hinweis" role="status">Vier Zeichen, so wie sie an der Tafel stehen.</p>
+      </form>
+    </Fragment>
+  </Buehne>
+
+  <div class="p-seite">
+    <section class="p-abschnitt" id="ueben" aria-labelledby="sc-ueben">
+      <h2 class="p-h2" id="sc-ueben">Trainer</h2>
+      <p class="sc-unter">Jeder Trainer macht erst vor und lässt dich dann selbst rechnen. Die Aufgaben sind jedes Mal neu.</p>
+      <ul class="p-zeilen sc-trainer">
+        {trainer.map((t) => (
+          <li>
+            <a class="p-zeile" href={t.href}>
+              <span class="sc-stufe">{t.stufe}</span>
+              <span class="sc-text">
+                <span class="p-h3">{t.titel}</span>
+                <span class="sc-satz">{t.satz}</span>
+              </span>
+              <span class="sc-dauer">{t.dauer}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="p-abschnitt" aria-labelledby="sc-faelle">
+      <h2 class="p-h2" id="sc-faelle">Fälle zum Mitdenken</h2>
+      <p class="sc-unter">
+        Echte Fälle, die du mit Mathematik löst. Sie erscheinen bald; die Datei für deine Klasse bekommt deine Lehrkraft.
+      </p>
+      <div class="sc-faelle">
+        {fallListe.map((m) => (
+          <article class="sc-fall">
+            <img src={`/material/${m.id}-band.jpg`} alt="" loading="lazy" decoding="async" width="1200" height="400" />
+            <p class="sc-stufe">{m.klasse} · {m.thema}</p>
+            <h3 class="p-h3">{m.titel}</h3>
+            <p class="sc-satz">{faelle[m.id]}</p>
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section class="p-abschnitt sc-hinweis" aria-label="Für Lehrkräfte">
+      <p>
+        Sie unterrichten? Stunden, Aufgabenfolgen und Diagnosefragen finden Sie auf der
+        <a class="p-link" href="/lehrkraefte/" data-zielgruppe-wahl="lehrkraefte">Seite für Lehrkräfte</a>.
+      </p>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .sc-code { display: grid; gap: 0.7rem; padding: 1.3rem 1.4rem 1.2rem; border: 1px solid rgb(246 242 232 / 0.18); border-radius: 1rem; background: rgb(14 13 12 / 0.66); backdrop-filter: blur(10px); }
+  .sc-code label { font-family: var(--p-display); font-size: 1.35rem; font-weight: 500; line-height: 1.2; color: #fbf8f1; }
+  .sc-code-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.5rem; }
+  .sc-code input { min-width: 0; padding: 0.6rem 0.8rem; border: 1px solid rgb(246 242 232 / 0.35); border-radius: 0.6rem; background: rgb(246 242 232 / 0.06); color: #fbf8f1; font: 600 1.6rem/1 var(--p-sans); letter-spacing: 0.3em; text-transform: uppercase; }
+  .sc-code input::placeholder { color: rgb(246 242 232 / 0.35); letter-spacing: 0.12em; text-transform: none; }
+  .sc-code input:focus-visible { outline: 2px solid #e08a5c; outline-offset: 1px; }
+  .sc-code button { padding: 0 1.2rem; border: 0; border-radius: 0.6rem; background: #e08a5c; color: #0b0b0c; font: 600 1rem var(--p-sans); cursor: pointer; }
+  .sc-code button:hover, .sc-code button:focus-visible { background: #f0a57d; }
+  .sc-code-hinweis { margin: 0; font-size: 0.86rem; color: #b5aa92; }
+  .sc-code-hinweis.ist-fehler { color: #f0a57d; }
+
+  .sc-unter { margin: -0.4rem 0 1.4rem; max-width: 40rem; font-family: var(--p-lese); color: var(--p-leise); line-height: 1.6; }
+  .sc-trainer .p-zeile { grid-template-columns: 7.5rem minmax(0, 1fr) auto; align-items: baseline; }
+  .sc-stufe { font-family: var(--p-sans); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-akzent-stark); }
+  .sc-text { display: grid; gap: 0.25rem; }
+  .sc-satz { font-family: var(--p-lese); font-size: 0.95rem; line-height: 1.55; color: var(--p-leise); }
+  .sc-dauer { font-family: var(--p-sans); font-size: 0.85rem; color: var(--p-blass); white-space: nowrap; }
+  @media (max-width: 640px) {
+    .sc-trainer .p-zeile { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  }
+
+  .sc-faelle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; }
+  @media (max-width: 860px) { .sc-faelle { grid-template-columns: minmax(0, 1fr); } }
+  .sc-fall { display: grid; gap: 0.45rem; align-content: start; }
+  .sc-fall img { width: 100%; aspect-ratio: 3 / 1; object-fit: cover; border-radius: 0.6rem; margin-bottom: 0.4rem; background: var(--p-linie); }
+  .sc-fall .sc-satz { margin: 0; }
+  .sc-fall .sc-stufe { margin: 0; }
+  .sc-fall h3 { margin: 0; }
+
+  .sc-hinweis p { margin: 0; padding-top: 1.2rem; border-top: 1px solid var(--p-linie); font-family: var(--p-lese); color: var(--p-leise); }
+</style>
+
+<script>
+  import { codeLesen, istCode } from '../lib/klassenseite';
+  const form = document.querySelector<HTMLFormElement>('[data-code-form]');
+  const feld = form?.querySelector('input');
+  const hinweis = form?.querySelector<HTMLElement>('.sc-code-hinweis');
+  form?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = codeLesen(feld?.value || '');
+    if (!istCode(code)) {
+      if (hinweis) { hinweis.textContent = 'Das ist kein gültiger Code. Er hat vier Zeichen, etwa 7B4Q.'; hinweis.classList.add('ist-fehler'); }
+      feld?.focus();
+      return;
+    }
+    location.href = '/k/#' + code;
+  });
+  // Den Link „Seite für Lehrkräfte“ merkt sich die Kopfleiste (Header.astro) mit.
+</script>

@@ -5,18 +5,40 @@
  * Vier direkte Wege – Themen, Stunden, Aufgaben, Werkzeuge –, alles Weitere
  * unter „Mehr“. Die Suche öffnet sich als Dialog (Taste „/“) und zeigt
  * Treffer schon beim Tippen. Auf dem Handy ein einziges Menü.
+ *
+ * Zwei Fassungen: für Lehrkräfte (alle übrigen Seiten) und für Schülerinnen
+ * und Schüler (/schueler/, nur deren Punkte, keine Suche im Lehrermaterial).
+ * Der Umschalter rechts wechselt die Seite und stellt die gemerkte Wahl der
+ * Eingangsseite (localStorage „mu-zielgruppe“) mit um.
  */
 import { hauptpunkte, mehrGruppen } from '../lib/navigation';
 import Sofortsuche from './Sofortsuche.astro';
 
+interface Props { zielgruppe?: 'lehrkraefte' | 'schueler' }
+const { zielgruppe = 'lehrkraefte' } = Astro.props;
+const fuerSchueler = zielgruppe === 'schueler';
+
 const pfad = Astro.url.pathname.replace(/\/?$/, '/');
 const istAktiv = (href: string) => pfad.startsWith(href);
+
+const schuelerPunkte = [
+  { href: '/schueler/#ueben', label: 'Üben' },
+  { href: '/k/', label: 'Klassenseite' },
+];
+const wechsel = fuerSchueler
+  ? { href: '/lehrkraefte/', wahl: 'lehrkraefte', label: 'Für Lehrkräfte' }
+  : { href: '/schueler/', wahl: 'schueler', label: 'Für Schüler' };
 ---
 
 <header class="p-kopfleiste">
   <div class="p-kopfleiste-innen">
-    <a href="/" class="p-marke" aria-label="mathematik-unterrichten – Startseite">mathematik<span>·</span>unterrichten</a>
+    <a href={fuerSchueler ? '/schueler/' : '/lehrkraefte/'} class="p-marke" aria-label="mathematik-unterrichten – Startseite">mathematik<span>·</span>unterrichten</a>
 
+    {fuerSchueler ? (
+      <nav class="p-nav" aria-label="Hauptnavigation">
+        {schuelerPunkte.map((p) => <a href={p.href}>{p.label}</a>)}
+      </nav>
+    ) : (
     <nav class="p-nav" aria-label="Hauptnavigation">
       {hauptpunkte.map((p) => (
         <a href={p.href} aria-current={istAktiv(p.href) ? 'page' : undefined}>{p.label}</a>
@@ -41,13 +63,17 @@ const istAktiv = (href: string) => pfad.startsWith(href);
         </div>
       </details>
     </nav>
+    )}
 
     <div class="p-kopf-rechts">
+      <a class="p-wechsel" href={wechsel.href} data-zielgruppe-wahl={wechsel.wahl}>{wechsel.label}</a>
+      {!fuerSchueler && (
       <button type="button" class="p-suchknopf" data-suche-oeffnen aria-label="Suche öffnen" title="Suche (Taste /)">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="9" r="6" /><path d="m14 14 4 4" stroke-linecap="round" /></svg>
         <span>Suchen</span>
         <kbd>/</kbd>
       </button>
+      )}
       <button type="button" id="theme-toggle" class="p-rundknopf" aria-label="Hell oder dunkel" title="Hell oder dunkel">
         <svg class="p-nur-dunkel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" /></svg>
         <svg class="p-nur-hell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" /></svg>
@@ -59,9 +85,11 @@ const istAktiv = (href: string) => pfad.startsWith(href);
   </div>
 </header>
 
+{!fuerSchueler && (
 <dialog class="p-dialog" data-suchdialog aria-label="Suche">
   <Sofortsuche platzhalter="Wonach suchen Sie?" />
 </dialog>
+)}
 
 <dialog class="p-dialog" data-menuedialog aria-label="Menü">
   <div class="p-dialog-kopf">
@@ -72,9 +100,9 @@ const istAktiv = (href: string) => pfad.startsWith(href);
   </div>
   <nav class="p-menue-liste" aria-label="Alle Bereiche">
     <div class="p-menue-haupt">
-      {hauptpunkte.map((p) => <a href={p.href}>{p.label}</a>)}
+      {(fuerSchueler ? schuelerPunkte : hauptpunkte).map((p) => <a href={p.href}>{p.label}</a>)}
     </div>
-    {mehrGruppen.map((g) => (
+    {!fuerSchueler && mehrGruppen.map((g) => (
       <>
         <h2>{g.label}</h2>
         <ul>
@@ -82,6 +110,8 @@ const istAktiv = (href: string) => pfad.startsWith(href);
         </ul>
       </>
     ))}
+    <h2>Seite wechseln</h2>
+    <ul><li><a href={wechsel.href} data-zielgruppe-wahl={wechsel.wahl}>{wechsel.label}</a></li></ul>
   </nav>
 </dialog>
 
@@ -124,6 +154,13 @@ const istAktiv = (href: string) => pfad.startsWith(href);
   const mehr = document.querySelector<HTMLDetailsElement>('[data-mehr]');
   document.addEventListener('click', (e) => { if (mehr?.open && !mehr.contains(e.target as Node)) mehr.open = false; });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mehr?.open) { mehr.open = false; mehr.querySelector('summary')?.focus(); } });
+
+  // Seite wechseln: Die Eingangsseite merkt sich die neue Wahl.
+  document.querySelectorAll<HTMLElement>('[data-zielgruppe-wahl]').forEach((a) =>
+    a.addEventListener('click', () => {
+      try { localStorage.setItem('mu-zielgruppe', a.dataset.zielgruppeWahl || ''); } catch (e) {}
+    })
+  );
 
   // Hell/Dunkel: hell ist der Normalfall, dunkel nur auf Wunsch
   const schalter = document.getElementById('theme-toggle');

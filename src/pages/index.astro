@@ -1,303 +1,138 @@
 ---
 /**
- * Startseite (entschlackt, 12/2026).
+ * Eingangsseite (12/2026): zwei Türen, „Für Lehrkräfte“ und „Für Schülerinnen
+ * und Schüler“.
  *
- * Wer herkommt, will meist etwas Bestimmtes: ein Thema, eine fertige Stunde,
- * Aufgaben oder ein Werkzeug für den Beamer. Deshalb steht oben ein
- * Suchschlitz, der beim Tippen antwortet – und daneben das, was diese Seite
- * von einer Materialsammlung unterscheidet: eine Frage, deren falsche
- * Antworten zeigen, wie die Klasse denkt. Darunter vier Wege, die Themen nach
- * Klassenstufe, sechs Werkzeuge, KLAR in einer Zeile.
+ * Wer eine Tür nimmt, dessen Browser merkt sich die Wahl (localStorage,
+ * Schlüssel „mu-zielgruppe“); beim nächsten Aufruf von / springt ein kleines
+ * Skript im Kopf noch vor dem ersten Bild auf die gewählte Seite. Mit /?wahl
+ * erscheint die Eingangsseite trotzdem. Gewechselt wird über den Umschalter in
+ * der Kopfleiste beider Seiten, der die Wahl mit umstellt.
  *
- * Zwei Bühnen geben der Seite ihre Stimmung: oben die halb gewischte Tafel,
- * am Schluss die Sonnenblume („Kein Zufall“) hinter den vier KLAR-Schritten.
- * Dazwischen bleibt alles Papier. Nichts erscheint erst beim Scrollen.
- *
- * Die Frage zum Antippen steht im Aufmacher, gleich neben dem Titel. Sie
- * wechselt bei jedem Besuch: Alle Einstiegsfragen der Stunden stehen in der
- * Seite, ein kleines Skript direkt hinter der Karte zeigt eine, die dieses
- * Gerät noch nicht gesehen hat (Merkzettel im localStorage, nur die Kennungen
- * der gezeigten Fragen). Ohne Skript steht die erste Frage da.
- *
- * Alle Zahlen und Texte kommen aus den Sammlungen. Die frühere, filmische
- * Startseite liegt weiter unter /film.
+ * Ohne Skript sind die Türen gewöhnliche Links.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Sofortsuche from '../components/Sofortsuche.astro';
-import Buehne from '../components/Buehne.astro';
-import { getCollection } from 'astro:content';
-import { werkzeuge, werkzeugPfad } from '../lib/werkzeuge';
-import { mitFormelsatz } from '../lib/formel';
-import { themaSlug } from '../lib/material';
+import { bilder } from '../lib/bilder';
 
-const ohneEntwurf = ({ data }: { data: { entwurf?: boolean } }) => !data.entwurf;
-const [themen, stunden, aufgaben, quizzes] = await Promise.all([
-  getCollection('themen', ohneEntwurf),
-  getCollection('stunden', ohneEntwurf),
-  getCollection('aufgaben', ohneEntwurf),
-  getCollection('quizzes', ohneEntwurf),
-]);
-const fehlvorstellungen = themen.reduce((s, t) => s + t.data.fehlvorstellungen.length, 0);
-
-// --- Diagnose: die Einstiegsfragen aller Stunden ---------------------------
-// Die erste steht da, wenn kein Skript läuft; sonst wechselt die Frage je Besuch.
-const ZUERST = 'bruchaddition-warum-nicht-zwei-fuenftel';
-const diagnosen = [...stunden]
-  .sort((a, b) => Number(b.slug === ZUERST) - Number(a.slug === ZUERST) || a.slug.localeCompare(b.slug))
-  .map((s) => ({
-    slug: s.slug,
-    thema: s.data.thema,
-    klasse: `Klasse ${s.data.klassenstufe.join('/')}`,
-    frage: s.data.einstiegsfrage.frage,
-    antworten: s.data.einstiegsfrage.antworten,
-  }));
-
-// --- Vier Wege -------------------------------------------------------------
-const wege = [
-  { zahl: stunden.length, name: 'Stunden', satz: 'Fertig geplant: Einstiegsfrage, Minutenplan, Weichen, Exit-Ticket.', href: '/stunden/' },
-  { zahl: themen.length, name: 'Themen', satz: 'Je Thema alles an einem Ort: Fehlvorstellungen, Stunde, Aufgaben, Übungen.', href: '/themen/' },
-  { zahl: aufgaben.length, name: 'Aufgabenfolgen', satz: 'Von Aufgabe zu Aufgabe ändert sich genau eines. Zum Projizieren und Drucken.', href: '/aufgaben/' },
-  { zahl: werkzeuge.length, name: 'Werkzeuge', satz: 'Timer, Abstimmung, Zufallsgruppen: im Browser, ohne Anmeldung.', href: '/werkzeuge/' },
+const tueren = [
+  {
+    wahl: 'lehrkraefte',
+    href: '/lehrkraefte/',
+    bild: 'tafel' as const,
+    kicker: 'Für Lehrkräfte',
+    titel: 'Gute Stunden sind <em>kein Zufall.</em>',
+    satz: 'Fertige Stunden nach KLAR, Aufgabenfolgen, Diagnosefragen, Fehlvorstellungen und Werkzeuge für den Beamer.',
+    weiter: 'Zum Unterricht',
+  },
+  {
+    wahl: 'schueler',
+    href: '/schueler/',
+    bild: 'nautilus' as const,
+    kicker: 'Für Schülerinnen und Schüler',
+    titel: 'Üben, bis es <em>sitzt.</em>',
+    satz: 'Trainer, die vormachen und immer neue Aufgaben stellen, und deine Klassenseite mit dem Code deiner Lehrkraft.',
+    weiter: 'Zum Üben',
+  },
 ];
-
-// --- Themen nach Band ------------------------------------------------------
-const BAENDER = [
-  { band: '5/6', label: 'Klasse 5–6' },
-  { band: '7/8', label: 'Klasse 7–8' },
-  { band: '9/10', label: 'Klasse 9–10' },
-  { band: 'Oberstufe', label: 'Oberstufe' },
-] as const;
-const baender = BAENDER.map((b) => ({
-  ...b,
-  themen: themen
-    .filter((t) => t.data.klassenstufeBand === b.band)
-    .sort((x, y) => x.data.ordnung - y.data.ordnung)
-    .map((t) => ({ titel: t.data.titel, href: `/themen/${themaSlug(t.data.thema)}/` })),
-}));
-
-// --- Werkzeuge: eine Auswahl für den Stundenlauf ---------------------------
-const werkzeugAuswahl = ['unterrichts-timer', 'abstimmung', 'zufalls-gruppen', 'whiteboard-check', 'funktionenplotter', 'exit-ticket']
-  .map((s) => werkzeuge.find((w) => w.slug === s))
-  .filter((w): w is NonNullable<typeof w> => !!w);
-
-// --- KLAR (Wortlaut aus src/pages/konzept.astro) ---------------------------
-const klar = [
-  { b: 'K', name: 'Klären', satz: 'Bevor neuer Stoff kommt, wird sichtbar, was die Klasse schon trägt.' },
-  { b: 'L', name: 'Lösen lassen', satz: 'Ein Problem, das die Klasse mit ihrem Vorwissen fast lösen kann.' },
-  { b: 'A', name: 'Abgleichen', satz: 'Ausgewählte Lösungen, in bewusster Reihenfolge aufeinander bezogen.' },
-  { b: 'R', name: 'Rückkoppeln', satz: 'Ein kurzer Exit-Check misst, ob die Ziel-Kompetenzen jetzt tragen.' },
-];
-
-const beispiele = ['Brüche addieren', 'Klasse 7', 'Lineare Funktionen', 'Timer'];
-const buchstabe = (i: number) => String.fromCharCode(65 + i);
 ---
 
 <BaseLayout
   title="mathematik-unterrichten"
-  beschreibung="Fertige Mathematikstunden nach dem KLAR-Ablauf, Aufgabenfolgen, diagnostische Fragen, typische Fehlvorstellungen von Klasse 5 bis zur Oberstufe und Werkzeuge für den Beamer – kostenlos und ohne Anmeldung."
+  beschreibung="Mathematik unterrichten und lernen: für Lehrkräfte fertige Stunden, Aufgabenfolgen und Diagnosefragen, für Schülerinnen und Schüler Trainer mit immer neuen Aufgaben – kostenlos und ohne Anmeldung."
   sourceFile="src/pages/index.astro"
+  buehne
 >
-  <Buehne bild="tafel" gross aufmacher>
-    <p class="p-kicker">Mathematik · Klasse 5 bis Oberstufe</p>
-    <h1 class="p-titel">Gute Stunden sind <em>kein Zufall.</em></h1>
-    <p class="p-lead">
-      Fertige Stunden, Aufgabenfolgen und Werkzeuge, die zeigen, was Ihre Klasse wirklich denkt.
-      Kostenlos, ohne Anmeldung, sofort im Unterricht einsetzbar.
-    </p>
-    <div class="st-suche">
-      <Sofortsuche platzhalter="Was unterrichten Sie morgen?" />
-      <div class="p-chips" aria-label="Beispiele">
-        {beispiele.map((b) => <button type="button" class="p-chip" data-suche-beispiel={b}>{b}</button>)}
-      </div>
+  <script is:inline slot="kopf">
+    (function () {
+      try {
+        if (/[?&]wahl\b/.test(location.search)) return;
+        var w = localStorage.getItem('mu-zielgruppe');
+        if (w === 'lehrkraefte') location.replace('/lehrkraefte/');
+        else if (w === 'schueler') location.replace('/schueler/');
+      } catch (e) {}
+    })();
+  </script>
+
+  <div class="ein">
+    <header class="ein-kopf">
+      <span class="ein-marke">mathematik<span>·</span>unterrichten</span>
+      <p>Für wen darf es sein?</p>
+    </header>
+
+    <div class="ein-tueren">
+      {tueren.map((t, i) => {
+        const b = bilder[t.bild];
+        return (
+          <a class="ein-tuer" href={t.href} data-zielgruppe-wahl={t.wahl}>
+            {b && (
+              <img
+                src={`/bilder/${t.bild}-1200.jpg`}
+                srcset={b.srcset}
+                sizes="(min-width: 860px) 50vw, 100vw"
+                alt=""
+                width={b.breite}
+                height={b.hoehe}
+                style={b.ausschnitt ? `object-position:${b.ausschnitt}` : undefined}
+                loading="eager"
+                fetchpriority={i === 0 ? 'high' : 'auto'}
+                decoding="async"
+              />
+            )}
+            <span class="ein-wort">
+              <span class="ein-kicker">{t.kicker}</span>
+              <span class="ein-titel" set:html={t.titel} />
+              <span class="ein-satz">{t.satz}</span>
+              <span class="ein-weiter">{t.weiter}</span>
+            </span>
+          </a>
+        );
+      })}
     </div>
 
-    <Fragment slot="neben">
-      <aside class="st-diagnose" id="st-diagnose" aria-label="Eine diagnostische Frage zum Ausprobieren">
-        <div class="st-diagnose-kopf">
-          <p class="p-kicker">Tippen Sie eine Antwort an</p>
-          <button type="button" class="st-andere" id="st-andere" hidden>Andere Frage</button>
-        </div>
-        {diagnosen.map((d, i) => (
-          <div class="p-frage" data-frage={d.slug} hidden={i !== 0}>
-            <p class="p-frage-text" set:html={mitFormelsatz(d.frage)} />
-            <ul class="p-antworten">
-              {d.antworten.map((a, j) => (
-                <li>
-                  <details class="p-antwort" name={`start-frage-${i}`} data-korrekt={a.korrekt ? 'ja' : 'nein'}>
-                    <summary><span class="p-bst">{buchstabe(j)}</span><span set:html={mitFormelsatz(a.text)} /></summary>
-                    <div class="p-deutung">
-                      <p class="p-urteil">{a.korrekt ? 'Trägt' : 'Das verrät die Antwort'}</p>
-                      <p set:html={mitFormelsatz(a.deutung)} />
-                    </div>
-                  </details>
-                </li>
-              ))}
-            </ul>
-            <p class="p-frage-fuss">
-              <span>{d.thema} · {d.klasse}</span>
-              <a class="p-pfeil" href={`/stunden/${d.slug}/`}>Die Stunde dazu</a>
-            </p>
-          </div>
-        ))}
-      </aside>
-      <script is:inline>
-        // Läuft sofort hinter der Karte, also vor dem ersten Bild: kein Umspringen.
-        (function () {
-          var karte = document.getElementById('st-diagnose');
-          if (!karte) return;
-          var fragen = Array.prototype.slice.call(karte.querySelectorAll('[data-frage]'));
-          if (fragen.length < 2) return;
-          var SCHLUESSEL = 'mu-startfragen';
-          var gesehen = [];
-          try {
-            var roh = JSON.parse(localStorage.getItem(SCHLUESSEL) || '[]');
-            if (Array.isArray(roh)) gesehen = roh;
-          } catch (e) {}
-          var kennt = function (k) { return fragen.some(function (f) { return f.getAttribute('data-frage') === k; }); };
-          gesehen = gesehen.filter(function (k) { return typeof k === 'string' && kennt(k); });
-
-          function naechste() {
-            var offen = fragen.filter(function (f) { return gesehen.indexOf(f.getAttribute('data-frage')) < 0; });
-            if (!offen.length) {
-              // Alle gesehen: von vorn, aber nicht mit der zuletzt gezeigten.
-              var letzte = gesehen[gesehen.length - 1];
-              gesehen = letzte ? [letzte] : [];
-              offen = fragen.filter(function (f) { return f.getAttribute('data-frage') !== letzte; });
-            }
-            var wahl = offen[Math.floor(Math.random() * offen.length)];
-            gesehen.push(wahl.getAttribute('data-frage'));
-            try { localStorage.setItem(SCHLUESSEL, JSON.stringify(gesehen)); } catch (e) {}
-            fragen.forEach(function (f) {
-              f.hidden = f !== wahl;
-              if (f !== wahl) Array.prototype.forEach.call(f.querySelectorAll('details[open]'), function (d) { d.open = false; });
-            });
-          }
-
-          naechste();
-          var knopf = document.getElementById('st-andere');
-          if (knopf) { knopf.hidden = false; knopf.addEventListener('click', naechste); }
-        })();
-      </script>
-    </Fragment>
-  </Buehne>
-
-  <div class="p-seite">
-    <section class="p-abschnitt st-wege" aria-label="Die vier Wege">
-      <div class="p-raster p-raster-4">
-        {wege.map((w) => (
-          <a class="p-feld st-weg" href={w.href}>
-            <span class="st-zahl">{w.zahl}</span>
-            <span class="p-feld-titel">{w.name}</span>
-            <span class="p-feld-satz">{w.satz}</span>
-          </a>
-        ))}
-      </div>
-    </section>
-
-    <section class="p-abschnitt" aria-labelledby="st-themen">
-      <div class="st-kopfzeile">
-        <h2 class="p-h2" id="st-themen">Themen</h2>
-        <a class="p-pfeil" href="/themen/">Alle {themen.length} Themen</a>
-      </div>
-      <div class="st-baender">
-        {baender.map((b) => (
-          <div>
-            <h3 class="st-band">{b.label}</h3>
-            <ul>
-              {b.themen.map((t) => <li><a href={t.href}>{t.titel}</a></li>)}
-            </ul>
-          </div>
-        ))}
-      </div>
-    </section>
-
-    <section class="p-abschnitt" aria-labelledby="st-werkzeuge">
-      <div class="st-kopfzeile">
-        <h2 class="p-h2" id="st-werkzeuge">Werkzeuge für die Stunde</h2>
-        <a class="p-pfeil" href="/werkzeuge/">Alle {werkzeuge.length} Werkzeuge</a>
-      </div>
-      <div class="p-raster p-raster-3">
-        {werkzeugAuswahl.map((w) => (
-          <a class="p-feld" href={werkzeugPfad(w)}>
-            <span class="p-feld-titel">{w.titel}</span>
-            <span class="p-feld-satz">{w.kurz}</span>
-          </a>
-        ))}
-      </div>
-    </section>
-
-  </div>
-
-  <Buehne bild="sonnenblume" seite="rechts" class="st-schluss">
-    <p class="p-kicker">Das KLAR-Konzept</p>
-    <h2 class="p-h2" id="st-klar">Jede Stunde folgt vier Schritten</h2>
-    <ol class="st-klar">
-      {klar.map((k) => (
-        <li data-schritt={k.b}>
-          <b>{k.b}</b>
-          <strong>{k.name}</strong>
-          <span>{k.satz}</span>
-        </li>
-      ))}
-    </ol>
-    <p class="st-schluss-weg"><a class="p-pfeil" href="/konzept/">Mehr zum Konzept</a></p>
-  </Buehne>
-
-  <div class="p-seite">
-    <section class="p-abschnitt st-autor">
-      <img src="/michael-glaubitz-avatar.jpg" alt="" width="64" height="64" loading="lazy" decoding="async" />
-      <p>
-        Geschrieben von <strong>Dr. Michael Glaubitz</strong>, Studiendirektor und Mathematikdidaktiker.
-        Dazu {quizzes.length} diagnostische Fragen und ein Katalog mit {fehlvorstellungen} Fehlvorstellungen.
-        <a class="p-link" href="/ueber/">Über diese Seite</a> · <a class="p-link" href="/fortbildung/">Fortbildung anfragen</a>
-      </p>
-    </section>
+    <p class="ein-fuss">
+      Dein Browser merkt sich die Wahl. Wechseln geht jederzeit oben rechts in der Kopfleiste.
+      <span>Bilder: KI-generiert (Nano Banana 2.1 über fal.ai)</span>
+    </p>
   </div>
 </BaseLayout>
 
 <style>
-  .st-suche { margin-top: 1.9rem; max-width: 34rem; display: grid; gap: 0.8rem; }
+  .ein { min-height: 100svh; display: grid; grid-template-rows: auto 1fr auto; background: #0b0b0c; color: #e3dccd; font-family: var(--p-sans); }
+  .ein-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; padding: 1.3rem var(--p-rand) 1.1rem; }
+  .ein-marke { font-family: var(--p-display); font-size: 1.05rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: #fbf8f1; }
+  .ein-marke span { margin: 0 0.15em; color: #e08a5c; }
+  .ein-kopf p { margin: 0; font-family: var(--p-display); font-style: italic; font-size: 1.35rem; color: #b5aa92; }
 
-  /* Die Frage als Glasscheibe vor der Tafel: Das Bild scheint durch. */
-  .st-diagnose { padding: clamp(1rem, 2.2vw, 1.4rem); border: 1px solid var(--p-linie-stark); border-radius: 1.1rem; background: rgb(14 13 12 / 0.66); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); box-shadow: 0 30px 70px -30px rgb(0 0 0 / 0.8); }
-  .st-diagnose .p-frage { border: 0; padding: 0; background: none; }
-  .st-diagnose .p-antwort { background: rgb(246 242 232 / 0.05); }
-  .st-diagnose-kopf { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.9rem; }
-  .st-diagnose-kopf .p-kicker { margin: 0; }
-  .st-andere { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.75rem; border: 1px solid var(--p-linie-stark); border-radius: 999px; background: none; font-family: var(--p-sans); font-size: 0.82rem; font-weight: 600; color: var(--p-leise); cursor: pointer; white-space: nowrap; }
-  .st-andere::before { content: '↻'; font-size: 1rem; line-height: 1; }
-  .st-andere:hover { border-color: var(--p-akzent); color: var(--p-akzent-stark); }
-  .st-andere[hidden] { display: none; }
-  @media print { .st-diagnose { background: none; border-color: #999; box-shadow: none; } }
+  .ein-tueren { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgb(246 242 232 / 0.14); }
+  @media (max-width: 859px) { .ein-tueren { grid-template-columns: 1fr; } }
 
-  .st-wege { border-top: 0 !important; }
-  .st-weg { padding-top: 1.4rem; padding-bottom: 1.5rem; }
-  .st-zahl { display: block; font-family: var(--p-display); font-size: 3.1rem; font-weight: 500; line-height: 0.9; color: var(--p-akzent); font-variant-numeric: lining-nums; margin-bottom: 0.5rem; }
+  .ein-tuer { position: relative; isolation: isolate; display: flex; align-items: flex-end; min-height: clamp(19rem, 46svh, 40rem); padding: clamp(1.6rem, 4vw, 3.4rem) var(--p-rand); overflow: hidden; color: inherit; text-decoration: none; background: #0b0b0c; }
+  @media (min-width: 860px) { .ein-tuer { min-height: 0; } }
+  .ein-tuer img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; transition: opacity .5s, transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .ein-tuer::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, #0b0b0c 8%, rgb(11 11 12 / 0.72) 45%, rgb(11 11 12 / 0.25)); }
+  .ein-tuer:hover img, .ein-tuer:focus-visible img { opacity: 0.95; transform: scale(1.03); }
+  .ein-tuer:focus-visible { outline: 2px solid #e08a5c; outline-offset: -6px; }
 
-  .st-kopfzeile { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; margin-bottom: 1.3rem; }
-  .st-kopfzeile .p-h2 { margin: 0; }
+  .ein-wort { display: grid; gap: 0.7rem; max-width: 30rem; }
+  .ein-kicker { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #e08a5c; }
+  .ein-titel { font-family: var(--p-display); font-size: clamp(2.4rem, 4.6vw, 3.9rem); font-weight: 500; line-height: 1.02; color: #fbf8f1; text-shadow: 0 1px 24px rgb(11 11 12 / 0.55); }
+  .ein-titel :global(em) { font-style: italic; color: #f0a57d; }
+  .ein-satz { font-family: var(--p-lese); font-size: 1.02rem; line-height: 1.6; color: #e3dccd; }
+  .ein-weiter { display: inline-flex; align-items: center; gap: 0.5rem; justify-self: start; margin-top: 0.4rem; padding: 0.7rem 1.25rem; border: 1px solid rgb(246 242 232 / 0.4); border-radius: 999px; font-weight: 600; color: #fbf8f1; transition: background .2s, border-color .2s; }
+  .ein-weiter::after { content: '→'; transition: translate .2s; }
+  .ein-tuer:hover .ein-weiter { background: #e08a5c; border-color: #e08a5c; color: #0b0b0c; }
+  .ein-tuer:hover .ein-weiter::after { translate: 3px 0; }
 
-  .st-baender { display: grid; gap: 1.8rem 2rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 900px) { .st-baender { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 480px) { .st-baender { grid-template-columns: minmax(0, 1fr); } }
-  .st-band { margin: 0 0 0.6rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--p-linie); font-family: var(--p-sans); font-size: 0.76rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-leise); }
-  .st-baender ul { list-style: none; margin: 0; padding: 0; }
-  .st-baender li a { display: block; padding: 0.24rem 0; font-family: var(--p-display); font-size: 1.24rem; font-weight: 600; line-height: 1.2; color: var(--p-stark); text-decoration: none; }
-  .st-baender li a:hover { color: var(--p-akzent-stark); }
+  .ein-fuss { margin: 0; padding: 1rem var(--p-rand) 1.3rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.3rem 1.5rem; font-size: 0.86rem; color: #b5aa92; }
+  .ein-fuss span { font-size: 0.75rem; color: #8a7d66; }
 
-  .st-klar { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.2rem 1.6rem; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 820px) { .st-klar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .st-klar li { padding-top: 0.8rem; border-top: 4px solid var(--p-takt-farbe); display: grid; gap: 0.15rem; align-content: start; }
-  .st-klar b { font-family: var(--p-display); font-size: 2.6rem; font-weight: 500; line-height: 1; color: var(--p-stark); }
-  .st-klar strong { font-family: var(--p-sans); font-size: 0.76rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--p-leise); }
-  .st-klar span { margin-top: 0.3rem; font-size: 0.96rem; line-height: 1.5; color: var(--p-text); }
-
-  .st-schluss .p-h2 { margin: 0 0 1.4rem; font-size: clamp(1.9rem, 3.4vw, 2.6rem); }
-  .st-schluss .st-klar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .st-schluss-weg { margin: 1.6rem 0 0; }
-
-  .st-autor { display: flex; align-items: center; gap: 1.1rem; }
-  .st-autor img { width: 3.6rem; height: 3.6rem; border-radius: 50%; object-fit: cover; flex: none; }
-  .st-autor p { margin: 0; max-width: 46rem; line-height: 1.6; color: var(--p-leise); }
-  .st-autor strong { color: var(--p-stark); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { .ein-tuer img { transition: none; } .ein-tuer:hover img { transform: none; } }
 </style>
+
+<script is:inline>
+  document.querySelectorAll('[data-zielgruppe-wahl]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      try { localStorage.setItem('mu-zielgruppe', a.getAttribute('data-zielgruppe-wahl')); } catch (e) {}
+    });
+  });
+</script>

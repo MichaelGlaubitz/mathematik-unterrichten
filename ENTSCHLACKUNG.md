@@ -109,10 +109,37 @@ ist bei 1280 px jetzt 3 058 px hoch (vorher 2 840 px). Ihr HTML wiegt 19,1 KB
 Nebenbei behoben: Auf dem Handy quetschte die Liste der Stunden, Aufgaben und
 Blogbeiträge den Text in eine 98 px schmale Spalte.
 
+## Nachtrag: zwei Türen, echte Kursive, tiefere Seiten (15.12.2026)
+
+- **Eingangsseite `/`**: zwei Türen, „Für Lehrkräfte“ (Tafel) und „Für
+  Schülerinnen und Schüler“ (Nautilus). Die Wahl merkt sich der Browser
+  (`mu-zielgruppe`); beim nächsten Besuch springt `/` noch vor dem ersten Bild
+  auf die gewählte Seite. `/?wahl` zeigt die Türen trotzdem.
+- **`/lehrkraefte/`**: die bisherige Startseite, unverändert (Datei
+  `src/pages/lehrkraefte.astro`, vorher `index.astro`).
+- **`/schueler/`**: Code der Lehrkraft (führt auf `/k/#CODE`), die Trainer
+  (Prozentrechnung Klasse 7, die drei Trainelia-Lernwege der Oberstufe) und
+  drei Fälle zum Mitdenken als Vorschau. Die Klassendateien der Fälle sind
+  Bezahlmaterial und liegen nicht frei im Netz; die Seite sagt das.
+- **Kopfleiste**: rechts der Wechsel „Für Schüler“ / „Für Lehrkräfte“; auf der
+  Schülerseite eine eigene, kurze Leiste ohne Lehrermaterial und ohne Suche.
+  Im Fuß stehen beide Seiten.
+- **Echte Kursive**: Cormorant Garamond kursiv (500/600/700) und Source Sans 3
+  kursiv (600/700) aus Fontsource 5.3 (OFL) in `public/fonts/`;
+  `font-synthesis: weight small-caps` verbietet dem Browser das schräge Neigen.
+- **Tiefere Seiten**: Fortbildung, KI, Schnellstart, Material, Suche,
+  Quiz-Übersicht und jedes Quiz, Kontakt, Blogbeiträge, Planungsübersicht und
+  alle 23 Übungsgeneratoren tragen den Papier-Seitenkopf (Kicker, Titel mit
+  kursivem Akzent, Vorspann). Eine Brücke in `papier.css` stellt die alten
+  Bausteine (Seitenbreite, Karten, Fließtext, Links, Marken) auf die
+  Papier-Variablen um, hell wie dunkel.
+
 ## Unverändert
 
 - alles unter `public/` (Klassenmaterial, Werkzeuge, Handreichungen)
-- `/film`, `/klassisch`, `/vorschau`, `/k`, Projektion und Whiteboard-Runde
+- `/film`, `/klassisch`, `/vorschau`, `/k`, Projektion und Whiteboard-Runde,
+  die Druck- und Projektionsansichten der Aufgabenfolgen (`/aufgaben/…/blatt`,
+  `/aufgaben/…/folge`)
 - Inhalte der Sammlungen (`src/content`)
 
 ## Geprüft
